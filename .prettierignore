@@ -1,0 +1,6 @@
+node_modules
+dist
+coverage
+package-lock.json
+PROJECT_PLAN.md
+*.md

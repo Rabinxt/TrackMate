@@ -1,0 +1,117 @@
+# TrackMate AI — Project Status
+
+The living record of what has been done, what is next, and why. Read this first in every session.
+Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
+
+**Current phase:** Phase 1 (Foundation), implemented and tested, **awaiting review**. Next: Phase 2 (Gemini spike).
+**Last updated:** 2026-12-22
+
+---
+
+## Roadmap
+
+The order follows decision D4 rather than the spec's §17 numbering (the spec put the full frontend before auth and the DB). Each phase ends with tests, a manual run of the real flow, a status update and a stop for review.
+
+| # | Phase | Scope | Exit criteria | Status |
+|---|---|---|---|---|
+| 0 | Architecture | ARCHITECTURE, DATABASE, API, DEVELOPMENT docs; this file; CLAUDE.md | Docs reviewed and open questions answered | ✅ |
+| 1 | Foundation | git init; npm workspaces (client/server/shared); TS, ESLint, Prettier, Vitest; Express app with env validation, logger, error envelope, helmet, `/api/health`(+ready); Mongoose connection (replica set); shared package with `CalendarDate`/`todayIn`; Vite + Tailwind + shadcn base; `/api` proxy; minimal app shell; `.env.example`, README | `npm run dev` serves the client, the client shows live `/api/health/ready`, and the tests pass on Windows | 🟡 review |
+| 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | ⚪ |
+| 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ⚪ |
+| 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | ⚪ |
+| 5 | Engine breadth | Habits + check-ins + streaks (`habit` model); metrics + entries (`metric_target` model); notes (safe markdown); activity log; **next-batch generation** (preview → apply, staleness check); `/me/today` habits | Tests C, E and F usable day to day; a 6-month plan can be extended batch by batch | ⚪ |
+| 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages | Every visible control works; mobile + desktop pass a manual check | ⚪ |
+| 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | ⚪ |
+| 8 | Analytics | progress over time (snapshots), daily/weekly activity, time invested, milestones, category-specific metrics, habit heatmap | Charts only show real data, with honest empty states | ⚪ |
+| 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification) | Role matrix tests pass for every route family | ⚪ |
+| 10 | Hardening | password reset (`authTokens.password_reset`, console mail until a provider is chosen); Playwright §20 suite; a11y pass; performance; error-handling review; security review | §20 acceptance criteria all pass | ⚪ |
+| 11 | Deployment | single Render service + Atlas; email provider (B1) and paid Gemini key (B2); env, HTTPS, secure cookies, health checks, logging, error monitoring, deployment guide | Production smoke test of the §20 flow | ⚪ |
+
+Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done (tested) · 🔴 blocked
+
+---
+
+## Completed
+* **Phase 0** ✅ (approved 2026-12-22, with review changes R1–R3): architecture, database, API and development docs; this file; CLAUDE.md.
+* **Phase 1** 🟡 (awaiting review):
+  * `git init` (branch `main`, no commits yet); npm workspaces `shared`, `server`, `client`; strict TS 6.0 base config; ESLint 10 flat config; Prettier.
+  * **shared**: calendar-date helpers (`isCalendarDate`, `addDays`, `diffDays`, `isoWeekday`, `calendarDateIn`, `todayIn`, `isValidTimeZone`); Zod `CalendarDateSchema`, `TimeZoneSchema`, `ObjectIdStringSchema`, error codes and envelope; health/readiness schemas. Consumed as TS source in dev through a `source` export condition, and as `dist` in production.
+  * **server**: Zod env validation (fails fast without leaking secrets; Gemini key required only when `AI_PROVIDER=gemini`); pino logging with redaction and request IDs; helmet; 100 kB JSON limit; uniform error envelope (no stack traces); JSON 404 for unknown `/api`; `GET /api/health` (liveness) and `GET /api/health/ready` (DB ping, replica-set flag, AI config); Mongoose with `strictQuery` + `sanitizeFilter`; **refuses to start on a non-replica-set DB**; graceful shutdown; single-service static serving of `client/dist` with SPA fallback and immutable hashed assets; `npm run db:memory`.
+  * **client**: Vite 8 + React 19 + Tailwind 4 + shadcn-style tokens (light/dark following the system) + Button; React Router 7; TanStack Query; typed `apiRequest` client (envelope unwrapping, schema validation, `ApiError`, CSRF header); a minimal shell and a System status page showing live API, DB and AI status; 404 page; configurable branding (`config/brand.ts`).
+  * README, `server/.env.example`.
+
+## Pending (next up)
+* Review of Phase 1.
+* **Before Phase 2:** an Atlas connection string in `server/.env` (dev DB), and a Gemini API key + model IDs (free tier is fine for solo dev).
+* Phase 2: Gemini spike with the six §21 prompts.
+
+## Blocked / awaiting decision
+| ID | Item | Blocks |
+|---|---|---|
+| B1 | Email provider still to be chosen (console mail until then) | Before Phase 11 deploy |
+| B2 | Paid Gemini key needed before any real users | Before Phase 11 / first friend sign-ups |
+
+## Resolved questions (2026-12-22 review)
+| ID | Question | Answer |
+|---|---|---|
+| Q1 | Production hosting | **Single Render service** (Option B): Express serves `client/dist` + `/api` |
+| Q2 | Auth mechanism | **DB-backed opaque sessions** (no JWT) |
+| Q3 | Skipped tasks in progress | Count as **incomplete** by default; configurable per tracker (`excluded`) |
+| Q4 | Email provider | **Console mail** for now; provider chosen before deploy |
+| Q5 | AI assistant | **Single-turn, read-only** assists |
+| Q6 | Gemini key tier | **Free tier for solo dev**; paid key before real users |
+| Q7 | AI proposing task removal | **Approved**, applied only on **per-item ticking** |
+| — | Dev database | **MongoDB Atlas free cluster** |
+
+---
+
+## Decision log
+| ID | Date | Decision | Source |
+|---|---|---|---|
+| D1 | 2026-12-22 | All phases and milestones up front; daily tasks for the first 2–4 weeks; later tasks in previewed, approved batches | User |
+| D2 | 2026-12-22 | Habits = schedule rule + dated check-ins; per-tracker metric definitions | User |
+| D3 | 2026-12-22 | UTC instants; `YYYY-MM-DD` calendar dates for due dates and check-ins; user timezone decides "today" | User (overrides spec §6 "all dates UTC") |
+| D4 | 2026-12-22 | After the foundation: login → one tracker → tasks → progress end to end before the full UI; Gemini tested early with the six §21 prompts | User (overrides spec §17 order) |
+| D5 | 2026-12-22 | API served through the frontend's domain in production (first-party cookies) | User |
+| A1 | 2026-12-22 | One configurable tracker engine (modules: plan, habits, metrics). Category is a preset; the spec's `trackerType` is dropped | Phase 0 |
+| A2 | 2026-12-22 | AI-generated plans default to the milestone-weighted progress model, so partial task generation (D1) doesn't inflate progress | Phase 0 |
+| A3 | 2026-12-22 | Gemini outputs relative day/week offsets; the server converts them to calendar dates | Phase 0 |
+| A4 | 2026-12-22 | Generation split into intake → outline → first-batch calls (short requests, progressive preview) | Phase 0 |
+| A5 | 2026-12-22 | Check-ins and metric logs share one `entries` collection (the spec's ProgressRecords) | Phase 0 |
+| A6 | 2026-12-22 | Task `metadata` bag replaced by typed fields; tasks soft-deleted | Phase 0 |
+| A7 | 2026-12-22 | All AI drafts and proposals stored server-side in `aiProposals`; applied ones kept as the plan-change record | Phase 0 |
+| A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
+| R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
+| R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| R3 | 2026-12-22 | `aiProposals.expiresAt` exists only while unapplied; apply atomically claims the proposal and unsets it (5-min margin), so the TTL can never delete an applied proposal | Review |
+
+## Known issues / notes
+* **Not yet verified against Atlas**: no Atlas URI is configured. Live runs used the in-memory replica set (`npm run db:memory`). Connecting to Atlas is the first thing to check once the URI is in `server/.env`.
+* No commits yet. Waiting for your OK to make the first commit (Phase 0 docs + Phase 1).
+* Dev machine runs Node 22.17.1, so TypeScript 6.0, React Router 7 and jsdom 29 are pinned (DEVELOPMENT §8). Upgrading to Node 24 LTS is recommended but not required.
+* `npm run dev` needs `C:\Windows\System32` on PATH (`concurrently` spawns `cmd.exe`). It was missing in the agent sandbox only.
+* The milestone-cap and proposal-TTL tests are specified (ARCHITECTURE §2.2, DATABASE §2.14) but not written yet: the code they test belongs to Phases 3 and 4/5.
+* Gemini SDK config field names (`responseJsonSchema` etc.) and current model IDs must be confirmed against the live docs in Phase 2.
+
+---
+
+## Change log
+### 2026-12-22, Phase 1 (Foundation)
+* Files: root `package.json`, `package-lock.json`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, `README.md`; `shared/**`; `server/**` (src: `app.ts`, `server.ts`, `config/{env,db,logger}.ts`, `middleware/errors.ts`, `routes/health.ts`, `utils/{appError,version}.ts`; `scripts/memoryDb.ts`; `.env.example`); `client/**` (Vite config, `index.html`, `src/{main.tsx, app/*, components/{ui/button,layout/AppShell}.tsx, pages/{SystemStatusPage,NotFoundPage}.tsx, services/api/{client,health}.ts, hooks/useSystemStatus.ts, config/brand.ts, lib/utils.ts, styles/index.css}`).
+* Database: no collections; connection + `hello` ping only.
+* API: `GET /api/health`, `GET /api/health/ready`; JSON 404 for unknown `/api/*`.
+* Dependencies added (each in the planned stack, ARCHITECTURE §1.3): express, helmet, mongoose, pino, pino-http, zod; react, react-dom, react-router, @tanstack/react-query, tailwindcss, @tailwindcss/vite, clsx, tailwind-merge, class-variance-authority, @radix-ui/react-slot, lucide-react; dev: typescript, tsx, vitest, supertest, mongodb-memory-server, @testing-library/*, jsdom, eslint, typescript-eslint, eslint-plugin-react-hooks, prettier, **concurrently** (runs server + client together in `npm run dev`).
+* Tests: **61 passing**. shared 28 (calendar dates incl. leap years, DST, timezone midnight edges; schemas); server 24 (env validation, health/readiness, 503 on DB down, no stack leakage, JSON 404, malformed JSON 400, 413 over 100 kB, security headers, replica-set refusal, static/SPA serving); client 9 (API client envelope, errors, network failures; status page success, DB-down and 404 route). `typecheck`, `lint` and `format:check` are clean.
+* Manual verification: `npm run dev` against the in-memory replica set, then the browser at :5173 showed API, Database (replica set) and AI all green with no console errors; `/api/*` reached the server through the Vite proxy. Production mode (`npm run build && npm start`, `NODE_ENV=production`) served the SPA and the API from :5000; deep links returned index.html; a missing asset and an unknown API route gave 404 JSON; the page rendered under helmet's CSP with no console errors. After the DB was stopped, `/api/health/ready` returned the 503 envelope while `/api/health` stayed 200.
+* Docs: DEVELOPMENT updated (verified commands, Atlas, `db:memory`, version pins, environment notes); ARCHITECTURE Node version.
+
+### 2026-12-22, Phase 0 review changes
+* Phase 0 approved. Q1–Q7 resolved (see the table above); dev DB = Atlas free cluster.
+* ARCHITECTURE §2.2: milestone progress cap + required tests. §2.5: single Render service. §5.6: per-item ticking and atomic proposal claim. Risk R20 added.
+* DATABASE: removed stored `milestones.tasksGenerated` (coverage is derived); `aiProposals` TTL rules (§2.14); deferred `authTokens`, `invitations`, `friendships`; added the model creation schedule (§2.18).
+* API: `410 PROPOSAL_EXPIRED`; email verification moved to Phase 9.
+
+### 2026-12-22, Phase 0
+* Inspected the repository: only `PROJECT_PLAN.md`; not a git repository.
+* Added `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/API.md`, `docs/DEVELOPMENT.md`, `PROJECT_STATUS.md`, `CLAUDE.md`.
+* No application code, no dependencies installed.

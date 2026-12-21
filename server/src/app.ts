@@ -1,0 +1,79 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import type { Logger } from 'pino';
+import { apiNotFound, errorHandler } from './middleware/errors.js';
+import { healthRouter, type HealthDeps } from './routes/health.js';
+
+export interface AppDeps {
+  logger: Logger;
+  health: HealthDeps;
+  /** Absolute path to client/dist. When set, Express serves the SPA (single-service deploy). */
+  clientDist?: string | undefined;
+}
+
+/** Builds the Express app without listening, so tests can drive it with Supertest. */
+export function createApp(deps: AppDeps): Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1); // behind Render's proxy: real client IP for rate limits (Phase 3)
+  app.set('query parser', 'simple');
+
+  app.use(
+    pinoHttp({
+      logger: deps.logger,
+      genReqId: (req, res) => {
+        const id = randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+    }),
+  );
+  app.use(helmet());
+
+  const api = express.Router();
+  api.use(express.json({ limit: '100kb' }));
+  api.use('/health', healthRouter(deps.health));
+  api.use(apiNotFound);
+  app.use('/api', api);
+
+  if (deps.clientDist) mountClient(app, deps.clientDist, deps.logger);
+
+  app.use(errorHandler);
+  return app;
+}
+
+function mountClient(app: Express, clientDist: string, logger: Logger): void {
+  const indexHtml = path.join(clientDist, 'index.html');
+  if (!existsSync(indexHtml)) {
+    logger.warn(
+      { clientDist },
+      'SERVE_CLIENT is on but client/dist/index.html is missing; run `npm run build`',
+    );
+    return;
+  }
+  // Hashed build assets can be cached forever; everything else revalidates.
+  app.use(
+    '/assets',
+    express.static(path.join(clientDist, 'assets'), {
+      immutable: true,
+      maxAge: '1y',
+      fallthrough: false,
+    }),
+  );
+  app.use(express.static(clientDist, { index: false, maxAge: 0 }));
+  // SPA fallback: any other GET that accepts HTML gets index.html (the client router handles it).
+  app.get(/.*/, (req, res, next) => {
+    if (!req.accepts('html')) {
+      next();
+      return;
+    }
+    res.set('Cache-Control', 'no-cache').sendFile(indexHtml);
+  });
+}

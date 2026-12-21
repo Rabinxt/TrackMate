@@ -1,0 +1,214 @@
+# TrackMate AI — API Design
+
+Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + JSON under `/api`, same origin as the frontend (D5). Request and response schemas are the Zod schemas in `shared/src/schemas` (see [DATABASE.md §6](DATABASE.md#6-shared-zod-schemas-sharedsrcschemas)).
+
+---
+
+## 1. Conventions
+
+**Auth:** session cookie `__Host-tm_session` (dev: `tm_session`). Every endpoint requires it unless marked 🌐 public.
+**CSRF:** non-GET requests must send `X-Requested-With: trackmate` and a matching `Origin`. Bodies are `application/json` only.
+**Dates:** instants are ISO-8601 UTC (`2026-12-22T09:30:00.000Z`). Calendar dates are `YYYY-MM-DD`.
+**IDs:** 24-hex strings, exposed as `id`.
+
+**Success**
+```json
+{ "data": { ... } }
+{ "data": [ ... ], "page": { "nextCursor": "opaque-or-null", "limit": 50 } }
+```
+**Error**
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Human-readable", "fieldErrors": { "title": ["Required"] }, "requestId": "..." } }
+```
+
+| HTTP | code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Zod failure on body/params/query |
+| 401 | `UNAUTHENTICATED` | no or expired session |
+| 403 | `FORBIDDEN` | member without the required role (non-members get 404) |
+| 403 | `CSRF_REJECTED` | bad Origin or missing header |
+| 404 | `NOT_FOUND` | missing **or not visible to you** |
+| 409 | `CONFLICT` / `PROPOSAL_STALE` / `USERNAME_TAKEN` / `EMAIL_TAKEN` | |
+| 410 | `PROPOSAL_EXPIRED` | proposal expired, or is within 5 minutes of expiring (regenerate) |
+| 413 | `PAYLOAD_TOO_LARGE` | |
+| 422 | `INVALID_STATE` | e.g. dependency cycle, completing a blocked task's dependent |
+| 429 | `RATE_LIMITED` / `AI_QUOTA_EXCEEDED` | includes `retryAfterSeconds` |
+| 502 | `AI_INVALID_OUTPUT` | model output failed validation after the repair attempt |
+| 503 | `AI_UNAVAILABLE` | Gemini down, timeout or quota at the provider |
+| 500 | `INTERNAL` | never includes a stack |
+
+**Lists:** cursor pagination (`?limit=1..100&cursor=`), with `sort` and filters per endpoint. Small bounded lists (sections, milestones, habits, metrics) are returned whole.
+
+**Phase tags** below show when each endpoint lands (see the PROJECT_STATUS roadmap).
+
+---
+
+## 2. Endpoints
+
+### Health
+| Method | Path | | Phase |
+|---|---|---|---|
+| GET | `/api/health` | 🌐 liveness `{status:'ok', version}` | 1 |
+| GET | `/api/health/ready` | 🌐 DB ping (and AI config present, not called) | 1 |
+
+### Auth and account
+| Method | Path | Body / notes | Phase |
+|---|---|---|---|
+| POST | `/api/auth/register` 🌐 | `{name, username, email, password, timezone}` → 201 user + sets cookie | 3 |
+| POST | `/api/auth/login` 🌐 | `{email, password}` → user + cookie. Generic error on failure | 3 |
+| POST | `/api/auth/logout` | deletes the current session, clears the cookie | 3 |
+| POST | `/api/auth/logout-all` | deletes all of the user's sessions | 3 |
+| GET | `/api/auth/me` | current user (401 if none) | 3 |
+| POST | `/api/auth/forgot-password` 🌐 | `{email}` → always 202 | 10 |
+| POST | `/api/auth/reset-password` 🌐 | `{token, password}` → revokes all sessions | 10 |
+| POST | `/api/auth/verify-email` 🌐 | `{token}` (deferred with `authTokens`) | 9 |
+| POST | `/api/auth/resend-verification` | (deferred with `authTokens`) | 9 |
+| PATCH | `/api/users/me` | `{name?, username?, timezone?, preferences?, aiSettings?}` | 3 (tz), 6 (rest) |
+| POST | `/api/users/me/password` | `{currentPassword, newPassword}` → revokes other sessions | 6 |
+
+### Me / dashboard (cross-tracker; "today" = server-side `todayIn(user.timezone)`)
+| Method | Path | Returns | Phase |
+|---|---|---|---|
+| GET | `/api/me/today` | tasks due today and overdue, habits scheduled today with check-in state, grouped by tracker | 3 (tasks), 5 (habits) |
+| GET | `/api/me/summary` | active tracker count, completed this week, overall progress, upcoming deadlines, current streaks, recent trackers | 6 |
+| GET | `/api/me/calendar?from&to` | tasks by dueDate, habit occurrences + check-ins (range ≤ 62 days) | 6 |
+| GET | `/api/me/activity` | paginated feed | 6 |
+| GET | `/api/me/analytics?range=30d` | cross-tracker analytics | 8 |
+| GET | `/api/me/ai-usage` | remaining quotas per request type | 4 |
+
+### Trackers
+| Method | Path | Notes | Role | Phase |
+|---|---|---|---|---|
+| GET | `/api/trackers` | `?scope=mine|shared|all&status&category&q&sort=updated|deadline|progress|title&limit&cursor` | — | 3 |
+| POST | `/api/trackers` | manual create: `{title, category, description?, goal?, startDate, targetDate?, configuration?}` (category preset fills the defaults) | — | 3 |
+| GET | `/api/trackers/:id` | tracker + sections + milestones (with derived status/progress) + habits + progress + your role | viewer | 3 |
+| PATCH | `/api/trackers/:id` | meta (editor). `configuration`/`status` (owner) | editor/owner | 3 |
+| DELETE | `/api/trackers/:id` | hard delete in a transaction. The client confirms with the typed title | owner | 3 |
+| GET | `/api/trackers/:id/progress` | full breakdown: overall, per milestone, expected-by-today, metric progress | viewer | 3 |
+| GET | `/api/trackers/:id/activity` | paginated | viewer | 5 |
+| GET | `/api/trackers/:id/analytics?range` | only the metrics relevant to its modules | viewer | 8 |
+
+### Metrics (tracker configuration)
+| Method | Path | Notes | Role | Phase |
+|---|---|---|---|---|
+| POST | `/api/trackers/:id/metrics` | add a MetricDefinition | owner | 5 |
+| PATCH | `/api/trackers/:id/metrics/:key` | label/unit/target/aggregation. `key` and `kind` are immutable once entries exist | owner | 5 |
+| POST | `/api/trackers/:id/metrics/:key/archive` | archive (never delete) | owner | 5 |
+
+### Sections and milestones
+| Method | Path | Role | Phase |
+|---|---|---|---|
+| GET / POST | `/api/trackers/:id/sections` | viewer / editor | 3 |
+| PATCH / DELETE | `/api/sections/:sectionId` (delete moves its milestones to "no section") | editor | 3 |
+| POST | `/api/trackers/:id/sections/reorder` `{ids[]}` | editor | 6 |
+| GET / POST | `/api/trackers/:id/milestones` | viewer / editor | 3 |
+| PATCH | `/api/milestones/:milestoneId` | editor | 3 |
+| DELETE | `/api/milestones/:milestoneId?moveTasksTo=<id>|none` | editor | 3 |
+| POST | `/api/milestones/:milestoneId/complete` · `/reopen` | editor | 3 |
+
+### Tasks
+| Method | Path | Notes | Role | Phase |
+|---|---|---|---|---|
+| GET | `/api/trackers/:id/tasks` | `?status&milestoneId&sectionId&dueFrom&dueTo&q&sort=order|dueDate|priority&limit&cursor` | viewer | 3 |
+| POST | `/api/trackers/:id/tasks` | create | editor | 3 |
+| GET | `/api/tasks/:taskId` | full detail + dependency summaries + notes count | viewer | 3 |
+| PATCH | `/api/tasks/:taskId` | any editable field. A `status` change goes through the same service as complete/reopen | editor | 3 |
+| DELETE | `/api/tasks/:taskId` | soft delete | editor | 3 |
+| POST | `/api/tasks/:taskId/complete` | `{actualMinutes?, understanding?}` → task + updated tracker progress | editor | 3 |
+| POST | `/api/tasks/:taskId/reopen` | → task + progress | editor | 3 |
+| POST | `/api/trackers/:id/tasks/reorder` | `{milestoneId, ids[]}` | editor | 6 |
+
+The complete and reopen responses include `progress` so the UI can update without refetching.
+
+### Habits and check-ins
+| Method | Path | Notes | Role | Phase |
+|---|---|---|---|---|
+| GET / POST | `/api/trackers/:id/habits` | | viewer / editor | 5 |
+| PATCH | `/api/habits/:habitId` | changing the schedule applies from today onward. Past check-ins are kept | editor | 5 |
+| POST | `/api/habits/:habitId/archive` | | editor | 5 |
+| GET | `/api/habits/:habitId/checkins?from&to` | | viewer | 5 |
+| PUT | `/api/habits/:habitId/checkins/:date` | idempotent upsert `{status, values?, note?}`. Future dates rejected. Dates before the habit start rejected | editor | 5 |
+| DELETE | `/api/habits/:habitId/checkins/:date` | undo | editor | 5 |
+| GET | `/api/habits/:habitId/stats` | current/longest streak, completion rate, last 12 weeks grid | viewer | 5 |
+
+### Entries (metric logs; spec's `/progress` POST)
+| Method | Path | Notes | Role | Phase |
+|---|---|---|---|---|
+| GET | `/api/trackers/:id/entries?from&to&metric&limit&cursor` | | viewer | 5 |
+| POST | `/api/trackers/:id/entries` | `{date, values[], taskId?, note?}`. Values validated against the metric definitions | editor | 5 |
+| PATCH / DELETE | `/api/entries/:entryId` | own entries, or any entry as owner | editor | 5 |
+
+### Notes
+| Method | Path | Notes | Role | Phase |
+|---|---|---|---|---|
+| GET | `/api/notes?trackerId&q&limit&cursor` | all notes you can see (Notes page) | — | 5 |
+| GET / POST | `/api/trackers/:id/notes` | `?taskId` filter. POST `{title, content, taskId?}` | viewer / editor | 5 |
+| PATCH / DELETE | `/api/notes/:noteId` | **author only** | editor | 5 |
+
+### AI: new tracker generation (D1; ARCHITECTURE §5.3)
+| Method | Path | Body → Response | Phase |
+|---|---|---|---|
+| POST | `/api/ai/intake` | `{prompt, options?:{durationWeeks?, minutesPerDay?, studyDays?, startDate?, extraInstructions?}, proposalId?, answers?:[{questionId, answer}]}` → `{status:'needs_clarification', proposalId, questions:[{id, text, suggestions[]}]}` or `{status:'ready', proposalId, brief}` | 4 |
+| POST | `/api/ai/proposals/:id/outline` | → `{proposal}` with the outline in draft form (sections, milestones, habits, metrics, no tasks yet) | 4 |
+| POST | `/api/ai/proposals/:id/tasks` | → `{proposal}` with the first-batch tasks added | 4 |
+| GET | `/api/ai/proposals/:id` | resume a draft | 4 |
+| PATCH | `/api/ai/proposals/:id` | `{draft, revision}` autosave (validated; 409 on a revision mismatch) | 4 |
+| POST | `/api/ai/proposals/:id/revise` | `{instruction, scope:{type:'all'} | {type:'milestone', ref}}` → `{proposal, changes}` (diff for the preview) | 4 |
+| POST | `/api/trackers/from-proposal` | `{proposalId, draft, revision}` → 201 tracker. The only path that persists AI output | 4 |
+| POST | `/api/ai/proposals/:id/reject` | discard | 4 |
+
+### AI: existing trackers (all produce proposals; nothing changes until apply)
+| Method | Path | Body → Response | Role | Phase |
+|---|---|---|---|---|
+| POST | `/api/trackers/:id/ai/task-batch` | `{weeks?: 2..4}` → proposal(kind `task_batch`, operations: `create_task[]`) | editor | 5 |
+| POST | `/api/trackers/:id/ai/modify` | `{instruction}` → proposal(kind `modification`, operations with before/after) | editor | 7 |
+| POST | `/api/ai/proposals/:id/apply` | `{acceptedOperationIds[], edits?: {[opId]: partialAfter}}` → `{tracker, progress, applied: n}`. 409 `PROPOSAL_STALE` if anything changed | editor | 5 |
+| POST | `/api/trackers/:id/ai/assist` | `{kind:'explain_task'|'review_questions'|'weekly_review'|'next_steps', taskId?, milestoneId?, question?, includeNotes?}` → `{title, markdown, items?}`. Read-only | viewer | 7 |
+
+### Sharing and friends (Phase 9)
+| Method | Path | Notes | Role |
+|---|---|---|---|
+| GET | `/api/trackers/:id/members` | | viewer |
+| PATCH | `/api/trackers/:id/members/:memberId` | `{role}` (not owner) | owner |
+| DELETE | `/api/trackers/:id/members/:memberId` | remove | owner |
+| POST | `/api/trackers/:id/leave` | | viewer/editor |
+| POST | `/api/trackers/:id/invitations` | `{role, username?}` → `{invitation, url}` (token shown once) | owner |
+| GET | `/api/trackers/:id/invitations` | pending | owner |
+| DELETE | `/api/invitations/:invitationId` | revoke | owner |
+| GET | `/api/invitations/by-token/:token` 🌐 | preview: tracker title, inviter name, role | — |
+| POST | `/api/invitations/by-token/:token/accept` | | — |
+| GET | `/api/friends` | accepted + pending | — |
+| POST | `/api/friends/requests` | `{username}` | — |
+| POST | `/api/friends/requests/:id/accept` · `/decline` | | — |
+| DELETE | `/api/friends/:userId` | | — |
+| GET | `/api/users/by-username/:username` | minimal public profile (name, username, avatar) | — |
+
+---
+
+## 3. Mapping from the spec's §11 endpoints
+
+| Spec | Here | Why |
+|---|---|---|
+| `POST /api/ai/clarify` | `POST /api/ai/intake` | Clarification and readiness come from one call that also creates the draft |
+| `POST /api/ai/generate-tracker` | `…/proposals/:id/outline` + `…/proposals/:id/tasks` | Split per D1 and to keep each request short (timeouts, progressive preview) |
+| *(implicit save)* | `POST /api/trackers/from-proposal` | Explicit approval step, full re-validation |
+| `POST /api/ai/modify-tracker` | `POST /api/trackers/:id/ai/modify` + `…/proposals/:id/apply` | Preview-then-apply (spec §5.3). Tracker-scoped for authorization |
+| `POST /api/ai/generate-tasks` | `POST /api/trackers/:id/ai/task-batch` (+ the modify instruction "add Linux exercises") | |
+| `POST /api/ai/explain-task`, `review-progress`, `weekly-review` | `POST /api/trackers/:id/ai/assist` with `kind` | One read-only endpoint, one quota family |
+| `GET/POST /api/trackers/:id/progress` | GET kept (computed breakdown). POST → `POST /api/trackers/:id/entries` | Progress is computed and never posted. Measurements are entries |
+| `POST /api/tasks/:id/complete` | kept, plus `/reopen` | Reopen needs to be explicit |
+| *(missing)* | sections, habits/check-ins, metrics, `/me/*`, reopen, invitations accept, friends | Needed by spec features (§3.2, §4.3, §8) |
+
+## 4. Rate limits and quotas (defaults, env-configurable)
+
+| Scope | Limit |
+|---|---|
+| `POST /auth/login` | 10 / 15 min per IP+email |
+| `POST /auth/register` | 5 / hour per IP |
+| `POST /auth/forgot-password` | 3 / hour per email, 10 / hour per IP |
+| All `/api/ai/*` and `/trackers/:id/ai/*` | 10 / min per user (burst) |
+| Generation sessions (intake that reaches `ready`) | 10 / 24 h per user (`AI_QUOTA_GENERATIONS`) |
+| Task batches | 20 / 24 h (`AI_QUOTA_BATCHES`) |
+| Modifications + revises | 30 / 24 h (`AI_QUOTA_MODIFY`) |
+| Assists | 50 / 24 h (`AI_QUOTA_ASSIST`) |
+| Global backstop | 300 / min per IP |
