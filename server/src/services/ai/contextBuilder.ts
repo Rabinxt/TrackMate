@@ -28,7 +28,7 @@ import {
 } from '../../models/index.js';
 import type { Actor } from '../../types/express.js';
 import { computeProgress } from '../progress/progressService.js';
-import { checkInMap, habitWindow, metricSummaries } from '../tracker/trackingData.js';
+import { checkInMaps, habitWindow, metricSummaries } from '../tracker/trackingData.js';
 
 const MAX_OPEN_TASKS = 60;
 const MAX_LOCKED_TASKS = 15;
@@ -218,8 +218,12 @@ async function weeklyStats(
     `minutes logged on completed tasks: ${minutes}`,
   ];
   const habits = await Habit.find({ trackerId: tracker._id, archivedAt: null }).lean<HabitDoc[]>();
+  const maps = await checkInMaps(
+    habits.map((h) => h._id),
+    [actor.userId],
+  );
   for (const h of habits) {
-    const p = rollingCompletion(habitWindow(h, 1), await checkInMap(h._id, actor.userId), today, 7);
+    const p = rollingCompletion(habitWindow(h, 1), maps(h._id, actor.userId), today, 7);
     lines.push(
       `habit "${clip(h.title, 60)}": ${p.done} of ${p.total} due check-ins done (${p.percent}%)`,
     );

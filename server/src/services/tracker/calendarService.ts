@@ -16,7 +16,7 @@ import { Habit, Task, Tracker, TrackerMember, User, type HabitDoc } from '../../
 import type { Actor } from '../../types/express.js';
 import { AppError } from '../../utils/appError.js';
 import { requireTrackerRole } from './access.js';
-import { checkInMap, habitWindow } from './trackingData.js';
+import { checkInMaps, habitWindow } from './trackingData.js';
 
 type Day = CalendarData['habits'][number]['days'][number];
 
@@ -59,31 +59,34 @@ export async function calendar(
   const today = todayIn(actor.timezone, now);
   const weekStartsOn = (me?.preferences?.weekStartsOn === 7 ? 7 : 1) as 1 | 7;
 
+  const shown = habits.filter((h) => titles.has(h.trackerId.toHexString()));
+  const maps = await checkInMaps(
+    shown.map((h) => h._id),
+    [actor.userId],
+  );
   const habitRows = await Promise.all(
-    habits
-      .filter((h) => titles.has(h.trackerId.toHexString()))
-      .map(async (h) => {
-        const w = habitWindow(h, weekStartsOn);
-        const checkIns = await checkInMap(h._id, actor.userId);
-        const days: Day[] = [];
-        for (let d = q.from; d <= q.to; d = addDays(d, 1)) {
-          if (d > today) {
-            if (isScheduled(w, d) && w.schedule.type !== 'times_per_week')
-              days.push({ date: d, state: 'upcoming' });
-            continue;
-          }
-          const s = dayState(w, checkIns, d, today);
-          if (s === 'done' || s === 'skipped' || s === 'missed' || s === 'pending')
-            days.push({ date: d, state: s });
+    shown.map((h) => {
+      const w = habitWindow(h, weekStartsOn);
+      const checkIns = maps(h._id, actor.userId);
+      const days: Day[] = [];
+      for (let d = q.from; d <= q.to; d = addDays(d, 1)) {
+        if (d > today) {
+          if (isScheduled(w, d) && w.schedule.type !== 'times_per_week')
+            days.push({ date: d, state: 'upcoming' });
+          continue;
         }
-        return {
-          habitId: h._id.toHexString(),
-          trackerId: h.trackerId.toHexString(),
-          trackerTitle: titles.get(h.trackerId.toHexString())!,
-          title: h.title,
-          days,
-        };
-      }),
+        const s = dayState(w, checkIns, d, today);
+        if (s === 'done' || s === 'skipped' || s === 'missed' || s === 'pending')
+          days.push({ date: d, state: s });
+      }
+      return {
+        habitId: h._id.toHexString(),
+        trackerId: h.trackerId.toHexString(),
+        trackerTitle: titles.get(h.trackerId.toHexString())!,
+        title: h.title,
+        days,
+      };
+    }),
   );
 
   return {

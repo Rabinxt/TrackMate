@@ -72,12 +72,27 @@ for (const theme of THEMES) {
         ['/register', 'register'],
         ['/status', 'status'],
         ['/no-such-page', '404'],
+        ['/forgot-password', 'forgot password'],
+        ['/reset-password', 'reset password, link incomplete'],
+        [`/reset-password#${'a'.repeat(43)}`, 'reset password form'],
       ] as const) {
         await page.goto(path);
         await settle(page);
         await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^(?!.*dark)/);
         await expectAccessible(page, `${name} (${theme})`);
       }
+    });
+
+    test('password forms showing errors', async ({ page }) => {
+      await page.goto('/forgot-password');
+      await page.getByRole('button', { name: 'Send reset link' }).click();
+      await page.getByText('Enter a valid email address').waitFor();
+      await expectAccessible(page, `forgot password with an error (${theme})`);
+      await page.goto(`/reset-password#${'a'.repeat(43)}`);
+      await page.getByLabel(/New password/).fill('short');
+      await page.getByRole('button', { name: 'Set new password' }).click();
+      await page.getByText(/At least 10 characters/).waitFor();
+      await expectAccessible(page, `reset password with errors (${theme})`);
     });
 
     test('app pages', async ({ page }) => {

@@ -5,6 +5,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Logger } from 'pino';
+import { redactUrl } from './config/logger.js';
 import type { AuthConfig } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
 import {
@@ -15,6 +16,7 @@ import {
 } from './middleware/security.js';
 import { aiRouter, aiUsageRouter, fromProposalRouter, type AiRouteDeps } from './routes/ai.js';
 import { authRouter, meRouter, usersRouter } from './routes/auth.js';
+import { consoleMailer, type Mailer } from './services/mail/mailer.js';
 import { habitsRouter } from './routes/habits.js';
 import { planningRouter } from './routes/planning.js';
 import { sharingRouter } from './routes/sharing.js';
@@ -29,6 +31,13 @@ export interface ApiConfig {
   /** Injectable clock (tests pin "today"). */
   now: () => Date;
   ai: AiRouteDeps['ai'];
+  /** Outgoing email (password reset). */
+  mailer: Mailer;
+  /**
+   * Proxy hops in front of the app (Render: 1). `false` when clients connect directly: then
+   * X-Forwarded-For is ignored, so a client can't fake its IP to dodge rate limits.
+   */
+  trustProxy: number | false;
 }
 
 export function defaultApiConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
@@ -42,6 +51,8 @@ export function defaultApiConfig(overrides: Partial<ApiConfig> = {}): ApiConfig 
     },
     limits: DEFAULT_RATE_LIMITS,
     now: () => new Date(),
+    mailer: consoleMailer(),
+    trustProxy: false,
     ai: {
       planner: null,
       provider: 'none',
@@ -64,8 +75,9 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): Express {
   const app = express();
 
+  const cfg = deps.api ?? defaultApiConfig();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // behind Render's proxy: real client IP for rate limits
+  app.set('trust proxy', cfg.trustProxy);
   app.set('query parser', 'simple');
 
   app.use(
@@ -76,20 +88,23 @@ export function createApp(deps: AppDeps): Express {
         res.setHeader('X-Request-Id', id);
         return id;
       },
+      // Tokens in paths (invitation links) never reach the logs.
+      serializers: {
+        req: (req: { url?: string }) => Object.assign(req, { url: redactUrl(req.url) }),
+      },
       customLogLevel: (_req, res, err) =>
         err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
     }),
   );
   app.use(helmet());
 
-  const cfg = deps.api ?? defaultApiConfig();
   const routeDeps = { auth: cfg.auth, limits: cfg.limits, now: cfg.now };
   const api = express.Router();
   api.use(globalLimiter(cfg.limits.global));
   api.use(express.json({ limit: '100kb' }));
   api.use(csrfProtection(cfg.appOrigin));
   api.use('/health', healthRouter(deps.health));
-  api.use('/auth', authRouter(routeDeps));
+  api.use('/auth', authRouter({ ...routeDeps, mailer: cfg.mailer, appOrigin: cfg.appOrigin }));
   api.use('/me', meRouter(routeDeps));
   api.use('/users', usersRouter(routeDeps));
   const aiDeps = { ...routeDeps, ai: cfg.ai };

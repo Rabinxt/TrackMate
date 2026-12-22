@@ -2,6 +2,7 @@
  * Loads records → shared progress engine → caches the result (ARCHITECTURE §2.2).
  * The cache and daily snapshots are derived and can be rebuilt from tasks and milestones.
  */
+import { readTogether } from '../../utils/transaction.js';
 import type { ClientSession, Types } from 'mongoose';
 import {
   habitPeriodProgress,
@@ -21,7 +22,7 @@ import {
   type MilestoneDoc,
   type TrackerDoc,
 } from '../../models/index.js';
-import { checkInMap, habitWindow, metricPoints, metricSummary } from '../tracker/trackingData.js';
+import { checkInMaps, habitWindow, metricPoints, metricSummary } from '../tracker/trackingData.js';
 
 async function ownerContext(
   tracker: Pick<TrackerDoc, 'ownerId'>,
@@ -78,17 +79,25 @@ async function trackingInputs(
 ) {
   const model = tracker.configuration.progress.model;
   if (model === 'habit') {
-    const habits = await Habit.find({ trackerId: tracker._id, archivedAt: null })
-      .session(session ?? null)
-      .lean<HabitDoc[]>();
-    const participants = await habitParticipants(tracker, ctx, now, session);
+    const [habits, participants] = await readTogether(session, [
+      () =>
+        Habit.find({ trackerId: tracker._id, archivedAt: null })
+          .session(session ?? null)
+          .lean<HabitDoc[]>(),
+      () => habitParticipants(tracker, ctx, now, session),
+    ] as const);
+    const maps = await checkInMaps(
+      habits.map((h) => h._id),
+      participants.map((p) => p.userId),
+      session,
+    );
     const out = [];
     for (const h of habits) {
       let done = 0;
       let total = 0;
       let checkIns = 0;
       for (const p of participants) {
-        const map = await checkInMap(h._id, p.userId, session);
+        const map = maps(h._id, p.userId);
         const r = habitPeriodProgress(habitWindow(h, p.weekStartsOn), map, p.today);
         done += r.done;
         total += r.total;
@@ -120,16 +129,19 @@ export async function computeProgress(
   now: Date,
   session?: ClientSession,
 ): Promise<{ progress: TrackerProgress; milestones: MilestoneDoc[]; today: string }> {
-  // Sequential: inside a transaction the session must not run operations in parallel.
-  const tasks = await Task.find({ trackerId: tracker._id, deletedAt: null })
-    .select('status weight milestoneId')
-    .session(session ?? null)
-    .lean();
-  const milestones = await Milestone.find({ trackerId: tracker._id })
-    .sort({ order: 1, createdAt: 1 })
-    .session(session ?? null)
-    .lean<MilestoneDoc[]>();
-  const ctx = await ownerContext(tracker, now, session);
+  const [tasks, milestones, ctx] = await readTogether(session, [
+    () =>
+      Task.find({ trackerId: tracker._id, deletedAt: null })
+        .select('status weight milestoneId')
+        .session(session ?? null)
+        .lean(),
+    () =>
+      Milestone.find({ trackerId: tracker._id })
+        .sort({ order: 1, createdAt: 1 })
+        .session(session ?? null)
+        .lean<MilestoneDoc[]>(),
+    () => ownerContext(tracker, now, session),
+  ] as const);
   const today = ctx.today;
   const extra = await trackingInputs(tracker, ctx, now, session);
   const progress = trackerProgress({

@@ -42,7 +42,7 @@ import {
 import type { Actor } from '../../types/express.js';
 import { computeProgress } from '../progress/progressService.js';
 import { requireTrackerRole } from '../tracker/access.js';
-import { checkInMap, habitWindow, metricPoints, scaleOf } from '../tracker/trackingData.js';
+import { checkInMaps, habitWindow, metricPoints, scaleOf } from '../tracker/trackingData.js';
 
 const RANGE_DAYS: Record<Exclude<AnalyticsRange, 'all'>, number> = {
   '7d': 7,
@@ -78,17 +78,18 @@ export async function trackerAnalytics(
   const today = todayIn(actor.timezone, now);
   const range = window(rangeKey, today, tracker.startDate);
   const { from, to } = range;
-  const wso = await weekStartsOn(actor.userId);
-
-  const [tasks, snapshots, entries, habits, { progress, milestones }] = await Promise.all([
-    Task.find({ trackerId, deletedAt: null }).lean<TaskDoc[]>(),
-    ProgressSnapshot.find({ trackerId, date: { $lte: to } })
-      .sort({ date: 1 })
-      .lean(),
-    Entry.find({ trackerId, date: { $gte: from, $lte: to } }).lean<EntryDoc[]>(),
-    Habit.find({ trackerId, archivedAt: null }).sort({ order: 1 }).lean<HabitDoc[]>(),
-    computeProgress(tracker, now),
-  ]);
+  const [tasks, snapshots, entries, habits, { progress, milestones }, wso, allPoints] =
+    await Promise.all([
+      Task.find({ trackerId, deletedAt: null }).lean<TaskDoc[]>(),
+      ProgressSnapshot.find({ trackerId, date: { $lte: to } })
+        .sort({ date: 1 })
+        .lean(),
+      Entry.find({ trackerId, date: { $gte: from, $lte: to } }).lean<EntryDoc[]>(),
+      Habit.find({ trackerId, archivedAt: null }).sort({ order: 1 }).lean<HabitDoc[]>(),
+      computeProgress(tracker, now),
+      weekStartsOn(actor.userId),
+      metricPoints(trackerId),
+    ]);
 
   // ------------------------------------------------ activity and time
   const completed = tasks.filter((t) => t.status === 'completed');
@@ -165,7 +166,6 @@ export async function trackerAnalytics(
   });
 
   // ------------------------------------------------ metrics (all members' entries, display units)
-  const allPoints = await metricPoints(trackerId);
   const metrics = (tracker.configuration.metrics ?? [])
     .filter((m) => !m.archivedAt && m.kind !== 'text' && m.kind !== 'boolean')
     .map((m) => {
@@ -219,10 +219,14 @@ export async function trackerAnalytics(
 
   // ------------------------------------------------ habits (the viewer's check-ins)
   const heatFrom = addDays(today, -(HEATMAP_WEEKS * 7 - 1));
+  const maps = await checkInMaps(
+    habits.map((h) => h._id),
+    [actor.userId],
+  );
   const habitRows = await Promise.all(
-    habits.map(async (h) => {
+    habits.map((h) => {
       const w = habitWindow(h, wso);
-      const map = await checkInMap(h._id, actor.userId);
+      const map = maps(h._id, actor.userId);
       const s = habitStats(w, map, today);
       return {
         habitId: h._id.toHexString(),
@@ -301,9 +305,8 @@ export async function workspaceAnalytics(
   const earliest = trackers.map((t) => t.startDate).sort()[0] ?? null;
   const range = window(rangeKey, today, earliest);
   const { from, to } = range;
-  const wso = await weekStartsOn(actor.userId);
   const liveIds = trackers.map((t) => t._id);
-  const [tasks, entries] = await Promise.all([
+  const [tasks, entries, wso] = await Promise.all([
     Task.find({
       trackerId: { $in: liveIds },
       deletedAt: null,
@@ -315,6 +318,7 @@ export async function workspaceAnalytics(
     Entry.find({ trackerId: { $in: liveIds }, date: { $gte: from, $lte: to } })
       .select('trackerId kind status date values')
       .lean(),
+    weekStartsOn(actor.userId),
   ]);
   // Minutes logged through duration metrics, per tracker: a separate figure from task time.
   const durationKeys = new Map(

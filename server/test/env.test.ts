@@ -52,9 +52,20 @@ describe('parseEnv', () => {
     expect(issuesOf(() => parseEnv({ ...base, NODE_ENV: 'production' })).join()).toContain(
       'APP_ORIGIN',
     );
-    const env = parseEnv({ ...base, NODE_ENV: 'production', CLIENT_URL: 'https://app.example' });
+    const prod = { ...base, NODE_ENV: 'production', MAIL_TRANSPORT: 'disabled' };
+    const env = parseEnv({ ...prod, CLIENT_URL: 'https://app.example' });
     expect(env.APP_ORIGIN).toBe('https://app.example');
     expect(env.SERVE_CLIENT).toBe(true);
+  });
+
+  it('never allows console mail in production (it would log password-reset links)', () => {
+    const prod = { ...base, NODE_ENV: 'production', APP_ORIGIN: 'https://app.example' };
+    expect(issuesOf(() => parseEnv(prod)).join()).toContain('MAIL_TRANSPORT');
+    expect(issuesOf(() => parseEnv({ ...prod, MAIL_TRANSPORT: 'console' })).join()).toContain(
+      'development only',
+    );
+    expect(parseEnv({ ...prod, MAIL_TRANSPORT: 'disabled' }).MAIL_TRANSPORT).toBe('disabled');
+    expect(parseEnv(base).MAIL_TRANSPORT).toBe('console'); // development default
   });
 
   it('validates numbers and enums', () => {

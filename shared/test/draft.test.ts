@@ -169,6 +169,21 @@ describe('validateDraft', () => {
       .filter((i) => i.severity === 'error')
       .map((i) => i.code);
 
+  it('applies the field rules the server enforces, with readable messages (Phase 10)', () => {
+    expect(validateDraft(draft()).filter((i) => i.severity === 'error')).toEqual([]);
+    const d = draft();
+    d.title = '';
+    d.tasks[1]!.title = 'x'.repeat(201);
+    const errors = validateDraft(d).filter((i) => i.code === 'INVALID_FIELD');
+    expect(errors.map((e) => [e.path, e.message])).toEqual(
+      expect.arrayContaining([
+        ['title', 'Title is required'],
+        ['tasks.1.title', 'Task 2 title is too long (at most 200 characters)'],
+      ]),
+    );
+    expect(errors.every((e) => !/expected|>=|<=/.test(e.message))).toBe(true);
+  });
+
   it('rejects dates outside the tracker, unknown refs, self and cyclic dependencies', () => {
     const d = draft();
     d.tasks[0]!.dueDate = '2026-12-31';

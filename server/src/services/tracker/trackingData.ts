@@ -122,6 +122,36 @@ export async function checkInMap(
 }
 
 /**
+ * Check-in maps for many habits and users in one query (instead of one query per pair, which
+ * cost a database round trip each). Look up with `checkInKey(habitId, userId)`; missing pairs
+ * are empty maps.
+ */
+export async function checkInMaps(
+  habitIds: Types.ObjectId[],
+  userIds: Types.ObjectId[],
+  session?: ClientSession,
+): Promise<(habitId: Types.ObjectId, userId: Types.ObjectId) => Map<string, CheckInStatus>> {
+  const all = new Map<string, Map<string, CheckInStatus>>();
+  if (habitIds.length && userIds.length) {
+    const rows = await Entry.find({
+      kind: 'checkin',
+      habitId: { $in: habitIds },
+      userId: { $in: userIds },
+    })
+      .select('habitId userId date status')
+      .session(session ?? null)
+      .lean();
+    for (const r of rows) {
+      const key = `${String(r.habitId)}|${String(r.userId)}`;
+      let m = all.get(key);
+      if (!m) all.set(key, (m = new Map()));
+      m.set(r.date, (r.status ?? 'done') as CheckInStatus);
+    }
+  }
+  return (habitId, userId) => all.get(`${String(habitId)}|${String(userId)}`) ?? new Map();
+}
+
+/**
  * Points for each metric from logs and *done* check-ins (all members' records count toward a
  * shared total). Returned in storage units.
  */

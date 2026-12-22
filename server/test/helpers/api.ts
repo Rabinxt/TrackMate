@@ -7,6 +7,8 @@ import { createApp, defaultApiConfig, type ApiConfig } from '../../src/app.js';
 import { createLogger } from '../../src/config/logger.js';
 import { checkDb, connectDb, disconnectDb } from '../../src/config/db.js';
 import { ensureModels } from '../../src/models/index.js';
+import { memoryMailer } from '../../src/services/mail/mailer.js';
+import type { Logger } from 'pino';
 import { DEFAULT_RATE_LIMITS } from '../../src/middleware/security.js';
 
 export const ORIGIN = 'http://localhost:5173';
@@ -41,11 +43,14 @@ export function testClock(start = '2027-01-06T10:00:00.000Z') {
   };
 }
 
-export function makeApp(overrides: Partial<ApiConfig> = {}) {
+/** Mail sent by any test app (cleared by tests that read it). */
+export const testMailer = memoryMailer();
+
+export function makeApp(overrides: Partial<ApiConfig> = {}, logger?: Logger) {
   const generous = { windowMs: 60_000, limit: 10_000 };
   return createApp({
     // Same redacting logger as production, so test output never shows cookies or passwords.
-    logger: createLogger(process.env.TEST_LOG ?? 'silent'),
+    logger: logger ?? createLogger(process.env.TEST_LOG ?? 'silent'),
     health: { checkDb, ai: { provider: 'fake', configured: true } },
     api: defaultApiConfig({
       appOrigin: ORIGIN,
@@ -55,7 +60,9 @@ export function makeApp(overrides: Partial<ApiConfig> = {}) {
         login: generous,
         register: generous,
         invitations: generous,
+        passwordReset: generous,
       },
+      mailer: testMailer,
       ...overrides,
     }),
   });

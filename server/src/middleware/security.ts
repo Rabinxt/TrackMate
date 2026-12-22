@@ -43,6 +43,8 @@ export interface RateLimits {
   register: LimitConfig;
   /** Invitation preview/accept/decline (Phase 9): slows down token guessing. */
   invitations: LimitConfig;
+  /** Forgot/reset password (Phase 10). */
+  passwordReset: LimitConfig;
 }
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
@@ -50,6 +52,7 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   login: { windowMs: 15 * 60_000, limit: 10 },
   register: { windowMs: 60 * 60_000, limit: 5 },
   invitations: { windowMs: 15 * 60_000, limit: 30 },
+  passwordReset: { windowMs: 60 * 60_000, limit: 5 },
 };
 
 function limiter(
@@ -83,6 +86,23 @@ export const loginLimiter = (cfg: LimitConfig) =>
     const email = (bodyStringField(req, 'email') ?? '').trim().toLowerCase();
     return `${ip(req)}|${email}`;
   });
+
+/** Per IP + email, so nobody can flood one inbox or one network's budget. */
+export const forgotPasswordLimiter = (cfg: LimitConfig) =>
+  limiter(cfg, 'Too many reset requests. Please wait a while and try again.', (req) => {
+    const email = (bodyStringField(req, 'email') ?? '').trim().toLowerCase();
+    return `${ip(req)}|${email}`;
+  });
+
+/** Per signed-in user: slows down guessing the current password with a stolen session. */
+export const changePasswordLimiter = (cfg: LimitConfig) =>
+  limiter(cfg, 'Too many attempts. Please wait a few minutes and try again.', (req) =>
+    req.actor ? `user|${req.actor.userId.toString()}` : ip(req),
+  );
+
+/** Per IP: slows down guessing reset tokens. */
+export const resetPasswordLimiter = (cfg: LimitConfig) =>
+  limiter(cfg, 'Too many attempts. Please wait a while and try again.', ip);
 
 /** Per IP, shared by every invitation preview/accept/decline route. */
 export const invitationLimiter = (cfg: LimitConfig) =>

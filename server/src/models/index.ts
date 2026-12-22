@@ -61,6 +61,24 @@ sessionSchema.index({ tokenHash: 1 }, { unique: true });
 sessionSchema.index({ userId: 1 });
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+/**
+ * Single-use tokens sent by email (Phase 10: password reset). Only the SHA-256 hash is stored;
+ * the TTL index removes expired ones. `email_verify` joins when email verification is built.
+ */
+const authTokenSchema = new Schema(
+  {
+    userId: { ...ref('User'), required: true },
+    purpose: { type: String, enum: ['password_reset'], required: true },
+    tokenHash: { type: String, required: true },
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+authTokenSchema.index({ tokenHash: 1 }, { unique: true });
+authTokenSchema.index({ userId: 1, purpose: 1 });
+authTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 // ---------------------------------------------------------------- trackers & members
 
 const trackerSchema = new Schema(
@@ -527,6 +545,7 @@ export type TaskDoc = WithId<InferSchemaType<typeof taskSchema>>;
 
 export const User = mongoose.model('User', userSchema);
 export const Session = mongoose.model('Session', sessionSchema);
+export const AuthToken = mongoose.model('AuthToken', authTokenSchema);
 export const Tracker = mongoose.model('Tracker', trackerSchema);
 export const TrackerMember = mongoose.model('TrackerMember', trackerMemberSchema);
 export const Section = mongoose.model('Section', sectionSchema);
@@ -551,6 +570,7 @@ export async function ensureModels(): Promise<void> {
     [
       User,
       Session,
+      AuthToken,
       Tracker,
       TrackerMember,
       Section,

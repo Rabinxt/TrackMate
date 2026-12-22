@@ -69,10 +69,9 @@ Indexes: `{ email: 1 }` unique, `{ username: 1 }` unique.
 
 Indexes: `{ tokenHash: 1 }` unique, `{ userId: 1 }`, `{ expiresAt: 1 }` TTL (`expireAfterSeconds: 0`).
 
-### 2.3 `authTokens` (password reset, email verification) ⏸ deferred
-**Documented, not created yet.** The collection is created in Phase 9 (Sharing), together with the `email_verify` purpose. The `password_reset` purpose is added in Phase 10. Until then `users.emailVerifiedAt` stays null and nothing reads it.
-`userId`, `purpose: 'password_reset'|'email_verify'`, `tokenHash`, `expiresAt` (1 h for reset, 48 h for verify), `usedAt`.
-Indexes: `{ tokenHash: 1 }` unique, `{ expiresAt: 1 }` TTL.
+### 2.3 `authTokens` ✅ Phase 10 (password reset; email verification deferred)
+`userId`, `purpose: 'password_reset'` (`email_verify` joins when email verification is built; `users.emailVerifiedAt` stays null until then), `tokenHash` (SHA-256 of 32 random bytes; the token itself only travels in the emailed link's `#fragment`), `expiresAt` (60 minutes), `usedAt` (set by an atomic claim: single use), `createdAt`. A new request deletes the account's unused reset tokens; a reset deletes them all and every session.
+Indexes: `{ tokenHash: 1 }` unique, `{ userId: 1, purpose: 1 }`, `{ expiresAt: 1 }` TTL.
 
 ### 2.4 `trackers`
 | Field | Type | Notes |

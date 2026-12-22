@@ -19,12 +19,31 @@ export default defineConfig({
     // Same-origin API in dev, as in production (D5).
     proxy: { '/api': { target: 'http://localhost:5000', changeOrigin: false } },
   },
-  build: { outDir: 'dist', sourcemap: true },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than app code: separate chunks stay cached across
+        // releases (the main chunk was 544 kB, mostly framework).
+        advancedChunks: {
+          groups: [
+            // Rolldown module ids use forward slashes on every OS.
+            { name: 'react', test: /node_modules\/(react|react-dom|react-router|scheduler)\// },
+            { name: 'data', test: /node_modules\/(@tanstack|zod)\// },
+            { name: 'vendor', test: /node_modules\// },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     include: ['test/**/*.test.{ts,tsx}'],
     setupFiles: ['test/setup.ts'],
     // The full generation flow takes ~5 s on its own; leave headroom when files run in parallel.
     testTimeout: 20_000,
+    // Each file renders whole pages in jsdom; running all at once starves a busy machine.
+    maxWorkers: '50%',
   },
 });

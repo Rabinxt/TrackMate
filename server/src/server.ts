@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp, defaultApiConfig } from './app.js';
+import { consoleMailer, disabledMailer } from './services/mail/mailer.js';
 import { FixtureProvider } from './services/gemini/fixtureProvider.js';
 import { GeminiProvider } from './services/gemini/geminiProvider.js';
 import { Planner, PROMPT_SET } from './services/gemini/planner.js';
@@ -22,6 +23,15 @@ async function main(): Promise<void> {
   }
 
   const logger = createLogger(env.LOG_LEVEL);
+  // Last resort: log, then exit so the host restarts a clean process (state may be corrupt).
+  process.on('unhandledRejection', (reason) => {
+    logger.fatal({ err: reason }, 'unhandled promise rejection');
+    process.exit(1);
+  });
+  process.on('uncaughtException', (err) => {
+    logger.fatal({ err }, 'uncaught exception');
+    process.exit(1);
+  });
 
   try {
     const db = await connectDb(env.MONGODB_URI, {
@@ -69,6 +79,8 @@ async function main(): Promise<void> {
         burst: { windowMs: 60_000, limit: 10 },
       },
       appOrigin: env.APP_ORIGIN,
+      mailer: env.MAIL_TRANSPORT === 'console' ? consoleMailer() : disabledMailer,
+      trustProxy: env.TRUST_PROXY || false,
       auth: {
         cookieName: env.NODE_ENV === 'production' ? '__Host-tm_session' : 'tm_session',
         cookieSecure: env.NODE_ENV === 'production',

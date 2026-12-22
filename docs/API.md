@@ -59,8 +59,8 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | POST | `/api/auth/logout` | deletes the current session, clears the cookie | 3 |
 | POST | `/api/auth/logout-all` | deletes all of the user's sessions | 3 |
 | GET | `/api/auth/me` | current user (401 if none) | 3 |
-| POST | `/api/auth/forgot-password` 🌐 | `{email}` → always 202 | 10 |
-| POST | `/api/auth/reset-password` 🌐 | `{token, password}` → revokes all sessions | 10 |
+| POST | `/api/auth/password/forgot` 🌐 | `{email}` → always 202 `{message}` (same answer whether or not the account exists; the email is sent after the response). The link is `APP_ORIGIN/reset-password#<token>`: single use, 60 minutes, a newer request replaces older links. With `MAIL_TRANSPORT=disabled`: 503 `SERVICE_UNAVAILABLE` saying reset isn't set up | 10 ✅ |
+| POST | `/api/auth/password/reset` 🌐 | `{token, password}` → 204; signs out every session; audit `password.reset`. Unknown, used or expired token: 400 `RESET_TOKEN_INVALID` | 10 ✅ |
 | POST | `/api/auth/verify-email` 🌐 | `{token}` (deferred with `authTokens`) | 9 |
 | POST | `/api/auth/resend-verification` | (deferred with `authTokens`) | 9 |
 | PATCH | `/api/users/me` | `{name?, timezone?, preferences?: {theme?: system\|light\|dark, weekStartsOn?: 1\|7}}`; a partial `preferences` keeps the other values. The user DTO includes `preferences`. Username changes and `aiSettings` are not offered yet | 3 (tz), 6 ✅ |
@@ -235,7 +235,10 @@ All membership changes are written to the tracker's activity (`member.invited`, 
 |---|---|
 | `POST /auth/login` | 10 / 15 min per IP+email |
 | `POST /auth/register` | 5 / hour per IP |
-| `POST /auth/forgot-password` | 3 / hour per email, 10 / hour per IP |
+| `POST /auth/password/forgot` | 5 / hour per IP+email (Phase 10) |
+| `POST /auth/password/reset` | 5 / hour per IP (Phase 10) |
+| `POST /users/me/password` | 10 / 15 min per account (Phase 10; uses the login limit) |
+| Invitation preview / accept / decline | 30 / 15 min per IP, shared (Phase 9) |
 | All `/api/ai/*` and `/trackers/:id/ai/*` | 10 / min per user (burst) |
 | Generation sessions (intake that reaches `ready`) | 10 / 24 h per user (`AI_QUOTA_GENERATIONS`) |
 | Task batches | 20 / 24 h (`AI_QUOTA_BATCHES`) |

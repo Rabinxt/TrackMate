@@ -13,7 +13,14 @@ import { DEFAULT_RATE_LIMITS } from '../src/middleware/security.js';
 import { checkDb, connectDb } from '../src/config/db.js';
 import { createLogger } from '../src/config/logger.js';
 import { ensureModels } from '../src/models/index.js';
+import { createServer } from 'node:http';
 import { FixtureProvider } from '../src/services/gemini/fixtureProvider.js';
+import {
+  AiProviderError,
+  type AiProvider,
+  type StructuredRequest,
+} from '../src/services/gemini/provider.js';
+import { memoryMailer } from '../src/services/mail/mailer.js';
 import { Planner, PROMPT_SET } from '../src/services/gemini/planner.js';
 
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 4173);
@@ -27,6 +34,24 @@ const replSet = await MongoMemoryReplSet.create({
 await connectDb(replSet.getUri('trackmate-e2e'), { requireReplicaSet: true, autoIndex: true });
 await ensureModels();
 
+/** The recorded fixtures, with a switch that makes the AI "temporarily unavailable" (§20.18). */
+class SwitchableAi implements AiProvider {
+  readonly name = 'fake' as const;
+  down = false;
+  constructor(private readonly inner: AiProvider) {}
+  generate(req: StructuredRequest) {
+    if (this.down)
+      return Promise.reject(
+        new AiProviderError('unavailable', 'Simulated outage (e2e): the AI service is down.'),
+      );
+    return this.inner.generate(req);
+  }
+}
+const ai = new SwitchableAi(
+  new FixtureProvider(path.resolve(here, '../test/fixtures/ai/gemini-3.5-flash-lite', PROMPT_SET)),
+);
+const mailer = memoryMailer();
+
 const unlimited = { windowMs: 60_000, limit: 10_000 };
 const app = createApp({
   logger,
@@ -39,30 +64,46 @@ const app = createApp({
       login: unlimited,
       register: unlimited,
       invitations: unlimited,
+      passwordReset: unlimited,
     },
     ai: {
-      planner: new Planner(
-        new FixtureProvider(
-          path.resolve(here, '../test/fixtures/ai/gemini-3.5-flash-lite', PROMPT_SET),
-        ),
-        {
-          model: 'fixture',
-          modelLight: 'fixture',
-          timeoutMs: 45_000,
-          thinking: 'low',
-          temperature: 1,
-          batchWeeks: { min: 2, max: 4 },
-          logger,
-        },
-      ),
+      planner: new Planner(ai, {
+        model: 'fixture',
+        modelLight: 'fixture',
+        timeoutMs: 45_000,
+        thinking: 'low',
+        temperature: 1,
+        batchWeeks: { min: 2, max: 4 },
+        logger,
+      }),
       provider: 'fake',
       quotas: { generations: 1000, requests: 10_000 },
       burst: unlimited,
     },
+    mailer,
   }),
   clientDist: path.resolve(here, '../../client/dist'),
 });
 const server = app.listen(E2E_PORT);
+
+/**
+ * Test control, on its own port and loopback only (never part of the app): switch the simulated
+ * AI outage, and read mail the app sent (password reset links).
+ */
+const control = createServer((req, res) => {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const reply = (body: unknown) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(body));
+  };
+  if (req.method === 'POST' && url.pathname === '/ai/down')
+    return reply({ down: (ai.down = true) });
+  if (req.method === 'POST' && url.pathname === '/ai/up') return reply({ down: (ai.down = false) });
+  if (req.method === 'GET' && url.pathname === '/mail')
+    return reply(mailer.outbox.filter((m) => m.to === url.searchParams.get('to')));
+  res.writeHead(404).end();
+});
+control.listen(E2E_PORT + 1, '127.0.0.1');
 
 // ---------------------------------------------------------------- seed through the public API
 
@@ -212,6 +253,7 @@ console.log(`E2E app ready on ${ORIGIN}`);
 
 const stop = async () => {
   server.close();
+  control.close();
   await replSet.stop();
   process.exit(0);
 };

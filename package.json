@@ -21,7 +21,8 @@
     "format:check": "prettier --check .",
     "db:memory": "npm run db:memory -w @trackmate/server",
     "ai:spike": "npm run ai:spike -w @trackmate/server --",
-    "test:a11y": "playwright test"
+    "test:a11y": "playwright test --project=a11y",
+    "test:e2e": "playwright test --project=desktop --project=mobile"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

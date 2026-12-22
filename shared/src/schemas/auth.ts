@@ -65,6 +65,21 @@ export const ChangePasswordSchema = z
   })
   .strict();
 
+/** Reset links last this long (Phase 10). */
+export const PASSWORD_RESET_TTL_MINUTES = 60;
+
+export const ForgotPasswordSchema = z.object({ email: EmailSchema }).strict();
+export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;
+
+export const ResetPasswordSchema = z
+  .object({
+    /** 32 random bytes, base64url (from the link's #fragment, never sent in a URL). */
+    token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This reset link is not valid'),
+    password: PasswordSchema,
+  })
+  .strict();
+export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
+
 export const UserSchema = z.object({
   id: z.string(),
   name: z.string(),

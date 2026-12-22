@@ -433,6 +433,7 @@ describe('rate limits on invitation answers', () => {
         login: { windowMs: 60_000, limit: 10_000 },
         register: { windowMs: 60_000, limit: 10_000 },
         invitations: { windowMs: 60_000, limit: 3 },
+        passwordReset: { windowMs: 60_000, limit: 10_000 },
       },
     });
     const owner = client(limited);

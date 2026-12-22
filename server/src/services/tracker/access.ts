@@ -20,10 +20,12 @@ export async function requireTrackerRole(
   trackerId: Types.ObjectId,
   min: Role,
 ): Promise<TrackerAccess> {
-  const membership = await TrackerMember.findOne({ trackerId, userId: actor.userId }).lean();
-  if (!membership) throw trackerNotFound();
-  const tracker = await Tracker.findById(trackerId).lean<TrackerDoc>();
-  if (!tracker) throw trackerNotFound();
+  // Both in one round trip; a non-member still learns nothing (same 404, tracker not returned).
+  const [membership, tracker] = await Promise.all([
+    TrackerMember.findOne({ trackerId, userId: actor.userId }).lean(),
+    Tracker.findById(trackerId).lean<TrackerDoc>(),
+  ]);
+  if (!membership || !tracker) throw trackerNotFound();
   if (!roleAtLeast(membership.role, min)) {
     throw new AppError('FORBIDDEN', 403, `This action needs ${min} access to the tracker.`);
   }

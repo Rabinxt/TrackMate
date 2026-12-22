@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 9 (sharing), exit criteria met, **awaiting review** (not committed). Phase 8 `52319cd`, workspace minutes fix `44df39f`. Pending: the live "Recover missed days" check after 9:32 pm 23 Dec Sydney (10:32 UTC), as a separate report. Phase 7 `5b384a5`, daily-limit message `8fcd2e3`. Still pending: the live "Recover missed days" apply check, when `phase3.tester`'s plan limit frees up (9:32 pm 23 Dec, Sydney).
+**Current phase:** Phase 10 (hardening), exit criteria met, **awaiting review** (not committed). Phase 9 `11a7e81`, Phase 8 `52319cd`. Pending: the live "Recover missed days" check after 9:32 pm 23 Dec Sydney (10:32 UTC), as a separate report.
 **Last updated:** 2026-12-22
 
 ---
@@ -24,8 +24,8 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages; **generation progress by step** (Understanding your goal → Building milestones → Planning first tasks) with a **"Still working, Google's AI is busy"** message after 20 s; **leave the page and come back to a finished draft** (generation continues server-side; the draft is resumable from a list of in-progress plans) | Every visible control works; mobile + desktop pass a manual check | ✅ |
 | 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | ✅ |
 | 8 | Analytics | progress over time (snapshots), daily/weekly activity, time invested, milestones, category-specific metrics, habit heatmap | Charts only show real data, with honest empty states | ✅ |
-| 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification); **per-member habit progress on shared trackers** | Role matrix tests pass for every route family | 🟡 review (all met; friends deferred) |
-| 10 | Hardening | password reset (`authTokens.password_reset`, console mail until a provider is chosen); Playwright §20 suite; a11y pass; performance; error-handling review; security review | §20 acceptance criteria all pass | ⚪ |
+| 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification); **per-member habit progress on shared trackers** | Role matrix tests pass for every route family | ✅ committed `11a7e81` (friends deferred) |
+| 10 | Hardening | password reset (`authTokens.password_reset`, console mail until a provider is chosen); Playwright §20 suite; a11y pass; performance; error-handling review; security review | §20 acceptance criteria all pass | 🟡 review (all met) |
 | 11 | Deployment | single Render service + Atlas; email provider (B1) and paid Gemini key (B2); env, HTTPS, secure cookies, health checks, logging, error monitoring, deployment guide | Production smoke test of the §20 flow | ⚪ |
 
 Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done (tested) · 🔴 blocked
@@ -101,13 +101,23 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **Tracker analytics tab** and **workspace Analytics page** (sidebar): range 7/30/90 days or all time; summary tiles (tasks completed, done by the due date, time invested, active days); progress over time with the expected pace; daily or weekly activity (tasks, check-ins, entries); time invested (task minutes and logged minutes, plus estimate vs actual); milestones (completion date, on time or late); each metric (running total or daily value, with its target); each habit's 26-week heatmap with streaks. Workspace: summary, activity and per-tracker progress with links.
   * **Honesty:** every number is computed by the server from stored facts; progress before the first recorded day is shown as no data ("—" in tables, "Recorded since …"), never 0; each chart has a table view and an empty state that says what fills it.
   * **Check:** real data on Atlas (`phase3.tester`): workspace, cybersecurity (the one completed task was late, so "done by the due date" 0%), savings (A$250.50 running total against A$5,000), reading habit (30 logged minutes, heatmap). The phone check found two bugs, fixed: the metric chart grid stretched to 640 px (the page zoomed out to 689 px), and the mobile menu's navigation covered "Log out" after the Analytics item was added. Also fixed: count axes labelled "0, 1, 1", currency shown as "$" instead of "A$" in charts. Accessibility suite covers both analytics views: 10/10 in light and dark.
-* **Phase 9** 🟡 (awaiting review; not committed). Scope (review decision): sharing core; friend requests, public profiles and email verification deferred.
+* **Phase 9** ✅ committed `11a7e81`. Scope (review decision): sharing core; friend requests, public profiles and email verification deferred.
   * **Invitations** by single-use link or username; invite page (signed out → log in / sign up and come back); "Shared with me" with an inbox; overview nudge for open invitations.
   * **Members tab:** list, role changes, remove, transfer ownership, leave; open invitations with revoke. Audit entries for every change.
   * **Per-member habit progress:** habit cards show each participant; the tracker headline pools owner and editors.
   * **Privacy and abuse:** no sharing response carries an email (members, invitations, previews, profiles, member progress, activity; tested). Invitation preview/accept/decline share a per-IP rate limit (30 / 15 min; tested).
   * **Role matrix:** 40 route checks × 4 roles across every route family (tracker, sections, milestones, tasks, habits, check-ins, habit admin, metrics, entries, notes, activity, calendar, analytics, AI assist/modify/batch, members, ownership, invitations), plus author-only notes/entries; verified to fail on a wrong expectation.
   * **Live check (Atlas, both test accounts, Sydney):** `phase3.tester` invited `@phase3_other` to "Daily Reading Habit" as editor; the overview showed the invitation; accepted from Shared with me; checked in; both saw progress by member and the pooled headline (2/182 days); demoted to viewer, then removed: access ended ("Tracker not found"), headline back to the owner's 1/91; audit log has every step. Found and fixed: the "removed" toast was lost when the member's row unmounted (now on the `mutateAsync` promise for all member actions). Both accounts signed out at the end (the owner with "sign out everywhere", because one browser tab had closed during the run).
+* **Phase 10** 🟡 (awaiting review; not committed). Exit criterion: all PROJECT_PLAN §20 acceptance criteria pass.
+  * **§20 suite** (`npm run test:e2e`, `e2e/acceptance.spec.ts`): every criterion is a named step, on desktop and a Pixel 7 phone viewport; **6/6 pass**. Criteria 1–17 in one real-world flow; 18 with a simulated AI outage (generation and the assistant say so and point to manual creation; manual tracker, tasks and progress keep working); 19 by running everything on both viewports; 20 as the sum of the steps plus no page or unexpected console errors. Verified to fail when the draft-validation fix below is removed.
+  * **Live §20 run on real Gemini** (Atlas, `phase3.other`, Sydney time): Test D (IELTS) prompt → "IELTS Exam Preparation Tracker", 10 milestones, 14 first tasks in 37 s; an emptied title blocked saving ("Title is required"); renamed a task, saved, completed it (0% → 1.4%, 1/14), added a note, analytics showed 1 completed / 100% on time / 1 active day; logged out and in: title, progress and note intact; no page errors. Used 1 generation and 3 requests of that account's quota; signed out at the end.
+  * **Found by the suite and fixed:** the draft editor let an emptied title through (autosave got a 400 and Save stayed enabled): `validateDraft` now applies the same field rules as the server's draft schema, with readable messages ("Title is required", "Task 2 title is too long"). A reset link pasted into a tab already on the reset page was ignored (now read from the fragment whenever present). Error-box text contrast 4.42:1 (new `destructive-strong` token).
+  * **Password reset:** `authTokens` (hash only, 60 min, single use, newer request replaces older links), `POST /auth/password/forgot` (same answer for unknown emails, sent after the response) and `/auth/password/reset` (signs out every session, audit `password.reset`); token in the link's `#fragment`, removed from the address bar; rate limited. Pages: Forgot password (from login), Choose a new password, success notice on login. Mail: console in development; production refuses console and runs `disabled` (503 "isn't set up on this server") until B1.
+  * **Security review** (fixed, each with a test that fails without the fix): invitation tokens were written to request logs (now masked; `Referer` dropped); `trust proxy` was hard-coded, so `X-Forwarded-For` could be forged to dodge rate limits without a proxy (now `TRUST_PROXY`); change password had no limit beyond the global one (now per account); production cookie flags and security headers pinned by tests. Checked and fine: `npm audit` 0 vulnerabilities, no secrets in the built client, no raw HTML rendering, search regexes escaped, strict schemas everywhere (Phase 3), no emails in sharing responses (Phase 9).
+  * **Error handling:** server exits cleanly on unhandled rejections/exceptions (logged as fatal); client route error page (inside the layout, never a stack; "A new version is available → Reload" when a chunk fails after a release); reviewed every `catch` (all deliberate fallbacks).
+  * **Performance** (ARCHITECTURE §5.7d): sequential database round trips per request roughly halved (today 2.4 → 1.2 s, tracker detail 2.9 → 1.5 s, analytics 3.4 → 1.7 s from development, where a round trip to Atlas is 235 ms); all hot queries use indexes; framework code in separate long-cached chunks (app entry 9 kB gzip, was one 544 kB chunk).
+  * **Accessibility:** password pages (also with errors) added to the axe suite: 14/14 pass, light and dark.
+  * **Client test stability:** waits for lazy pages raised to 8 s, at most half the CPU cores for test files (0 failures in 8 runs on this machine, which has under 2 GB free memory).
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
@@ -152,6 +162,10 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P10a | 2026-12-23 | Production never uses console mail (it would log reset links). Until an email provider is chosen (B1) production runs `MAIL_TRANSPORT=disabled`: "Forgot password" says it isn't set up | Phase 10 |
+| P10b | 2026-12-23 | Reset links: 60 min, single use, token in the `#fragment`; a reset signs out every session; the user then logs in (no automatic sign-in) | Phase 10 |
+| P10c | 2026-12-23 | `TRUST_PROXY` (1 in production, 0 otherwise) instead of a fixed `trust proxy` | Phase 10 |
+| P10d | 2026-12-23 | Deploy the API in the same region as the Atlas cluster (each round trip is ~235 ms from Sydney today) | Phase 10 → 11 |
 | P9a | 2026-12-23 | Phase 9 = sharing core; friends, profiles and email verification deferred | User |
 | P9b | 2026-12-23 | Shared habit trackers: headline progress pools owner and editors (sum of done / due check-ins); per-member breakdown on habit cards | Phase 9 |
 | P9c | 2026-12-23 | Owners transfer ownership before leaving; removed members' records stay; invitations are kept as audit records (no TTL) | Phase 9 |
@@ -196,10 +210,10 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 * **Per-member habit progress for shared trackers: Phase 9 (sharing).** Until then tracker-level habit progress uses the owner's check-ins.
 * The exit check added a check-in, a contribution and a dev-log entry to `phase3.tester`'s C, E and F trackers on Atlas.
 * The 12-week habit grid leaves days before a habit started blank (deliberate: they are not misses).
-* Client bundle: the main chunk is ~530 kB (164 kB gzip), mostly shared schemas + React; worth splitting `@trackmate/shared` imports later.
 * Not built yet (later phases, no dead links): shared/friends (9), analytics (8), AI assist/modify (7), username change, notification settings, task understanding rating.
 * The Phase 7 live check completed "Study the CIA Triad" on `phase3.tester`'s first cybersecurity tracker and used that account's plan-generation quota for the day.
-* An API dev server (`tsx watch`, port 5000) that I did not start was running during Phase 7; I left it running.
+* The API dev server on port 5000 that nobody in this session started was `npm run dev -w @trackmate/server` from an Antigravity IDE terminal (started 22 Dec 23:42 local); stopped on request on 23 Dec. During Phase 10 another `npm run dev -w @trackmate/client` (Vite, PID 34324, started 03:39 local from an Antigravity IDE terminal) was serving port 5173; it was left running and the live check used it.
+* The Phase 10 live check created "IELTS Exam Preparation Tracker" (`6b2ac361…`, one task completed, one note) for `phase3.other` on Atlas.
 * The Phase 6 check left a "Touch Typing Mastery" draft (ready, unsaved; it expires in 7 days) on `phase3.tester`.
 * Task dependencies are informational in Phase 3: completing a task with unfinished dependencies is allowed.
 * Atlas ping is ≈250 ms (the cluster region is probably far from Sydney). Worth checking the region before Phase 3 adds real queries.
@@ -211,6 +225,13 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-23, Phase 10 (hardening)
+* Shared: `ForgotPasswordSchema`, `ResetPasswordSchema`, `PASSWORD_RESET_TTL_MINUTES`, error code `RESET_TOKEN_INVALID`; `validateDraft` applies the draft schema's field rules.
+* Server: `AuthToken` model; `services/mail/mailer.ts` (console, disabled, memory); reset in `authService`; routes `/auth/password/forgot|reset`; limiters for forgot, reset, change password; `MAIL_TRANSPORT=disabled`, production refuses console; `TRUST_PROXY`; URL masking in request logs; fatal handlers; `checkInMaps`, `readTogether`, single-round-trip session lookup, parallel reads in today, detail, analytics, progress, role check.
+* Client: Forgot / reset password pages and the login link; `RouteError` boundaries; `destructive-strong` token; vendor chunks (`react`, `data`, `vendor`); test setup waits and worker limit.
+* E2E: `e2e/acceptance.spec.ts`, Playwright projects `a11y`, `desktop`, `mobile`, `npm run test:e2e`; the e2e server gained a switchable AI outage, a mail outbox and a loopback control port.
+* Tests: **501 unit/API tests**: shared 133 (+1), server 296 (+6 reset, +6 security, +1 env), client 72 (+6 reset, +3 route errors); e2e 6/6 (desktop + mobile); accessibility 14/14. Typecheck, lint and format clean.
+
 ### 2026-12-23, Phase 9 (sharing)
 * Shared: `schemas/sharing.ts`; error code `INVITATION_UNAVAILABLE`.
 * Server: `Invitation` model, `services/tracker/sharingService.ts`, `routes/sharing.ts`, `optionalAuth` middleware, pooled habit progress (`habitParticipants`), e2e seed with a second user.

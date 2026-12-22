@@ -10,7 +10,7 @@ import {
 } from '../../models/index.js';
 import type { Actor } from '../../types/express.js';
 import { toTaskDto } from '../../utils/dto.js';
-import { checkInMap, habitWindow } from './trackingData.js';
+import { checkInMaps, habitWindow } from './trackingData.js';
 
 /**
  * Tasks due today or overdue, and habits due today, across the actor's active trackers.
@@ -28,26 +28,32 @@ export async function getToday(actor: Actor, now: Date): Promise<Today> {
   const titles = new Map(trackers.map((t) => [t._id.toHexString(), t.title]));
   const trackerIds = trackers.map((t) => t._id);
 
-  const tasks = await Task.find({
-    trackerId: { $in: trackerIds },
-    deletedAt: null,
-    status: { $nin: ['completed', 'skipped'] },
-    dueDate: { $ne: null, $lte: today },
-  })
-    .sort({ dueDate: 1, order: 1 })
-    .limit(200)
-    .lean<TaskDoc[]>();
-
-  const user = await User.findById(actor.userId).select('preferences').lean();
+  // Independent reads run together (each is a database round trip).
+  const [tasks, user, habits] = await Promise.all([
+    Task.find({
+      trackerId: { $in: trackerIds },
+      deletedAt: null,
+      status: { $nin: ['completed', 'skipped'] },
+      dueDate: { $ne: null, $lte: today },
+    })
+      .sort({ dueDate: 1, order: 1 })
+      .limit(200)
+      .lean<TaskDoc[]>(),
+    User.findById(actor.userId).select('preferences').lean(),
+    Habit.find({ trackerId: { $in: trackerIds }, archivedAt: null })
+      .sort({ order: 1 })
+      .lean<HabitDoc[]>(),
+  ]);
   const weekStartsOn = (user?.preferences?.weekStartsOn ?? 1) as 1 | 7;
-  const habits = await Habit.find({ trackerId: { $in: trackerIds }, archivedAt: null })
-    .sort({ order: 1 })
-    .lean<HabitDoc[]>();
+  const scheduled = habits.filter((h) => isScheduled(habitWindow(h, weekStartsOn), today));
+  const checkIns = await checkInMaps(
+    scheduled.map((h) => h._id),
+    [actor.userId],
+  );
   const due = [];
-  for (const h of habits) {
+  for (const h of scheduled) {
     const w = habitWindow(h, weekStartsOn);
-    if (!isScheduled(w, today)) continue;
-    const map = await checkInMap(h._id, actor.userId);
+    const map = checkIns(h._id, actor.userId);
     const stats = habitStats(w, map, today);
     // A weekly habit whose target is already met this week isn't "due" today.
     if (

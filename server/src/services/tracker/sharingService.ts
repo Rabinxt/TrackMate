@@ -33,7 +33,7 @@ import { hashToken } from '../auth/authService.js';
 import { refreshProgress } from '../progress/progressService.js';
 import { requireTrackerRole } from './access.js';
 import { logActivity } from './activity.js';
-import { checkInMap, habitWindow } from './trackingData.js';
+import { checkInMaps, habitWindow } from './trackingData.js';
 
 const MAX_PENDING = 20;
 const invitationNotFound = () =>
@@ -501,12 +501,16 @@ export async function habitMembersProgress(
     .select('name timezone preferences')
     .lean();
   const byId = new Map(users.map((u) => [u._id.toHexString(), u]));
+  const maps = await checkInMaps(
+    [habit._id],
+    members.map((m) => m.userId),
+  );
   const rows = await Promise.all(
-    members.map(async (m) => {
+    members.map((m) => {
       const u = byId.get(m.userId.toHexString());
       const today = todayIn(u?.timezone ?? 'UTC', now);
       const w = habitWindow(habit, (u?.preferences?.weekStartsOn === 7 ? 7 : 1) as 1 | 7);
-      const map = await checkInMap(habit._id, m.userId);
+      const map = maps(habit._id, m.userId);
       const p = habitPeriodProgress(w, map, today);
       const s = habitStats(w, map, today);
       return {

@@ -218,6 +218,45 @@ export function shiftDraftDates(draft: NewTrackerDraft, newStart: CalendarDate):
 
 // ---------------------------------------------------------------- semantic validation of a draft
 
+const FIELD_NAMES: Record<string, string> = {
+  title: 'title',
+  goal: 'goal',
+  description: 'description',
+  estimatedMinutes: 'minutes',
+  dueDate: 'due date',
+};
+/** "Title", "Task 3 title", "Milestone 2 due date". */
+function fieldLabel(path: PropertyKey[]): string {
+  const [top, index, field] = path;
+  const name = (k: PropertyKey | undefined) => FIELD_NAMES[String(k)] ?? String(k ?? '');
+  const kinds: Record<string, string> = {
+    tasks: 'Task',
+    milestones: 'Milestone',
+    sections: 'Section',
+    habits: 'Habit',
+    metrics: 'Metric',
+  };
+  if (typeof index === 'number' && kinds[String(top)])
+    return `${kinds[String(top)]} ${index + 1}${field !== undefined ? ` ${name(field)}` : ''}`;
+  const label = name(top);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+function fieldProblem(i: {
+  code: string;
+  message: string;
+  origin?: string;
+  minimum?: unknown;
+  maximum?: unknown;
+}): string {
+  if (i.code === 'too_small' && i.origin === 'string')
+    return Number(i.minimum) <= 1
+      ? 'is required'
+      : `needs at least ${String(i.minimum)} characters`;
+  if (i.code === 'too_big' && i.origin === 'string')
+    return `is too long (at most ${String(i.maximum)} characters)`;
+  return `is not valid (${i.message})`;
+}
+
 /** Checks a (possibly user-edited) draft before autosave and before save. */
 export function validateDraft(d: NewTrackerDraft): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -225,6 +264,13 @@ export function validateDraft(d: NewTrackerDraft): ValidationIssue[] {
     issues.push({ severity: 'error', code, path, message });
   const warn = (code: string, path: string, message: string) =>
     issues.push({ severity: 'warning', code, path, message });
+
+  // Field rules first (lengths, required values): the same schema the server enforces, so the
+  // editor blocks exactly what the API would reject (e.g. a cleared title).
+  const shape = NewTrackerDraftSchema.safeParse(d);
+  if (!shape.success)
+    for (const i of shape.error.issues)
+      err('INVALID_FIELD', i.path.join('.'), `${fieldLabel(i.path)} ${fieldProblem(i)}`);
 
   const dup = (xs: string[]) => xs.filter((x, i) => xs.indexOf(x) !== i);
   for (const r of dup([

@@ -213,6 +213,7 @@ describe('rate limiting', () => {
         login: { windowMs: 60_000, limit: 2 },
         register: { windowMs: 60_000, limit: 1000 },
         invitations: { windowMs: 60_000, limit: 1000 },
+        passwordReset: { windowMs: 60_000, limit: 10_000 },
       },
     });
     const c = client(app);

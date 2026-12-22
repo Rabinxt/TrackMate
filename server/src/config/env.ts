@@ -16,6 +16,8 @@ const EnvSchema = z
       .string()
       .regex(/^mongodb(\+srv)?:\/\//, 'MONGODB_URI must start with mongodb:// or mongodb+srv://'),
     SESSION_TTL_DAYS: int(1, 365).default(30),
+    /** Proxy hops in front of the app. Defaults to 1 in production (Render), 0 otherwise. */
+    TRUST_PROXY: int(0, 5).optional(),
     AI_PROVIDER: z.enum(['gemini', 'fake']).default('fake'),
     GEMINI_API_KEY: z.string().min(1).optional(),
     GEMINI_MODEL: z.string().min(1).optional(),
@@ -25,7 +27,8 @@ const EnvSchema = z
     AI_QUOTA_REQUESTS: int(0, 10_000).default(60),
     /** Fixture folder for AI_PROVIDER=fake (defaults to the current recorded prompt set). */
     AI_FIXTURES_DIR: z.string().min(1).optional(),
-    MAIL_TRANSPORT: z.enum(['console']).default('console'),
+    /** `console` prints mail (development only); `disabled` turns password reset off (B1 pending). */
+    MAIL_TRANSPORT: z.enum(['console', 'disabled']).default('console'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -44,6 +47,15 @@ const EnvSchema = z
         }
       }
     }
+    // Console mail would print password-reset links into production logs (blocker B1).
+    if (env.NODE_ENV === 'production' && env.MAIL_TRANSPORT === 'console') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MAIL_TRANSPORT'],
+        message:
+          'MAIL_TRANSPORT=console is for development only (it would log reset links); use disabled until an email provider is set up',
+      });
+    }
     if (env.NODE_ENV === 'production' && !(env.APP_ORIGIN ?? env.CLIENT_URL)) {
       ctx.addIssue({
         code: 'custom',
@@ -52,8 +64,9 @@ const EnvSchema = z
       });
     }
   })
-  .transform(({ CLIENT_URL, APP_ORIGIN, SERVE_CLIENT, ...rest }) => ({
+  .transform(({ CLIENT_URL, APP_ORIGIN, SERVE_CLIENT, TRUST_PROXY, ...rest }) => ({
     ...rest,
+    TRUST_PROXY: TRUST_PROXY ?? (rest.NODE_ENV === 'production' ? 1 : 0),
     APP_ORIGIN: APP_ORIGIN ?? CLIENT_URL ?? 'http://localhost:5173',
     SERVE_CLIENT: SERVE_CLIENT ?? rest.NODE_ENV === 'production',
   }));

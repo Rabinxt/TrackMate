@@ -122,10 +122,11 @@ export async function getTrackerDetail(
   now: Date,
 ): Promise<TrackerDetail> {
   const { tracker, role } = await requireTrackerRole(actor, trackerId, 'viewer');
-  const [{ progress, milestones }, sections, habits] = await Promise.all([
+  const [{ progress, milestones }, sections, habits, metrics] = await Promise.all([
     computeProgress(tracker, now),
     Section.find({ trackerId }).sort({ order: 1, createdAt: 1 }).lean<SectionDoc[]>(),
     Habit.find({ trackerId, archivedAt: null }).sort({ order: 1 }).lean<HabitDoc[]>(),
+    metricSummaries(tracker),
   ]);
   const byId = new Map(progress.milestones.map((p) => [p.id, p]));
   return {
@@ -133,7 +134,7 @@ export async function getTrackerDetail(
     sections: sections.map(toSectionDto),
     milestones: milestones.map((m) => toMilestoneDto(m, byId.get(m._id.toHexString())!)),
     habits: habits.map(toHabitDto),
-    metrics: await metricSummaries(tracker),
+    metrics,
     plannedThrough: tracker.planning?.generatedThrough ?? null,
     nextBatch: tracker.planning
       ? nextBatchState(

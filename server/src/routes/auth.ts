@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import {
   ChangePasswordSchema,
+  ForgotPasswordSchema,
   LoginSchema,
+  ResetPasswordSchema,
   RegisterSchema,
   UpdateMeSchema,
 } from '@trackmate/shared';
@@ -14,10 +16,20 @@ import {
   setSessionCookie,
   type AuthConfig,
 } from '../middleware/auth.js';
-import { loginLimiter, registerLimiter, type RateLimits } from '../middleware/security.js';
+import {
+  changePasswordLimiter,
+  forgotPasswordLimiter,
+  loginLimiter,
+  registerLimiter,
+  resetPasswordLimiter,
+  type RateLimits,
+} from '../middleware/security.js';
+import type { Mailer } from '../services/mail/mailer.js';
 import {
   createSession,
   register,
+  requestPasswordReset,
+  resetPassword,
   changePassword,
   revokeAllSessions,
   revokeSession,
@@ -25,6 +37,7 @@ import {
 } from '../services/auth/authService.js';
 import { logActivity } from '../services/tracker/activity.js';
 import { getToday } from '../services/tracker/todayService.js';
+import { AppError } from '../utils/appError.js';
 import { toUserDto } from '../utils/dto.js';
 import { validated } from '../utils/request.js';
 
@@ -34,9 +47,52 @@ export interface RouteDeps {
   now: () => Date;
 }
 
-export function authRouter(deps: RouteDeps): Router {
+export interface AuthRouteDeps extends RouteDeps {
+  mailer: Mailer;
+  appOrigin: string;
+}
+
+export function authRouter(deps: AuthRouteDeps): Router {
   const r = Router();
   const auth = requireAuth(deps.auth, deps.now);
+
+  // Same answer whether or not the account exists; the work runs after the response.
+  r.post(
+    '/password/forgot',
+    forgotPasswordLimiter(deps.limits.passwordReset),
+    validated({ body: ForgotPasswordSchema }, ({ body }, req, res) => {
+      if ('disabled' in deps.mailer)
+        throw new AppError(
+          'SERVICE_UNAVAILABLE',
+          503,
+          "Password reset by email isn't set up on this server yet. Contact the person who runs it.",
+        );
+      requestPasswordReset(body.email, {
+        mailer: deps.mailer,
+        appOrigin: deps.appOrigin,
+        now: deps.now(),
+      }).catch((err: unknown) => req.log.error({ err }, 'password reset email failed'));
+      res.status(202).json({
+        data: { message: 'If an account uses that email, we sent a link to reset the password.' },
+      });
+    }),
+  );
+
+  r.post(
+    '/password/reset',
+    resetPasswordLimiter(deps.limits.passwordReset),
+    validated({ body: ResetPasswordSchema }, async ({ body }, _req, res) => {
+      const userId = await resetPassword(body, deps.now());
+      await logActivity({
+        userId,
+        trackerId: null,
+        action: 'password.reset',
+        description: 'Reset password by email link; signed out every session',
+        audit: true,
+      });
+      res.status(204).end();
+    }),
+  );
 
   r.post(
     '/register',
@@ -148,6 +204,7 @@ export function usersRouter(deps: RouteDeps): Router {
 
   r.post(
     '/me/password',
+    changePasswordLimiter(deps.limits.login),
     validated({ body: ChangePasswordSchema }, async ({ body }, req, res) => {
       const actor = actorOf(req);
       const signedOut = await changePassword(actor.userId, actor.sessionId, body);
