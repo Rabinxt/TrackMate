@@ -274,6 +274,19 @@ describe('workspace analytics', () => {
     const x = (await c.post(`/api/trackers/${t1.id}/tasks`, { title: 'x' }).expect(201)).body.data;
     const y = (await c.post(`/api/trackers/${t2.id}/tasks`, { title: 'y' }).expect(201)).body.data;
     await c.post(`/api/tasks/${x.id}/complete`, { actualMinutes: 25 }).expect(200);
+    await c
+      .post(`/api/trackers/${t1.id}/metrics`, {
+        label: 'Practice',
+        kind: 'duration_minutes',
+        aggregation: 'sum',
+      })
+      .expect(201);
+    await c
+      .post(`/api/trackers/${t1.id}/entries`, {
+        date: '2027-01-04',
+        values: [{ metric: 'practice', value: 15 }],
+      })
+      .expect(201);
     sydney9am(5);
     await c.post(`/api/tasks/${y.id}/complete`, {}).expect(200);
     const other = await user();
@@ -283,7 +296,13 @@ describe('workspace analytics', () => {
     await other.post(`/api/tasks/${z.id}/complete`, {}).expect(200);
 
     const w = (await c.get('/api/me/analytics?range=7d').expect(200)).body.data;
-    expect(w.summary).toMatchObject({ tasksCompleted: 2, taskMinutes: 25, activeDays: 2 });
+    // Logged minutes are their own figure: task time stays 25, never 25 + 15.
+    expect(w.summary).toMatchObject({
+      tasksCompleted: 2,
+      taskMinutes: 25,
+      loggedMinutes: 15,
+      activeDays: 2,
+    });
     expect(w.trackers.map((t: { title: string }) => t.title).sort()).toEqual(['One', 'Two']);
     expect(w.trackers.find((t: { title: string }) => t.title === 'One')).toMatchObject({
       tasksCompleted: 1,

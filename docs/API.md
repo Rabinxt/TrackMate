@@ -190,7 +190,7 @@ Task batches (Phase 5b) and modifications (Phase 7) have their own routes (`/api
 | Method | Path | Notes | Role |
 |---|---|---|---|
 | GET | `/api/trackers/:id/analytics?range=7d\|30d\|90d\|all` | `{range:{key,from,to,today}, summary:{tasksCompleted, tasksCompletedTotal, onTimeRate, taskMinutes, loggedMinutes, checkInsDone, activeDays}, progress:{points:[{date, percent\|null, expected\|null}], firstRecorded}, activity:{days, weeks}, time:{days, weeks, estimates}, milestones:[{id,title,percent,status,dueDate,completedOn,onTime}], metrics:[{key,label,kind,unit,currency,aggregation,series: total\|value,target,points}], habits:[{habitId,title,unit,currentStreak,longestStreak,completionRate,days[182]}]}`. Dates in the viewer's timezone; weeks start on the viewer's preference; `all` starts at the tracker start (max 400 days). Progress before the first recorded snapshot is `null`, never 0 | viewer |
-| GET | `/api/me/analytics?range=…` | `{range, summary:{tasksCompleted, checkInsDone, taskMinutes, activeDays}, activity:{days, weeks}, trackers:[{id,title,category,percent,expectedPercent,isEmpty,tasksCompleted,taskMinutes}]}` across your non-archived trackers | — |
+| GET | `/api/me/analytics?range=…` | `{range, summary:{tasksCompleted, checkInsDone, taskMinutes, loggedMinutes (duration metrics; never added to taskMinutes), activeDays}, activity:{days, weeks}, trackers:[{id,title,category,percent,expectedPercent,isEmpty,tasksCompleted,taskMinutes,loggedMinutes}]}` across your non-archived trackers | — |
 
 ### Sharing and friends (Phase 9)
 | Method | Path | Notes | Role |

@@ -118,6 +118,8 @@ export const WorkspaceAnalyticsSchema = z.object({
     tasksCompleted: z.number(),
     checkInsDone: z.number(),
     taskMinutes: z.number(),
+    /** Minutes logged through duration metrics; shown beside task time, never added to it. */
+    loggedMinutes: z.number(),
     activeDays: z.number(),
   }),
   activity: z.object({ days: z.array(ActivityDaySchema), weeks: z.array(ActivityWeekSchema) }),
@@ -131,6 +133,7 @@ export const WorkspaceAnalyticsSchema = z.object({
       isEmpty: z.boolean(),
       tasksCompleted: z.number(),
       taskMinutes: z.number(),
+      loggedMinutes: z.number(),
     }),
   ),
 });

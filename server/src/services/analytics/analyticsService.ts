@@ -313,9 +313,31 @@ export async function workspaceAnalytics(
       .select('trackerId completedOn actualMinutes')
       .lean(),
     Entry.find({ trackerId: { $in: liveIds }, date: { $gte: from, $lte: to } })
-      .select('kind status date')
+      .select('trackerId kind status date values')
       .lean(),
   ]);
+  // Minutes logged through duration metrics, per tracker: a separate figure from task time.
+  const durationKeys = new Map(
+    trackers.map((t) => [
+      t._id.toHexString(),
+      new Set(
+        (t.configuration.metrics ?? [])
+          .filter((m) => m.kind === 'duration_minutes')
+          .map((m) => m.key),
+      ),
+    ]),
+  );
+  const loggedByTracker = new Map<string, number>();
+  for (const e of entries) {
+    if (e.kind === 'checkin' && e.status !== 'done') continue;
+    const keys = durationKeys.get(e.trackerId.toHexString());
+    if (!keys?.size) continue;
+    for (const v of e.values ?? [])
+      if (v.metric && keys.has(v.metric) && typeof v.num === 'number') {
+        const k = e.trackerId.toHexString();
+        loggedByTracker.set(k, (loggedByTracker.get(k) ?? 0) + v.num);
+      }
+  }
   const days = dateRange(from, to).map((date) => ({ date, tasks: 0, checkIns: 0, logs: 0 }));
   const byDate = new Map(days.map((d) => [d.date, d]));
   for (const t of tasks)
@@ -341,6 +363,7 @@ export async function workspaceAnalytics(
       tasksCompleted: tasks.length,
       checkInsDone: days.reduce((s, d) => s + d.checkIns, 0),
       taskMinutes: tasks.reduce((s, t) => s + (t.actualMinutes ?? 0), 0),
+      loggedMinutes: [...loggedByTracker.values()].reduce((s, v) => s + v, 0),
       activeDays: days.filter((d) => d.tasks + d.checkIns + d.logs > 0).length,
     },
     activity: { days, weeks: groupByWeek(days, ['tasks', 'checkIns', 'logs'], wso) },
@@ -357,6 +380,7 @@ export async function workspaceAnalytics(
           isEmpty: c?.isEmpty ?? true,
           tasksCompleted: perTracker.get(k)?.tasks ?? 0,
           taskMinutes: perTracker.get(k)?.minutes ?? 0,
+          loggedMinutes: loggedByTracker.get(k) ?? 0,
         };
       })
       .sort((a, b) => b.tasksCompleted - a.tasksCompleted || a.title.localeCompare(b.title)),

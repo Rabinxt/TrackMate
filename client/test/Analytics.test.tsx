@@ -192,7 +192,13 @@ describe('workspace analytics', () => {
         json(200, {
           data: {
             range: { key: '30d', from: '2026-12-08', to: '2027-01-06', today: '2027-01-06' },
-            summary: { tasksCompleted: 3, checkInsDone: 4, taskMinutes: 75, activeDays: 5 },
+            summary: {
+              tasksCompleted: 3,
+              checkInsDone: 4,
+              taskMinutes: 75,
+              loggedMinutes: 40,
+              activeDays: 5,
+            },
             activity: { days: [{ date: '2027-01-06', tasks: 3, checkIns: 4, logs: 0 }], weeks: [] },
             trackers: [
               {
@@ -204,6 +210,7 @@ describe('workspace analytics', () => {
                 isEmpty: false,
                 tasksCompleted: 3,
                 taskMinutes: 75,
+                loggedMinutes: 40,
               },
               {
                 id: 't2',
@@ -214,6 +221,7 @@ describe('workspace analytics', () => {
                 isEmpty: true,
                 tasksCompleted: 0,
                 taskMinutes: 0,
+                loggedMinutes: 0,
               },
             ],
           },
@@ -225,7 +233,12 @@ describe('workspace analytics', () => {
       'href',
       '/app/trackers/t1/analytics',
     );
-    expect(within(by).getByText(/50% · expected 30% · 3 done · 1 h 15 min/)).toBeInTheDocument();
+    expect(
+      within(by).getByText(/50% · expected 30% · 3 done · 1 h 15 min on tasks · 40 min logged/),
+    ).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'Summary' });
+    expect(within(summary).getByText('Time on tasks').nextSibling).toHaveTextContent('1 h 15 min');
+    expect(within(summary).getByText('Logged as minutes').nextSibling).toHaveTextContent('40 min');
     expect(within(by).getByText(/Nothing to measure yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Analytics' })).toHaveAttribute('aria-current', 'page');
   });

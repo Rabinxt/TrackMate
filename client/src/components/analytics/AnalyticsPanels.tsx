@@ -485,10 +485,19 @@ export function WorkspaceAnalyticsPanel() {
   return (
     <div className="space-y-6">
       {head}
-      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Tasks completed" value={String(w.summary.tasksCompleted)} />
         <StatTile label="Habit check-ins" value={String(w.summary.checkInsDone)} />
-        <StatTile label="Time on tasks" value={formatMinutes(w.summary.taskMinutes)} />
+        <StatTile
+          label="Time on tasks"
+          value={formatMinutes(w.summary.taskMinutes)}
+          hint="Actual minutes of completed tasks"
+        />
+        <StatTile
+          label="Logged as minutes"
+          value={formatMinutes(w.summary.loggedMinutes)}
+          hint="Through minutes metrics; counted separately"
+        />
         <StatTile
           label="Active days"
           value={`${w.summary.activeDays} of ${w.activity.days.length}`}
@@ -513,7 +522,8 @@ export function WorkspaceAnalyticsPanel() {
                     !t.isEmpty &&
                     ` · expected ${t.expectedPercent}%`}{' '}
                   · {t.tasksCompleted} done
-                  {t.taskMinutes ? ` · ${formatMinutes(t.taskMinutes)}` : ''}
+                  {t.taskMinutes ? ` · ${formatMinutes(t.taskMinutes)} on tasks` : ''}
+                  {t.loggedMinutes ? ` · ${formatMinutes(t.loggedMinutes)} logged` : ''}
                 </span>
               </div>
               <ProgressBar
