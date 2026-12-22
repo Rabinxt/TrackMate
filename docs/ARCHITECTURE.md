@@ -393,6 +393,11 @@ Explain task, review questions, weekly review and next steps go through `POST /a
 * **UI:** an "AI assistant" tab (ask for help: every member; "Change the plan": editors) and "Explain this task" / "Review questions" in the task drawer. The review shows each change as **Current | Proposed** side by side (stacked on phones); removals are never pre-selected and "Select all" skips them; a task in a new milestone selects that milestone.
 * **Offline:** `AI_PROVIDER=fake` answers assists and modifications deterministically from the context (the e2e server and local dev use it).
 
+### 5.7b Analytics as built (Phase 8)
+* **Server-computed** (`services/analytics/analyticsService.ts`, helpers in `shared/analytics/series.ts`): progress from daily `progressSnapshots` carried forward between writes and `null` before the first; expected progress from the engine's `expectedProgress`; activity by `completedOn` (tasks), check-in date (done only) and entry date; time as task `actualMinutes` and minutes logged via duration metrics, kept as separate series; metric points in display units (running totals for `sum`); habit heatmap = the viewer's check-ins judged by the schedule in force.
+* **Charts** (`client/components/charts/Charts.tsx`, no dependency): line, stacked column, habit heatmap, stat tiles. One y-axis; 2px lines; ≤24px columns with 4px rounded tops and 2px gaps; hairline grid; legend for 2+ series; hover and arrow-key tooltip; a table view on every chart; empty states that say what would fill them. Series colours `--chart-1..3` in fixed order, validated with the dataviz checker for colour-vision separation in light and dark (light orange/aqua sit below 3:1 on white: relief = legend + table view).
+* Weekly bars for 90 days and all time; daily otherwise. The range is in the URL.
+
 ### 5.8 Reliability and cost
 
 * **Retry policy** (decided after Phase 2, when 31–37% of free-tier calls got 503s; `server/src/services/gemini/pipeline.ts`):

@@ -2,12 +2,13 @@
  * Layouts (Phase 6). `PublicLayout`: landing, auth and status pages. `AppLayout`: the signed-in app
  * with a collapsible sidebar (icons only when collapsed, remembered per browser) that becomes a
  * slide-in sheet on small screens. Sidebar items appear only for features that exist ("no dead
- * links"): sharing, friends and analytics arrive in later phases.
+ * links"): sharing and friends arrive in a later phase.
  */
 import type { Theme } from '@trackmate/shared';
 import {
   Activity,
   CalendarDays,
+  ChartColumn,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -36,6 +37,7 @@ const NAV = [
   { to: '/app/trackers', label: 'Trackers', icon: ListChecks },
   { to: '/app/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/app/notes', label: 'Notes', icon: NotebookPen },
+  { to: '/app/analytics', label: 'Analytics', icon: ChartColumn },
   { to: '/app/activity', label: 'Activity', icon: Activity },
 ];
 
@@ -282,7 +284,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
         side="left"
         className="p-0"
       >
-        <div className="-m-4 h-full">
+        <div className="-m-4">
           <SidebarNav collapsed={false} onNavigate={() => setMobileOpen(false)} />
         </div>
       </Modal>

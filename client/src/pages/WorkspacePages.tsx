@@ -2,6 +2,7 @@
 import { NotebookPen, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityPanel } from '@/components/activity/ActivityPanel';
+import { WorkspaceAnalyticsPanel } from '@/components/analytics/AnalyticsPanels';
 import { MonthCalendar } from '@/components/calendar/MonthCalendar';
 import { NoteItem } from '@/components/notes/NotesPanel';
 import { Button } from '@/components/ui/button';
@@ -118,6 +119,15 @@ export function NotesPage() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+export function AnalyticsPage() {
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Analytics" description="How your work adds up across trackers." />
+      <WorkspaceAnalyticsPanel />
     </div>
   );
 }

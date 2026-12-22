@@ -32,7 +32,7 @@ export interface StoredValue {
 const invalid = (message: string) =>
   new AppError('VALIDATION_ERROR', 400, message, { values: [message] });
 
-const scaleOf = (m: Pick<TrackerMetric, 'kind'>) => (m.kind === 'currency' ? 100 : 1);
+export const scaleOf = (m: Pick<TrackerMetric, 'kind'>) => (m.kind === 'currency' ? 100 : 1);
 
 /** Validates API values against the tracker's metric definitions and converts to storage form. */
 export function toStoredValues(

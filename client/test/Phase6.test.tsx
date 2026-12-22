@@ -108,7 +108,7 @@ describe('app shell', () => {
     for (const name of ['Overview', 'Trackers', 'Calendar', 'Notes', 'Activity'])
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
     // No links to features that don't exist yet.
-    expect(screen.queryByRole('link', { name: /shared|friends|analytics/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /shared|friends/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute(

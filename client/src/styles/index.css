@@ -20,6 +20,10 @@
   --warning-strong: oklch(0.48 0.12 60);
   --destructive: oklch(0.58 0.22 27);
   --destructive-foreground: oklch(0.99 0 0);
+  /* Chart series (validated for colour-vision separation, light surface). Fixed order. */
+  --chart-1: #4f46e5;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
   --ring: var(--primary);
   --radius: 0.5rem;
 }
@@ -40,6 +44,9 @@
   --warning-strong: oklch(0.85 0.13 80);
   --destructive: oklch(0.66 0.2 27);
   --destructive-foreground: oklch(0.15 0.01 265);
+  --chart-1: #7c86ff;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
 }
 
 @theme inline {
@@ -57,6 +64,9 @@
   --color-success-strong: var(--success-strong);
   --color-warning-strong: var(--warning-strong);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
   --color-destructive: var(--destructive);
   --color-ring: var(--ring);
   --radius-md: var(--radius);

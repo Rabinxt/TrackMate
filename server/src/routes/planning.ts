@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   ActivityQuerySchema,
+  AnalyticsQuerySchema,
   ApplyBatchSchema,
   ApplyModificationSchema,
   AssistRequestSchema,
@@ -20,6 +21,7 @@ import {
 } from '@trackmate/shared';
 import { actorOf, requireAuth } from '../middleware/auth.js';
 import * as assist from '../services/ai/assistService.js';
+import * as analytics from '../services/analytics/analyticsService.js';
 import * as modify from '../services/ai/modifyService.js';
 import * as batches from '../services/ai/nextBatchService.js';
 import * as admin from '../services/tracker/habitAdminService.js';
@@ -95,6 +97,34 @@ export function planningRouter(deps: AiRouteDeps): Router {
     auth,
     validated({ query: ActivityQuerySchema }, async ({ query }, req, res) => {
       res.json(await notes.myActivity(actorOf(req), query));
+    }),
+  );
+
+  // ---------------------------------------------------------------- analytics (Phase 8)
+  r.get(
+    '/trackers/:id/analytics',
+    auth,
+    validated(
+      { params: IdParams, query: AnalyticsQuerySchema },
+      async ({ params, query }, req, res) => {
+        res.set('Cache-Control', 'no-store').json({
+          data: await analytics.trackerAnalytics(
+            actorOf(req),
+            oid(params.id),
+            query.range,
+            deps.now(),
+          ),
+        });
+      },
+    ),
+  );
+  r.get(
+    '/me/analytics',
+    auth,
+    validated({ query: AnalyticsQuerySchema }, async ({ query }, req, res) => {
+      res
+        .set('Cache-Control', 'no-store')
+        .json({ data: await analytics.workspaceAnalytics(actorOf(req), query.range, deps.now()) });
     }),
   );
 
