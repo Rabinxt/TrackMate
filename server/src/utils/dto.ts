@@ -18,6 +18,7 @@ import type {
   TrackerDoc,
   UserDoc,
 } from '../models/index.js';
+import { toSchedule } from '../services/tracker/trackingData.js';
 import { idStr } from './ids.js';
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -147,6 +148,10 @@ export function toHabitDto(h: HabitDoc): Habit {
           period: h.target.period ?? 'day',
         }
       : null,
+    scheduleHistory: (h.scheduleHistory ?? []).map((v) => ({
+      effectiveFrom: v.effectiveFrom,
+      schedule: toSchedule(v.schedule!),
+    })),
     startDate: h.startDate,
     endDate: h.endDate ?? null,
   };

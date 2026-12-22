@@ -8,6 +8,8 @@ import { Types } from 'mongoose';
 import type { z } from 'zod';
 import {
   addDays,
+  nextBatchState,
+  PLAN_AHEAD_LIMIT_DAYS,
   sessionDate,
   todayIn,
   weekEndDate,
@@ -192,6 +194,18 @@ export async function generateNextBatch(
     sections.map((s) => s._id),
   );
 
+  const gate = nextBatchState(
+    tracker.planning.generatedThrough,
+    tracker.targetDate ?? null,
+    todayIn(actor.timezone, now),
+  );
+  if (gate.status === 'too_early') {
+    throw new AppError(
+      'INVALID_STATE',
+      422,
+      `Tasks are already planned ${PLAN_AHEAD_LIMIT_DAYS / 7} weeks ahead. You can plan the next weeks from ${gate.opensOn}.`,
+    );
+  }
   const fromWeek = weekOf(tracker.startDate, addDays(tracker.planning.generatedThrough, 1));
   const weeks = input.weeks ?? tracker.planning.batchWeeks ?? 2;
   const lastWeek = outline.durationWeeks ?? fromWeek + weeks - 1;

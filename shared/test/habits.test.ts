@@ -6,8 +6,10 @@ import {
   habitStats,
   isScheduled,
   metricTargetProgress,
+  nextBatchState,
   rollingCompletion,
   ROLLING_WINDOW_DAYS,
+  scheduleOn,
   todayIn,
   trackerProgress,
   weekStart,
@@ -393,5 +395,171 @@ describe('30-day rolling completion for habits without an end date', () => {
       total: 4,
       percent: 50,
     });
+  });
+});
+
+describe('schedule changes take effect from their date (schedule versions)', () => {
+  const daily = { type: 'daily' as const, weekdays: [], timesPerWeek: null, intervalDays: null };
+  const mwf = {
+    type: 'weekdays' as const,
+    weekdays: [1, 3, 5],
+    timesPerWeek: null,
+    intervalDays: null,
+  };
+  const changed = (
+    to: HabitWindow['schedule'],
+    effectiveFrom: string,
+    extra: Partial<HabitWindow> = {},
+  ): HabitWindow => ({
+    ...win({}),
+    schedule: to,
+    history: [
+      { effectiveFrom: '2027-01-04', schedule: daily },
+      { effectiveFrom, schedule: to },
+    ],
+    ...extra,
+  });
+  const range = (from: string, to: string) => {
+    const out: string[] = [];
+    for (
+      let d = new Date(`${from}T00:00:00Z`);
+      d.toISOString().slice(0, 10) <= to;
+      d.setUTCDate(d.getUTCDate() + 1)
+    )
+      out.push(d.toISOString().slice(0, 10));
+    return out;
+  };
+
+  it('past days are judged by the old schedule; the streak carries across a same-unit change', () => {
+    // Daily 4–10 Jan (Sat 9 missed), then Mon/Wed/Fri from Mon 11 Jan.
+    const w = changed(mwf, '2027-01-11');
+    const map = ci({
+      '2027-01-04': 'done',
+      '2027-01-05': 'done',
+      '2027-01-06': 'done',
+      '2027-01-07': 'done',
+      '2027-01-08': 'done',
+      '2027-01-10': 'done',
+      '2027-01-11': 'done',
+      '2027-01-13': 'done',
+      '2027-01-15': 'done',
+    });
+    expect(isScheduled(w, '2027-01-05')).toBe(true); // a Tuesday under the old daily schedule
+    expect(isScheduled(w, '2027-01-12')).toBe(false); // a Tuesday under the new one
+    expect(scheduleOn(w, '2027-01-09')).toEqual(daily);
+    expect(dayState(w, map, '2027-01-09', '2027-01-16')).toBe('missed'); // not re-judged as unscheduled
+    expect(dayState(w, map, '2027-01-12', '2027-01-16')).toBe('not_scheduled');
+    expect(habitStats(w, map, '2027-01-16')).toMatchObject({
+      unit: 'days',
+      currentStreak: 4, // 10, 11, 13, 15 (Tue/Thu no longer due)
+      longestStreak: 5, // 4–8 Jan
+      missed: 1,
+      completionRate: 9 / 10,
+    });
+    // Re-judging the past by the new schedule (the old behaviour) would have hidden the miss.
+    expect(habitStats({ ...w, history: [] }, map, '2027-01-16').missed).toBe(0);
+  });
+
+  it('an every-N-days version counts from its own effective date', () => {
+    const every3 = {
+      type: 'every_n_days' as const,
+      weekdays: [],
+      timesPerWeek: null,
+      intervalDays: 3,
+    };
+    const w = changed(every3, '2027-01-12');
+    expect(
+      ['2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'].map((d) => isScheduled(w, d)),
+    ).toEqual([true, false, false, true]);
+    expect(isScheduled({ ...w, history: [] }, '2027-01-13')).toBe(true); // old anchor (4 Jan) would differ
+  });
+
+  it('daily → times per week mid-week: each part judged by its own rule; streak restarts in weeks', () => {
+    const twice = {
+      type: 'times_per_week' as const,
+      weekdays: [],
+      timesPerWeek: 2,
+      intervalDays: null,
+    };
+    const w = changed(twice, '2027-01-07'); // Thursday
+    const map = ci({
+      '2027-01-04': 'done',
+      '2027-01-05': 'done',
+      '2027-01-06': 'done', // daily part: 3-day run
+      '2027-01-08': 'done', // weekly part of week 1 (Thu–Sun, needs 2): missed
+      '2027-01-12': 'done',
+      '2027-01-14': 'done', // week 2: met
+      '2027-01-19': 'done', // week 3 (current): 1 of 2, pending
+    });
+    expect(habitStats(w, map, '2027-01-20')).toMatchObject({
+      unit: 'weeks',
+      currentStreak: 1,
+      longestStreak: 1,
+      missed: 1,
+      done: 7,
+      thisWeek: { done: 1, target: 2 },
+      completionRate: 4 / 5, // 3 days met + 1 week met, 1 week missed
+    });
+    // Days before the change still count as days for the grid.
+    expect(dayState(w, map, '2027-01-05', '2027-01-20')).toBe('done');
+    expect(dayState(w, new Map(), '2027-01-05', '2027-01-20')).toBe('missed');
+    expect(dayState(w, new Map(), '2027-01-09', '2027-01-20')).toBe('not_scheduled');
+  });
+
+  it('period progress adds each version requirements', () => {
+    // 4–17 Jan: daily for 7 days, then Mon/Wed/Fri (11, 13, 15) → 10 required.
+    const w = changed(mwf, '2027-01-11', { endDate: '2027-01-17' });
+    const map = new Map<string, CheckInStatus>(
+      range('2027-01-04', '2027-01-12').map((d) => [d, 'done']),
+    );
+    // 12 Jan (Tue) is no longer due, so its check-in doesn't count.
+    expect(habitPeriodProgress(w, map, '2027-01-12')).toEqual({ done: 8, total: 10, percent: 80 });
+    expect(habitPeriodProgress({ ...w, history: [] }, map, '2027-01-12').total).toBe(6); // whole period MWF
+  });
+
+  it('rolling 30-day completion judges each day by the schedule in force then', () => {
+    // Checked in only on Mon/Wed/Fri throughout; daily until 17 Jan, Mon/Wed/Fri from 18 Jan.
+    const w = changed(mwf, '2027-01-18');
+    const map = new Map<string, CheckInStatus>(
+      range('2027-01-04', '2027-02-03')
+        .filter((d) => [1, 3, 5].includes(((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7) + 1))
+        .map((d) => [d, 'done']),
+    );
+    // Window 5 Jan–3 Feb: daily part 5–17 Jan has 13 due days (5 done, 8 missed); the MWF part has 8, all done.
+    expect(rollingCompletion(w, map, '2027-02-03', 30)).toEqual({
+      done: 13,
+      total: 21,
+      percent: 61.9,
+    });
+  });
+
+  it('a first version dated after the start covers the start; a change before the start replaces it', () => {
+    const w: HabitWindow = {
+      ...win({}),
+      schedule: mwf,
+      history: [{ effectiveFrom: '2027-01-10', schedule: mwf }],
+    };
+    expect(isScheduled(w, '2027-01-05')).toBe(false); // MWF from the habit's start
+    expect(isScheduled(w, '2027-01-06')).toBe(true);
+  });
+});
+
+describe('next task batch is offered only while less than 4 weeks are planned ahead', () => {
+  it('available, too early (with the opening date) and complete', () => {
+    // Today 4 Jan: planned through 31 Jan (27 days ahead) is fine; 1 Feb (28 days) is too early.
+    expect(nextBatchState('2027-01-31', '2027-06-30', '2027-01-04')).toEqual({
+      status: 'available',
+      opensOn: null,
+    });
+    expect(nextBatchState('2027-02-01', '2027-06-30', '2027-01-04')).toEqual({
+      status: 'too_early',
+      opensOn: '2027-01-05',
+    });
+    expect(nextBatchState('2027-02-01', '2027-06-30', '2027-01-05').status).toBe('available');
+    expect(nextBatchState('2027-06-30', '2027-06-30', '2027-01-04')).toEqual({
+      status: 'complete',
+      opensOn: null,
+    });
+    expect(nextBatchState('2027-03-01', null, '2027-01-04').status).toBe('too_early');
   });
 });

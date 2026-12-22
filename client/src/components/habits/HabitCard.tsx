@@ -79,6 +79,8 @@ export function HabitCard({
             {habit.target &&
               target &&
               ` · ${formatMetric(target, habit.target.value)} per ${habit.target.period}`}
+            {habit.scheduleHistory.length > 0 &&
+              ` · since ${habit.scheduleHistory.at(-1)!.effectiveFrom} (earlier days keep their old schedule)`}
           </p>
         </div>
         <div className="text-right text-sm" data-testid={`streak-${habit.id}`}>

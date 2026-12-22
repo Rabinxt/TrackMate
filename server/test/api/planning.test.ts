@@ -452,6 +452,33 @@ describe('next-batch task generation', () => {
     ).body.data;
     expect(next.window).toEqual({ from: '2027-02-01', to: '2027-02-07' });
 
+    // Planned through 31 Jan is 27 days ahead of 4 Jan: still open. After this batch (7 Feb) it closes
+    // until 11 Jan, and the server refuses early requests too.
+    expect((await owner.get(`/api/trackers/${trackerId}`).expect(200)).body.data.nextBatch).toEqual(
+      {
+        status: 'available',
+        opensOn: null,
+      },
+    );
+    await owner
+      .post(`/api/ai/batches/${next.id}/apply`, {
+        acceptedRefs: next.tasks.map((t: { ref: string }) => t.ref),
+      })
+      .expect(200);
+    expect((await owner.get(`/api/trackers/${trackerId}`).expect(200)).body.data.nextBatch).toEqual(
+      {
+        status: 'too_early',
+        opensOn: '2027-01-11',
+      },
+    );
+    const early = await owner.post(`/api/trackers/${trackerId}/ai/task-batch`, {}).expect(422);
+    expect(early.body.error.message).toContain('from 2027-01-11');
+    at('2027-01-10T13:30:00.000Z'); // 00:30 on 11 Jan in Sydney
+    expect(
+      (await owner.get(`/api/trackers/${trackerId}`).expect(200)).body.data.nextBatch.status,
+    ).toBe('available');
+    at('2027-01-03T22:00:00.000Z');
+
     // Activity records the change.
     const feed = (await owner.get(`/api/trackers/${trackerId}/activity`).expect(200)).body.data;
     expect(feed[0]).toMatchObject({ action: 'plan.changed' });
@@ -509,5 +536,85 @@ describe('next-batch task generation', () => {
     // Manual trackers have no AI plan to extend.
     const manual = await newTracker(owner);
     await owner.post(`/api/trackers/${manual.id}/ai/task-batch`, {}).expect(422);
+  });
+});
+
+describe('habit schedule changes take effect from the change date', () => {
+  it('keeps the past under the old schedule for streaks, check-ins and progress', async () => {
+    at('2027-01-03T22:00:00.000Z'); // Mon 4 Jan, Sydney
+    const owner = await user();
+    const t = await newTracker(owner, {
+      title: 'Stretch',
+      category: 'fitness',
+      targetDate: '2027-01-17',
+    });
+    const habit = (
+      await owner
+        .post(`/api/trackers/${t.id}/habits`, { title: 'Stretch', schedule: { type: 'daily' } })
+        .expect(201)
+    ).body.data;
+    const put = (date: string, status = 'done') =>
+      owner.agent
+        .put(`/api/habits/${habit.id}/checkins/${date}`)
+        .set('Origin', 'http://localhost:5173')
+        .set('X-Requested-With', 'trackmate')
+        .send({ status });
+    await put('2027-01-04').expect(200);
+    await owner.patch(`/api/trackers/${t.id}`, { progress: { model: 'habit' } }).expect(200);
+
+    // Wed 6 Jan: switch to Mon/Wed/Fri. Tue 5 Jan was missed under the daily schedule.
+    at('2027-01-05T22:00:00.000Z');
+    const mwf = { type: 'weekdays', weekdays: [1, 3, 5] };
+    let h = (await owner.patch(`/api/habits/${habit.id}`, { schedule: mwf }).expect(200)).body.data;
+    expect(h.schedule.weekdays).toEqual([1, 3, 5]);
+    expect(h.scheduleHistory).toEqual([
+      {
+        effectiveFrom: '2027-01-04',
+        schedule: { type: 'daily', weekdays: [], timesPerWeek: null, intervalDays: null },
+      },
+      {
+        effectiveFrom: '2027-01-06',
+        schedule: { type: 'weekdays', weekdays: [1, 3, 5], timesPerWeek: null, intervalDays: null },
+      },
+    ]);
+    // A second edit the same day replaces today's version; changing back removes it.
+    h = (
+      await owner
+        .patch(`/api/habits/${habit.id}`, { schedule: { type: 'weekdays', weekdays: [1, 3] } })
+        .expect(200)
+    ).body.data;
+    expect(h.scheduleHistory).toHaveLength(2);
+    h = (await owner.patch(`/api/habits/${habit.id}`, { schedule: { type: 'daily' } }).expect(200))
+      .body.data;
+    expect(h.scheduleHistory).toEqual([]);
+    h = (await owner.patch(`/api/habits/${habit.id}`, { schedule: mwf }).expect(200)).body.data;
+    expect(h.scheduleHistory).toHaveLength(2);
+
+    await put('2027-01-06').expect(200);
+    // Tue 5 Jan was due under the old schedule: a late check-in is still accepted…
+    // …but Thu 7 Jan is not due under the new one.
+    at('2027-01-08T22:00:00.000Z'); // Sat 9 Jan
+    await put('2027-01-07').expect(422);
+    await put('2027-01-08').expect(200);
+
+    const stats = (await owner.get(`/api/habits/${habit.id}/stats`).expect(200)).body.data;
+    expect(stats).toMatchObject({
+      currentStreak: 2,
+      longestStreak: 2,
+      missed: 1,
+      completionRate: 0.75,
+    });
+    const days = new Map(stats.days.map((d: { date: string; state: string }) => [d.date, d.state]));
+    expect(days.get('2027-01-05')).toBe('missed'); // not re-judged as unscheduled
+    expect(days.get('2027-01-07')).toBe('not_scheduled');
+
+    // Progress over 4–17 Jan: 4, 5 (daily) + 6, 8, 11, 13, 15 (MWF) = 7 required, 3 done.
+    const detail = (await owner.get(`/api/trackers/${t.id}`).expect(200)).body.data;
+    expect(detail.tracker.progress).toMatchObject({ completed: 3, eligible: 7, percent: 42.9 });
+
+    // The late check-in for Tue 5 Jan counts.
+    await put('2027-01-05').expect(200);
+    const after = (await owner.get(`/api/habits/${habit.id}/stats`).expect(200)).body.data;
+    expect(after).toMatchObject({ currentStreak: 4, missed: 0 });
   });
 });

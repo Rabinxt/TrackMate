@@ -54,7 +54,7 @@ export function TrackerPage() {
   }
   if (tasks.isError) return <FormError message={errorMessage(tasks.error)} />;
 
-  const { tracker, milestones, habits, metrics, plannedThrough } = detail.data;
+  const { tracker, milestones, habits, metrics, plannedThrough, nextBatch } = detail.data;
   const targetMetric =
     tracker.progressConfig.model === 'metric_target'
       ? (metrics.find((m) => m.key === tracker.progressConfig.metricKey) ??
@@ -147,11 +147,11 @@ export function TrackerPage() {
       )}
 
       {plannedThrough &&
-        (canEdit ? (
+        (canEdit && nextBatch ? (
           <NextBatchPanel
             trackerId={tracker.id}
             plannedThrough={plannedThrough}
-            targetDate={tracker.targetDate}
+            nextBatch={nextBatch}
             milestones={milestones}
           />
         ) : (

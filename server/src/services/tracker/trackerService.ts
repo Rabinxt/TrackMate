@@ -2,6 +2,8 @@ import type { Types } from 'mongoose';
 import type { z } from 'zod';
 import {
   CATEGORY_PRESETS,
+  nextBatchState,
+  todayIn,
   type TrackerCreateInput,
   type TrackerDetail,
   type TrackerUpdateInput,
@@ -133,6 +135,13 @@ export async function getTrackerDetail(
     habits: habits.map(toHabitDto),
     metrics: await metricSummaries(tracker),
     plannedThrough: tracker.planning?.generatedThrough ?? null,
+    nextBatch: tracker.planning
+      ? nextBatchState(
+          tracker.planning.generatedThrough,
+          tracker.targetDate ?? null,
+          todayIn(actor.timezone, now),
+        )
+      : null,
     source: tracker.source?.kind ?? 'manual',
   };
 }

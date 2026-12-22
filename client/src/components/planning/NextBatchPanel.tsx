@@ -3,7 +3,7 @@
  * progress; the user reviews, deselects or renames tasks, and applies. Nothing is written before
  * "Add tasks". An open batch survives a reload (it is stored server-side until it expires).
  */
-import type { Milestone, TaskBatchProposal } from '@trackmate/shared';
+import type { Milestone, TaskBatchProposal, TrackerDetail } from '@trackmate/shared';
 import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -103,12 +103,13 @@ function Preview({
 export function NextBatchPanel({
   trackerId,
   plannedThrough,
-  targetDate,
+  nextBatch,
   milestones,
 }: {
   trackerId: string;
   plannedThrough: string;
-  targetDate: string | null;
+  /** From the server (viewer's timezone): open, too early (planned 4+ weeks ahead) or complete. */
+  nextBatch: NonNullable<TrackerDetail['nextBatch']>;
   milestones: Milestone[];
 }) {
   const open = useOpenBatch(trackerId, true);
@@ -116,7 +117,6 @@ export function NextBatchPanel({
   const [weeks, setWeeks] = useState('2');
   const [slow, setSlow] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  const done = targetDate !== null && plannedThrough >= targetDate;
 
   useEffect(() => {
     if (!generate.isPending) return;
@@ -147,8 +147,13 @@ export function NextBatchPanel({
         <p className="text-sm text-muted-foreground">Checking for proposed tasks…</p>
       ) : batch ? (
         <Preview key={batch.id} batch={batch} milestones={milestones} trackerId={trackerId} />
-      ) : done ? (
+      ) : nextBatch.status === 'complete' ? (
         <p className="text-sm text-muted-foreground">Every week of the plan has tasks.</p>
+      ) : nextBatch.status === 'too_early' && !generate.isPending ? (
+        <p className="text-sm text-muted-foreground">
+          Tasks are planned 4 weeks ahead. You can plan the next weeks from {nextBatch.opensOn}, so
+          they can follow how the plan is going.
+        </p>
       ) : generate.isPending ? (
         <div className="space-y-2" role="status">
           <p className="text-sm">Planning the next tasks from your progress…</p>

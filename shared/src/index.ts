@@ -15,3 +15,4 @@ export * from './schedule/habits.js';
 export * from './progress/metrics.js';
 export * from './schemas/habits.js';
 export * from './schemas/notes.js';
+export * from './schedule/batches.js';

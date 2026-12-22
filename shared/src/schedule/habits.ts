@@ -7,7 +7,14 @@
  * - `done` counts; `skipped` (an intentional rest) neither counts nor breaks the streak.
  * - A scheduled past day with no check-in is missed and breaks the streak.
  * - `times_per_week` habits are measured in weeks: a week is met when its done check-ins reach the
- *   target (reduced by skips, and by days the habit didn't exist yet); the current week is pending.
+ *   target (reduced by skips, and by days the schedule didn't cover); the current week is pending.
+ *
+ * Schedule changes (Phase 5b review): a habit keeps schedule versions, each with an
+ * `effectiveFrom` date. Every day is judged by the version in force on that day, so a change never
+ * rewrites the past. An every-N-days version counts its interval from its own `effectiveFrom`; a
+ * weekly version's first and last weeks need only the days it covers. Streaks carry across a change
+ * between two day-based schedules (or two weekly ones) and restart when the unit changes between
+ * days and weeks (the two can't be added up).
  */
 import { addDays, diffDays, isoWeekday, type CalendarDate } from '../dates/calendarDate.js';
 import type { ScheduleType } from '../constants/enums.js';
@@ -21,12 +28,23 @@ export interface HabitSchedule {
   intervalDays: number | null;
 }
 
+export interface ScheduleVersion {
+  effectiveFrom: CalendarDate;
+  schedule: HabitSchedule;
+}
+
 export interface HabitWindow {
+  /** The schedule in force now (the latest version). */
   schedule: HabitSchedule;
   startDate: CalendarDate;
   endDate: CalendarDate | null;
   /** 1 = Monday, 7 = Sunday (user preference); used by weekly habits. */
   weekStartsOn: 1 | 7;
+  /**
+   * Schedule versions in date order. Absent or empty: one version from `startDate`. A first version
+   * dated after `startDate` is treated as starting at `startDate`.
+   */
+  history?: readonly ScheduleVersion[];
 }
 
 export type DayState =
@@ -36,7 +54,7 @@ export interface HabitStats {
   unit: 'days' | 'weeks';
   currentStreak: number;
   longestStreak: number;
-  /** done / (done + missed), skips and pending excluded; null before anything is due. */
+  /** met / (met + missed) periods, skips and pending excluded; null before anything is due. */
   completionRate: number | null;
   done: number;
   skipped: number;
@@ -46,15 +64,41 @@ export interface HabitStats {
   thisWeek: { done: number; target: number } | null;
 }
 
-const min = (a: CalendarDate, b: CalendarDate) => (a < b ? a : b);
+type Unit = 'days' | 'weeks';
+const unitOf = (s: HabitSchedule): Unit => (s.type === 'times_per_week' ? 'weeks' : 'days');
+const maxDate = (a: CalendarDate, b: CalendarDate) => (a > b ? a : b);
+const minDate = (a: CalendarDate, b: CalendarDate) => (a < b ? a : b);
 
-/** Whether the habit is due on `date` (any day counts for times_per_week). */
-export function isScheduled(
-  w: Pick<HabitWindow, 'schedule' | 'startDate' | 'endDate'>,
-  date: CalendarDate,
-): boolean {
-  if (date < w.startDate || (w.endDate && date > w.endDate)) return false;
-  const s = w.schedule;
+interface Segment {
+  from: CalendarDate;
+  /** Inclusive; null = open-ended. */
+  to: CalendarDate | null;
+  schedule: HabitSchedule;
+}
+
+/** The habit's life split into schedule versions, clipped to [startDate, endDate]. */
+export function scheduleSegments(w: HabitWindow): Segment[] {
+  const versions = w.history?.length
+    ? [...w.history].sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? -1 : 1))
+    : [{ effectiveFrom: w.startDate, schedule: w.schedule }];
+  const out: Segment[] = [];
+  versions.forEach((v, i) => {
+    const from = i === 0 ? w.startDate : maxDate(v.effectiveFrom, w.startDate);
+    const next = versions[i + 1];
+    let to: CalendarDate | null = next ? addDays(next.effectiveFrom, -1) : null;
+    if (w.endDate) to = to ? minDate(to, w.endDate) : w.endDate;
+    if (to === null || to >= from) out.push({ from, to, schedule: v.schedule });
+  });
+  return out;
+}
+
+function segmentOn(segments: Segment[], date: CalendarDate): Segment | null {
+  for (const s of segments) if (date >= s.from && (s.to === null || date <= s.to)) return s;
+  return null;
+}
+
+function dueIn(seg: Segment, date: CalendarDate): boolean {
+  const s = seg.schedule;
   switch (s.type) {
     case 'daily':
     case 'times_per_week':
@@ -62,8 +106,19 @@ export function isScheduled(
     case 'weekdays':
       return s.weekdays.includes(isoWeekday(date));
     case 'every_n_days':
-      return diffDays(w.startDate, date) % Math.max(1, s.intervalDays ?? 1) === 0;
+      return diffDays(seg.from, date) % Math.max(1, s.intervalDays ?? 1) === 0;
   }
+}
+
+/** The schedule in force on `date` (null outside the habit's life). */
+export function scheduleOn(w: HabitWindow, date: CalendarDate): HabitSchedule | null {
+  return segmentOn(scheduleSegments(w), date)?.schedule ?? null;
+}
+
+/** Whether the habit is due on `date` under the schedule in force then (any day for weekly). */
+export function isScheduled(w: HabitWindow, date: CalendarDate): boolean {
+  const seg = segmentOn(scheduleSegments(w), date);
+  return seg !== null && dueIn(seg, date);
 }
 
 /** First day of the week containing `date`. */
@@ -82,9 +137,96 @@ export function dayState(
   if (date < w.startDate) return 'before_start';
   const status = checkIns.get(date);
   if (status) return status;
-  if (!isScheduled(w, date)) return 'not_scheduled';
-  if (w.schedule.type === 'times_per_week') return date === today ? 'pending' : 'not_scheduled';
+  const seg = segmentOn(scheduleSegments(w), date);
+  if (!seg || !dueIn(seg, date)) return 'not_scheduled';
+  if (seg.schedule.type === 'times_per_week') return date === today ? 'pending' : 'not_scheduled';
   return date === today ? 'pending' : 'missed';
+}
+
+// ---------------------------------------------------------------- periods
+
+type PeriodStatus = 'met' | 'missed' | 'excused' | 'pending' | 'future';
+
+interface Period {
+  unit: Unit;
+  start: CalendarDate;
+  /** Last day judged in this period (a week may be cut by a schedule change or the habit end). */
+  end: CalendarDate;
+  required: number;
+  done: number;
+  skipped: number;
+  status: PeriodStatus;
+}
+
+/**
+ * Every period (a due day, or a week for weekly versions) that starts within [from, to], in order.
+ * A week's days are limited to its schedule version and to days on or after `from`.
+ */
+function periods(
+  w: HabitWindow,
+  checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
+  from: CalendarDate,
+  to: CalendarDate,
+  today: CalendarDate,
+): Period[] {
+  const out: Period[] = [];
+  for (const seg of scheduleSegments(w)) {
+    const segFrom = maxDate(seg.from, from);
+    const segTo = seg.to === null ? to : minDate(seg.to, to);
+    if (segFrom > segTo) continue;
+    if (seg.schedule.type === 'times_per_week') {
+      const target = Math.max(1, seg.schedule.timesPerWeek ?? 1);
+      for (let ws = weekStart(segFrom, w.weekStartsOn); ws <= segTo; ws = addDays(ws, 7)) {
+        const first = maxDate(ws, segFrom);
+        const last = seg.to === null ? addDays(ws, 6) : minDate(addDays(ws, 6), seg.to);
+        let done = 0;
+        let skipped = 0;
+        for (let d = first; d <= last; d = addDays(d, 1)) {
+          const s = checkIns.get(d);
+          if (s === 'done') done += 1;
+          else if (s === 'skipped') skipped += 1;
+        }
+        const available = diffDays(first, last) + 1;
+        const required = Math.max(0, Math.min(target, available) - skipped);
+        const status: PeriodStatus =
+          first > today
+            ? 'future'
+            : required === 0
+              ? 'excused'
+              : done >= required
+                ? 'met'
+                : last >= today
+                  ? 'pending'
+                  : 'missed';
+        out.push({ unit: 'weeks', start: first, end: last, required, done, skipped, status });
+      }
+    } else {
+      for (let d = segFrom; d <= segTo; d = addDays(d, 1)) {
+        if (!dueIn(seg, d)) continue;
+        const s = checkIns.get(d);
+        const status: PeriodStatus =
+          d > today
+            ? 'future'
+            : s === 'done'
+              ? 'met'
+              : s === 'skipped'
+                ? 'excused'
+                : d === today
+                  ? 'pending'
+                  : 'missed';
+        out.push({
+          unit: 'days',
+          start: d,
+          end: d,
+          required: s === 'skipped' ? 0 : 1,
+          done: s === 'done' ? 1 : 0,
+          skipped: s === 'skipped' ? 1 : 0,
+          status,
+        });
+      }
+    }
+  }
+  return out;
 }
 
 export function habitStats(
@@ -92,127 +234,73 @@ export function habitStats(
   checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
   today: CalendarDate,
 ): HabitStats {
-  const last = w.endDate ? min(today, w.endDate) : today;
-  const todayScheduled = isScheduled(w, today);
+  const last = w.endDate ? minDate(today, w.endDate) : today;
+  const segments = scheduleSegments(w);
+  const current = segmentOn(segments, last) ?? segments.at(-1) ?? null;
+  const unit: Unit = current ? unitOf(current.schedule) : unitOf(w.schedule);
   const todayState: HabitStats['today'] = {
-    scheduled: todayScheduled,
+    scheduled: isScheduled(w, today),
     status: dayState(w, checkIns, today, today),
   };
-  if (last < w.startDate) {
-    return {
-      unit: w.schedule.type === 'times_per_week' ? 'weeks' : 'days',
-      currentStreak: 0,
-      longestStreak: 0,
-      completionRate: null,
-      done: 0,
-      skipped: 0,
-      missed: 0,
-      today: todayState,
-      thisWeek: null,
-    };
-  }
-  return w.schedule.type === 'times_per_week'
-    ? weeklyStats(w, checkIns, today, last, todayState)
-    : dailyStats(w, checkIns, today, last, todayState);
-}
+  const empty: HabitStats = {
+    unit,
+    currentStreak: 0,
+    longestStreak: 0,
+    completionRate: null,
+    done: 0,
+    skipped: 0,
+    missed: 0,
+    today: todayState,
+    thisWeek: null,
+  };
+  if (last < w.startDate) return empty;
 
-function dailyStats(
-  w: HabitWindow,
-  checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
-  today: CalendarDate,
-  last: CalendarDate,
-  todayState: HabitStats['today'],
-): HabitStats {
   let streak = 0;
-  let longest = 0;
+  let streakUnit: Unit | null = null;
+  const longest: Record<Unit, number> = { days: 0, weeks: 0 };
+  let met = 0;
+  let missed = 0;
   let done = 0;
   let skipped = 0;
-  let missed = 0;
-  for (let d = w.startDate; d <= last; d = addDays(d, 1)) {
-    if (!isScheduled(w, d)) continue;
-    const status = checkIns.get(d);
-    if (status === 'done') {
-      done += 1;
+  let thisWeek: HabitStats['thisWeek'] = null;
+  for (const p of periods(w, checkIns, w.startDate, last, today)) {
+    done += p.done;
+    skipped += p.skipped;
+    if (p.unit === 'weeks' && p.start <= today && today <= p.end) {
+      thisWeek = { done: p.done, target: p.required };
+    }
+    if (p.unit !== streakUnit) {
+      streak = 0; // days and weeks don't add up: the streak restarts in the new unit
+      streakUnit = p.unit;
+    }
+    if (p.status === 'met') {
+      met += 1;
       streak += 1;
-      longest = Math.max(longest, streak);
-    } else if (status === 'skipped') {
-      skipped += 1;
-    } else if (d !== today) {
+      longest[p.unit] = Math.max(longest[p.unit], streak);
+    } else if (p.status === 'missed') {
       missed += 1;
       streak = 0;
     }
   }
+  if (streakUnit !== unit) streak = 0;
   return {
-    unit: 'days',
+    unit,
     currentStreak: streak,
-    longestStreak: longest,
-    completionRate: done + missed ? done / (done + missed) : null,
+    longestStreak: longest[unit],
+    completionRate: met + missed ? met / (met + missed) : null,
+    // Day-based: done = met days (check-ins on unscheduled days don't count); weekly: all done days.
     done,
     skipped,
     missed,
-    today: todayState,
-    thisWeek: null,
-  };
-}
-
-function weeklyStats(
-  w: HabitWindow,
-  checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
-  today: CalendarDate,
-  last: CalendarDate,
-  todayState: HabitStats['today'],
-): HabitStats {
-  const target = Math.max(1, w.schedule.timesPerWeek ?? 1);
-  let streak = 0;
-  let longest = 0;
-  let met = 0;
-  let missedWeeks = 0;
-  let doneTotal = 0;
-  let skippedTotal = 0;
-  let thisWeek: HabitStats['thisWeek'] = null;
-  for (let ws = weekStart(w.startDate, w.weekStartsOn); ws <= last; ws = addDays(ws, 7)) {
-    let done = 0;
-    let skipped = 0;
-    let available = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(ws, i);
-      if (d < w.startDate || (w.endDate && d > w.endDate)) continue;
-      available += 1;
-      const s = checkIns.get(d);
-      if (s === 'done') done += 1;
-      else if (s === 'skipped') skipped += 1;
-    }
-    doneTotal += done;
-    skippedTotal += skipped;
-    const required = Math.max(0, Math.min(target, available) - skipped);
-    const isCurrent = today >= ws && today <= addDays(ws, 6);
-    if (isCurrent) thisWeek = { done, target: required };
-    if (required === 0) continue; // fully excused week: neutral
-    if (done >= required) {
-      met += 1;
-      streak += 1;
-      longest = Math.max(longest, streak);
-    } else if (!isCurrent) {
-      missedWeeks += 1;
-      streak = 0;
-    }
-  }
-  return {
-    unit: 'weeks',
-    currentStreak: streak,
-    longestStreak: longest,
-    completionRate: met + missedWeeks ? met / (met + missedWeeks) : null,
-    done: doneTotal,
-    skipped: skippedTotal,
-    missed: missedWeeks,
     today: todayState,
     thisWeek,
   };
 }
 
 /**
- * Progress of a habit over its whole period (e.g. a 90-day challenge): done / scheduled, with skips
- * excused. Without an end date this is the completion rate to date.
+ * Progress of a habit over its whole period (e.g. a 90-day challenge): done / required, with skips
+ * excused, each day judged by the schedule in force then. Without an end date: the 30-day rolling
+ * completion rate.
  */
 export function habitPeriodProgress(
   w: HabitWindow,
@@ -222,32 +310,9 @@ export function habitPeriodProgress(
   if (!w.endDate) return rollingCompletion(w, checkIns, today, ROLLING_WINDOW_DAYS);
   let total = 0;
   let done = 0;
-  if (w.schedule.type === 'times_per_week') {
-    const target = Math.max(1, w.schedule.timesPerWeek ?? 1);
-    for (let ws = weekStart(w.startDate, w.weekStartsOn); ws <= w.endDate; ws = addDays(ws, 7)) {
-      let available = 0;
-      let d = 0;
-      let skipped = 0;
-      for (let i = 0; i < 7; i++) {
-        const date = addDays(ws, i);
-        if (date < w.startDate || date > w.endDate) continue;
-        available += 1;
-        const s = checkIns.get(date);
-        if (s === 'done') d += 1;
-        else if (s === 'skipped') skipped += 1;
-      }
-      const required = Math.max(0, Math.min(target, available) - skipped);
-      total += required;
-      done += Math.min(d, required);
-    }
-  } else {
-    for (let date = w.startDate; date <= w.endDate; date = addDays(date, 1)) {
-      if (!isScheduled(w, date)) continue;
-      const s = checkIns.get(date);
-      if (s === 'skipped') continue;
-      total += 1;
-      if (s === 'done') done += 1;
-    }
+  for (const p of periods(w, checkIns, w.startDate, w.endDate, today)) {
+    total += p.required;
+    done += Math.min(p.done, p.required);
   }
   return {
     done,
@@ -260,10 +325,9 @@ export function habitPeriodProgress(
 export const ROLLING_WINDOW_DAYS = 30;
 
 /**
- * Completion over the last `days` calendar days (today included as pending, never missed):
- * done / (done + missed), skips excused. The schedule keeps its real anchor (the habit's start), so
- * every-N-days habits don't shift when the window moves. Weekly habits count the weeks that overlap
- * the window, each needing only the days it has inside the window.
+ * Completion over the last `days` calendar days (today pending, never missed): met / (met + missed)
+ * periods, skips excused. Schedules keep their real anchors, so every-N-days habits don't shift as
+ * the window moves; weekly periods need only the days they have inside the window.
  */
 export function rollingCompletion(
   w: HabitWindow,
@@ -271,58 +335,16 @@ export function rollingCompletion(
   today: CalendarDate,
   days: number,
 ): { done: number; total: number; percent: number } {
-  const from =
-    addDays(today, -(days - 1)) > w.startDate ? addDays(today, -(days - 1)) : w.startDate;
-  if (from > today) return { done: 0, total: 0, percent: 0 };
+  const from = maxDate(addDays(today, -(days - 1)), w.startDate);
+  const to = w.endDate ? minDate(today, w.endDate) : today;
+  if (from > to) return { done: 0, total: 0, percent: 0 };
   let done = 0;
   let total = 0;
-  if (w.schedule.type === 'times_per_week') {
-    const weeks = weeksInWindow(w, checkIns, from, today);
-    done = weeks.met;
-    total = weeks.met + weeks.missed;
-  } else {
-    for (let d = from; d <= today; d = addDays(d, 1)) {
-      if (!isScheduled(w, d)) continue;
-      const status = checkIns.get(d);
-      if (status === 'skipped') continue;
-      if (status === 'done') {
-        done += 1;
-        total += 1;
-      } else if (d !== today) {
-        total += 1; // missed; today stays pending
-      }
-    }
+  for (const p of periods(w, checkIns, from, to, today)) {
+    if (p.status === 'met') {
+      done += 1;
+      total += 1;
+    } else if (p.status === 'missed') total += 1;
   }
   return { done, total, percent: total ? Math.round((done / total) * 1000) / 10 : 0 };
-}
-
-/** Weeks overlapping [from, today]: met, or missed (the current week is pending unless already met). */
-function weeksInWindow(
-  w: HabitWindow,
-  checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
-  from: CalendarDate,
-  today: CalendarDate,
-): { met: number; missed: number } {
-  const target = Math.max(1, w.schedule.timesPerWeek ?? 1);
-  let met = 0;
-  let missed = 0;
-  for (let ws = weekStart(from, w.weekStartsOn); ws <= today; ws = addDays(ws, 7)) {
-    let available = 0;
-    let done = 0;
-    let skipped = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(ws, i);
-      if (d < from || d > today) continue;
-      available += 1;
-      const s = checkIns.get(d);
-      if (s === 'done') done += 1;
-      else if (s === 'skipped') skipped += 1;
-    }
-    const required = Math.max(0, Math.min(target, available) - skipped);
-    if (required === 0) continue; // fully excused
-    const isCurrent = today <= addDays(ws, 6);
-    if (done >= required) met += 1;
-    else if (!isCurrent) missed += 1;
-  }
-  return { met, missed };
 }

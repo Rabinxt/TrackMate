@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 5b (notes, activity, next batch, manual habits), exit criteria met, **awaiting review** (not committed). Phase 5 committed (`0949320`). Next: Phase 6 (full UI).
+**Current phase:** Phase 6 (design system and full UI), in progress. Phase 5b committed (`2339242`); review fixes for 5b committed separately.
 **Last updated:** 2026-12-22
 
 ---
@@ -20,7 +20,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ✅ |
 | 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down; **outline prompt: give the milestone range only for plans with daily tasks (`needsDailyTasks`), so habit trackers stop getting a plan module (AI_SPIKE.md § Prompt v2, finding 2)** | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | ✅ |
 | 5 | Habits & metrics | Check-ins (done/skip, values), timezone-aware streaks and completion rates, metric logging (entries) with aggregation and targets, `habit` and `metric_target` progress models, habits in `/me/today`, interactive habit/metric UI | Tests C, E and F usable day to day; streak/date rules covered by tests | ✅ |
-| 5b | Notes, activity, next batch, manual habits | Notes (safe markdown); activity feed; **next-batch AI task generation** (preview → apply, staleness check); **manual habit and metric create/edit** (and choosing habit/target progress on manual trackers) | A 6-month plan can be extended batch by batch; notes and activity usable; habits and metrics can be set up by hand | 🟡 review (all met) |
+| 5b | Notes, activity, next batch, manual habits | Notes (safe markdown); activity feed; **next-batch AI task generation** (preview → apply, staleness check); **manual habit and metric create/edit** (and choosing habit/target progress on manual trackers) | A 6-month plan can be extended batch by batch; notes and activity usable; habits and metrics can be set up by hand | ✅ |
 | 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages; **generation progress by step** (Understanding your goal → Building milestones → Planning first tasks) with a **"Still working, Google's AI is busy"** message after 20 s; **leave the page and come back to a finished draft** (generation continues server-side; the draft is resumable from a list of in-progress plans) | Every visible control works; mobile + desktop pass a manual check | ⚪ |
 | 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | ⚪ |
 | 8 | Analytics | progress over time (snapshots), daily/weekly activity, time invested, milestones, category-specific metrics, habit heatmap | Charts only show real data, with honest empty states | ⚪ |
@@ -74,7 +74,8 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **Client:** `HabitCard` (today's check-in with the per-day target prefilled, Done / Skip / Undo, streak, best, completion rate, weekly progress, 12-week grid), `MetricsPanel` (totals vs target, log form for metrics not recorded by habits, recent entries with delete), target-tracker headline ("A$250.50 of A$5,000.00"), "Habits today" with one-click Done.
   * **Exit check (browser, Atlas, Sydney timezone):** C check-in → streak 1, 1/91 days (1.1%); E logged A$250.50 → 5%; F one check-in with hours, features, bugs and text → totals updated; Today shows both habits done; logged out at the end.
   * **Review follow-up (in 5b):** habits without an end date use a **30-day rolling completion rate** for progress (`rollingCompletion`, `ROLLING_WINDOW_DAYS`; 5 tests: window drop-off, skips/today pending, young habits, every-N-days anchor, weekly habits).
-* **Phase 5b** 🟡 (awaiting review; not committed).
+* **Phase 5b** ✅ (approved; committed `2339242`).
+  * **Review fixes:** (1) habit schedule versions: changes apply from the change date and past days keep their schedule (streaks, grid, check-ins, period and rolling progress); (2) "Plan next weeks" only while planned-through is less than 4 weeks ahead of today (server-enforced, `nextBatch` in the tracker detail).
   * **Notes:** `notes` collection; create/list/search/edit/delete with author-only edits, task links checked against the tracker, cascade on tracker delete. Client `NotesPanel` with a small safe markdown renderer (React elements only, http(s) links only; no new dependency).
   * **Activity:** `GET /trackers/:id/activity` and `/me/activity` (paged, newest first); `ActivityPanel` on the tracker page.
   * **Manual habits & metrics:** metrics (owner; key from label, kinds, currency, total target; archive with guards) and habits (editor; schedule, metric + daily target, end date = tracker end unless "no end date"); edit and archive; owner chooses progress (tasks, milestones, habit check-ins, a metric target). `progressConfig.metricKey` and habit `startDate`/`endDate` now in the API.
@@ -124,6 +125,8 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P5h | 2026-12-23 | Habit schedule changes take effect from the editor's today; schedule versions with `effectiveFrom`; streaks continue within the same unit and restart when switching between day- and week-based schedules | Review |
+| P5i | 2026-12-23 | Next batch only while planned-through < today + 28 days (user's timezone), enforced by the server | Review |
 | P5e | 2026-12-23 | New manual habits end with their tracker unless "no end date" is chosen (then 30-day rolling progress). Habits are editor-managed like milestones; metrics stay owner-only (tracker configuration) | Phase 5b |
 | P5f | 2026-12-23 | Task batches get their own routes (`/api/ai/batches/:id/apply`, task `ref`s) instead of the generic operations format; applying moves `plannedThrough` to the window end even if some tasks were declined | Phase 5b |
 | P5g | 2026-12-23 | Notes markdown via a ~120-line built-in renderer instead of a dependency (no HTML ever rendered) | Phase 5b |
@@ -149,10 +152,8 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ## Known issues / notes
 * Test accounts `phase3.tester@example.com` and `phase3.other@example.com` (and one tracker) were created on the **Atlas dev DB** during the browser check. Safe to keep or delete.
 * Gemini free-tier capacity: 35% of calls got 503s during the v3 spike; generation still completes thanks to retries and the UI's "Try again", but one A run took 149 s.
-* Phase 5b is **not committed yet**.
 * The 5b exit check added 13 AI-planned tasks and a note to `phase3.tester`'s "Cybersecurity Mastery Roadmap" (`6b2a5427…`), and created a manual tracker "Terminal practice (5b check)" on Atlas.
-* Next-batch: the "AI plan" panel is offered at any time (the design said "when fewer than 7 days remain"), and unfinished task titles are not yet sent to Gemini (only counts). Notes list and activity show the first 100/30 items (no "load more" yet; Phase 6).
-* Habit schedule edits re-judge past days under the new rule (no schedule history).
+* Next-batch: unfinished task titles are not yet sent to Gemini (only counts). Notes list and activity show the first 100/30 items (no "load more" yet; Phase 6).
 * In tests, a batch that fails validation can't be repaired by the fixture provider and surfaces as 503 "busy"; real Gemini repairs normally (Phase 4 behaviour).
 * **Per-member habit progress for shared trackers: Phase 9 (sharing).** Until then tracker-level habit progress uses the owner's check-ins.
 * The exit check added a check-in, a contribution and a dev-log entry to `phase3.tester`'s C, E and F trackers on Atlas.
@@ -167,6 +168,11 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-23, Phase 5b review fixes
+* (1) Schedule versions: shared `schedule/habits.ts` rewritten around `scheduleSegments` and one ordered list of periods (`scheduleOn`, version-aware `isScheduled`/`dayState`/`habitStats`/`habitPeriodProgress`/`rollingCompletion`); `habits.scheduleHistory`; `nextScheduleHistory` in `habitAdminService`; habit DTO `scheduleHistory`; the habit card shows "since <date>".
+* (2) Plan-ahead limit: shared `schedule/batches.ts` (`nextBatchState`, `PLAN_AHEAD_LIMIT_DAYS`); tracker detail `nextBatch`; 422 in `generateNextBatch`; `NextBatchPanel` explains when planning opens.
+* Tests: **415 passing**: shared 125 (+6 schedule-change: same-unit streak across a change, every-N-days anchor, daily → weekly mid-week, period progress, rolling rate, first-version edge; +1 plan-ahead states), server 253 (+1 schedule change end to end incl. late check-ins and progress; batch test extended past the limit and across the Sydney midnight it opens), client 37 (+1 too-early message).
+
 ### 2026-12-23, Phase 5b (notes, activity, next batch, manual habits) + 30-day rolling rate
 * Files: shared `schemas/notes.ts` (notes, activity, habit/metric create/update, batch request/proposal/apply), `schedule/habits.ts` (`rollingCompletion`), tracker schema (`progressConfig.metricKey`, habit dates, progress update `metricKey`); server `models` (`Note`, `tasks.source.batchProposalId`), `services/tracker/{noteService,habitAdminService}.ts`, `services/ai/nextBatchService.ts`, `trackerService.ts` (habit/target progress for manual trackers; delete cascades notes and proposals), `utils/dto.ts`, `routes/planning.ts`, `app.ts`; client `components/{notes/NotesPanel,activity/ActivityPanel,planning/NextBatchPanel,habits/HabitSetup}.tsx`, `utils/markdown.tsx`, `hooks/usePlanning.ts`, `services/api/planning.ts`, `TrackerPage.tsx`.
 * Tests: **406 passing**: shared 118 (+5 rolling-rate), server 252 (+5: notes, activity, manual habits/metrics, batch generate/apply, batch stale/expired/rejected/unauthorised), client 36 (+6: safe markdown, notes, batch preview/apply, viewer read-only, add habit, edit-habit weekdays; the older tracker-page tests now mock the new notes/activity/batch requests, and the first Habits card wait is 5 s because it timed out under full-suite load). Typecheck, lint and format are clean.

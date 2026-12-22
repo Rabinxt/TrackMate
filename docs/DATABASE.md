@@ -188,7 +188,8 @@ Cross-tracker "due today" query: memberships → trackerIds → `{ trackerId: { 
 |---|---|---|
 | `trackerId` | ObjectId | |
 | `title` ≤120, `description` ≤1000 | string | |
-| `schedule` | ScheduleRule | |
+| `schedule` | ScheduleRule | the schedule in force now (mirrors the latest version) |
+| `scheduleHistory` | `{ effectiveFrom: CalendarDate, schedule: ScheduleRule }[]` | schedule versions, oldest first; empty until the schedule changes after the habit started. Past days are judged by the version in force then |
 | `startDate` | CalendarDate | |
 | `endDate` | CalendarDate \| null | e.g. 90-day challenge |
 | `metricKeys` | string[] | which tracker metrics a check-in asks for (e.g. `minutes`) |

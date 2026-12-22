@@ -205,6 +205,8 @@ A schedule rule (`daily`, `weekdays [1..7]`, `times_per_week n`, `every_n_days n
 * **Today** counts as pending, not missed, until the day is over in the user's timezone.
 * Check-in status `done` counts. `skipped` (an intentional rest) neither counts nor breaks the streak, in keeping with "consistency without guilt". A scheduled past date with no check-in is `missed` and breaks the streak.
 * For `times_per_week`, streaks are measured in weeks (target met in each consecutive week, using the user's `weekStartsOn`).
+* **Schedule changes take effect from the change date** (the editor's today; review after 5b). The habit keeps schedule versions (`scheduleHistory`, each with `effectiveFrom`), and every day is judged by the version in force then, for streaks, the grid, check-in validation (a late check-in on a day that was due is accepted), period progress and the 30-day rolling rate. An every-N-days version counts from its own `effectiveFrom`; a weekly version's first and last weeks need only the days it covers. Streaks continue across a change within the same unit (e.g. daily → Mon/Wed/Fri) and restart when switching between day-based and weekly schedules. A change before the habit starts, or changing back the same day, leaves a single version. Implementation: `scheduleSegments` + one ordered list of periods (`shared/src/schedule/habits.ts`).
+* **Next batches** are offered only while planned-through is less than 4 weeks (28 days) after today in the user's timezone (`nextBatchState`, `PLAN_AHEAD_LIMIT_DAYS`); the tracker detail returns `nextBatch {status, opensOn}` and the server refuses early requests (422).
 
 ### 2.4 Dates and time (D3)
 

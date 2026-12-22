@@ -48,6 +48,7 @@ const detail = (over: Record<string, unknown> = {}) => ({
     habits: [],
     metrics: [],
     plannedThrough: '2027-01-17',
+    nextBatch: { status: 'available', opensOn: null },
     source: 'ai',
     ...over,
   },
@@ -243,6 +244,30 @@ describe('next batch of AI tasks', () => {
   });
 });
 
+describe('plan-ahead limit', () => {
+  it('explains when planning opens instead of offering the button', async () => {
+    mockApi({
+      ...base,
+      'GET /api/trackers/t1/notes': empty(100),
+      'GET /api/trackers/t1/ai/task-batch': () => json(200, { data: null }),
+      'GET /api/trackers/t1': () =>
+        json(
+          200,
+          detail({
+            plannedThrough: '2027-02-07',
+            nextBatch: { status: 'too_early', opensOn: '2027-01-11' },
+          }),
+        ),
+    });
+    renderAt('/app/trackers/t1');
+    const panel = await screen.findByRole('region', { name: 'Plan next weeks' });
+    expect(
+      await within(panel).findByText(/You can plan the next weeks from 2027-01-11/),
+    ).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /plan next weeks/i })).toBeNull();
+  });
+});
+
 describe('manual habits', () => {
   it('adds a habit on chosen days to a manual tracker', async () => {
     const fetchMock = mockApi({
@@ -267,7 +292,10 @@ describe('manual habits', () => {
           },
         }),
       'GET /api/trackers/t1': () =>
-        json(200, detail({ milestones: [], plannedThrough: null, source: 'manual' })),
+        json(
+          200,
+          detail({ milestones: [], plannedThrough: null, nextBatch: null, source: 'manual' }),
+        ),
     });
     renderAt('/app/trackers/t1');
     const section = await screen.findByRole('region', { name: 'Habits' });
@@ -338,7 +366,13 @@ describe('editing a habit', () => {
       'GET /api/trackers/t1': () =>
         json(
           200,
-          detail({ milestones: [], plannedThrough: null, source: 'manual', habits: [habit] }),
+          detail({
+            milestones: [],
+            plannedThrough: null,
+            nextBatch: null,
+            source: 'manual',
+            habits: [habit],
+          }),
         ),
     });
     renderAt('/app/trackers/t1');

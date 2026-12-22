@@ -152,6 +152,7 @@ describe('AI generation flow', () => {
             habits: [],
             metrics: [],
             plannedThrough: '2027-01-17',
+            nextBatch: { status: 'available', opensOn: null },
             source: 'ai',
           },
         }),

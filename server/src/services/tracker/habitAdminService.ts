@@ -6,6 +6,9 @@ import type { Types } from 'mongoose';
 import type { z } from 'zod';
 import {
   todayIn,
+  type CalendarDate,
+  type HabitSchedule,
+  type ScheduleVersion,
   type Habit as HabitDto,
   type HabitCreate,
   type HabitUpdateSchema,
@@ -27,7 +30,7 @@ import { withTransaction } from '../../utils/transaction.js';
 import { refreshProgress } from '../progress/progressService.js';
 import { requireTrackerRole } from './access.js';
 import { logActivity } from './activity.js';
-import { metricPoints, metricSummary } from './trackingData.js';
+import { metricPoints, metricSummary, toSchedule } from './trackingData.js';
 
 const invalid = (field: string, message: string) =>
   new AppError('VALIDATION_ERROR', 400, message, { [field]: [message] });
@@ -258,7 +261,40 @@ async function loadHabitForEdit(actor: Actor, habitId: Types.ObjectId) {
   }
 }
 
-/** Schedule edits re-judge past days under the new rule (no schedule history yet; documented). */
+const sameSchedule = (a: HabitSchedule, b: HabitSchedule) =>
+  a.type === b.type &&
+  a.weekdays.join() === b.weekdays.join() &&
+  a.timesPerWeek === b.timesPerWeek &&
+  a.intervalDays === b.intervalDays;
+
+/**
+ * The schedule versions after changing to `next` on `effectiveFrom` (the editor's today), or null
+ * when nothing changes. The change applies from that day: earlier days keep the schedule in force
+ * then. Before the habit starts there is no past to keep, so the schedule is simply replaced; a
+ * second change on the same day replaces that day's version; changing back drops the extra version.
+ */
+export function nextScheduleHistory(
+  habit: Pick<HabitDoc, 'schedule' | 'scheduleHistory' | 'startDate'>,
+  next: HabitSchedule,
+  effectiveFrom: CalendarDate,
+): ScheduleVersion[] | null {
+  const current = toSchedule(habit.schedule!);
+  if (sameSchedule(current, next)) return null;
+  if (effectiveFrom <= habit.startDate) return [];
+  const history: ScheduleVersion[] = (habit.scheduleHistory ?? []).length
+    ? habit.scheduleHistory.map((v) => ({
+        effectiveFrom: v.effectiveFrom,
+        schedule: toSchedule(v.schedule!),
+      }))
+    : [{ effectiveFrom: habit.startDate, schedule: current }];
+  if (history.at(-1)!.effectiveFrom === effectiveFrom) history.pop();
+  const prev = history.at(-1);
+  if (prev && sameSchedule(prev.schedule, next)) return history.length === 1 ? [] : history;
+  history.push({ effectiveFrom, schedule: next });
+  return history;
+}
+
+/** A schedule change applies from today (editor's timezone); past days keep their schedule. */
 export async function updateHabit(
   actor: Actor,
   habitId: Types.ObjectId,
@@ -272,8 +308,16 @@ export async function updateHabit(
   assertHabitMetrics(tracker, metricKeys, target);
   if (input.endDate && input.endDate < habit.startDate)
     throw invalid('endDate', 'The end date must be after the start date.');
+  const set: Record<string, unknown> = { ...input };
+  if (input.schedule) {
+    const effectiveFrom = todayIn(actor.timezone, now);
+    const scheduleHistory = nextScheduleHistory(habit, input.schedule, effectiveFrom);
+    if (scheduleHistory === null)
+      delete set.schedule; // unchanged
+    else set.scheduleHistory = scheduleHistory;
+  }
   await withTransaction(async (session) => {
-    await Habit.updateOne({ _id: habitId }, { $set: { ...input } }, { session });
+    await Habit.updateOne({ _id: habitId }, { $set: set }, { session });
     await logActivity(
       {
         userId: actor.userId,

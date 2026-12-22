@@ -8,6 +8,7 @@ import {
   metricTargetProgress,
   type CheckInStatus,
   type EntryValue,
+  type HabitSchedule,
   type HabitWindow,
   type Metric,
   type MetricPoint,
@@ -80,17 +81,24 @@ export function toDisplayValues(values: StoredValue[], metrics: TrackerMetric[])
   });
 }
 
+type StoredSchedule = NonNullable<HabitDoc['schedule']>;
+export const toSchedule = (s: StoredSchedule): HabitSchedule => ({
+  type: s.type,
+  weekdays: [...s.weekdays],
+  timesPerWeek: s.timesPerWeek ?? null,
+  intervalDays: s.intervalDays ?? null,
+});
+
 export function habitWindow(h: HabitDoc, weekStartsOn: 1 | 7): HabitWindow {
   return {
-    schedule: {
-      type: h.schedule!.type,
-      weekdays: h.schedule!.weekdays,
-      timesPerWeek: h.schedule!.timesPerWeek ?? null,
-      intervalDays: h.schedule!.intervalDays ?? null,
-    },
+    schedule: toSchedule(h.schedule!),
     startDate: h.startDate,
     endDate: h.endDate ?? null,
     weekStartsOn,
+    history: (h.scheduleHistory ?? []).map((v) => ({
+      effectiveFrom: v.effectiveFrom,
+      schedule: toSchedule(v.schedule!),
+    })),
   };
 }
 

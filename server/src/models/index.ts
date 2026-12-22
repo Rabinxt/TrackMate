@@ -261,6 +261,28 @@ const habitSchema = new Schema(
       timesPerWeek: { type: Number, default: null },
       intervalDays: { type: Number, default: null },
     },
+    /**
+     * Schedule versions (oldest first) once the schedule has been changed; empty = `schedule` from
+     * `startDate`. `schedule` always mirrors the latest version. Past days are judged by the
+     * version in force then (shared/schedule/habits.ts).
+     */
+    scheduleHistory: {
+      type: [
+        new Schema(
+          {
+            effectiveFrom: { ...calendarDate, required: true },
+            schedule: {
+              type: { type: String, enum: SCHEDULE_TYPES, required: true },
+              weekdays: { type: [Number], default: [] },
+              timesPerWeek: { type: Number, default: null },
+              intervalDays: { type: Number, default: null },
+            },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     startDate: { ...calendarDate, required: true },
     endDate: { ...calendarDate, default: null },
     metricKeys: { type: [String], default: [] },

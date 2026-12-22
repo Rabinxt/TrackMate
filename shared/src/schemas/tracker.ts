@@ -161,16 +161,23 @@ export const MilestoneSchema = z.object({
 });
 export type Milestone = z.infer<typeof MilestoneSchema>;
 
+const HabitScheduleOutSchema = z.object({
+  type: z.enum(['daily', 'weekdays', 'times_per_week', 'every_n_days']),
+  weekdays: z.array(z.number()),
+  timesPerWeek: z.number().nullable(),
+  intervalDays: z.number().nullable(),
+});
+
 export const HabitSchema = z.object({
   id: z.string(),
   title: z.string(),
   description: z.string(),
-  schedule: z.object({
-    type: z.enum(['daily', 'weekdays', 'times_per_week', 'every_n_days']),
-    weekdays: z.array(z.number()),
-    timesPerWeek: z.number().nullable(),
-    intervalDays: z.number().nullable(),
-  }),
+  /** In force now. */
+  schedule: HabitScheduleOutSchema,
+  /** Earlier schedules and when each took effect (empty until the schedule is changed). */
+  scheduleHistory: z
+    .array(z.object({ effectiveFrom: z.string(), schedule: HabitScheduleOutSchema }))
+    .default([]),
   metricKeys: z.array(z.string()),
   target: z
     .object({ metricKey: z.string(), value: z.number(), period: z.enum(['day', 'week']) })
@@ -204,6 +211,14 @@ export const TrackerDetailSchema = z.object({
   metrics: z.array(MetricSchema),
   /** AI-planned trackers: last date covered by generated tasks (later batches: Phase 5b). */
   plannedThrough: z.string().nullable(),
+  /** AI-planned trackers: whether "Plan next weeks" is open today (viewer's timezone). */
+  nextBatch: z
+    .object({
+      status: z.enum(['available', 'too_early', 'complete']),
+      opensOn: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
   source: z.enum(['manual', 'ai']),
 });
 export type TrackerDetail = z.infer<typeof TrackerDetailSchema>;
