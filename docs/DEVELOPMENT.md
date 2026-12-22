@@ -60,7 +60,8 @@ The client has no secrets. Its only env is `VITE_APP_NAME` (branding), and the A
 | `npm test` | Vitest in each workspace. Server API tests use an in-memory replica set and a pinned clock (`server/test/helpers/api.ts`). Set `TEST_LOG=error` to see server logs from failing API tests | ✅ |
 | `npm run typecheck` / `lint` / `format` / `format:check` | `tsc --noEmit` per workspace, ESLint, Prettier | ✅ |
 | `npm run db:memory` | in-memory replica set for offline dev | ✅ |
-| `npm run test:e2e` | Playwright against `AI_PROVIDER=fake` + an in-memory replica set | Phase 3+ |
+| `npm run test:a11y` | Playwright + axe (WCAG 2.1 A/AA): builds the client, starts `npm run e2e:server -w @trackmate/server` (built client + API on :4173, in-memory replica set, recorded AI fixtures, seeded data) and checks the main pages, dialogs, the task drawer, a toast and the mobile menu in light and dark themes. Fails on serious/critical violations. One-time setup: `npx playwright install chromium --only-shell` | ✅ |
+| `npm run test:e2e` | full acceptance flow in Playwright (same e2e server) | later |
 | `npm run ai:spike -- [--model id] [--runs n] [--only A,C] [--thinking low] [--timeout ms] [--retry-delay ms] [--report-only]` | runs the six §21 prompts (+ a control) against real Gemini; writes `server/test/fixtures/ai/<model>/` fixtures, `spike-results.json` and `spike-report.md`. Uses real quota (free tier: 20 requests/day per Flash model) | ✅ |
 | `npm run db:recompute-progress` | rebuilds `progressCache` and snapshots | Phase 3+ |
 
@@ -86,6 +87,7 @@ The client has no secrets. Its only env is `VITE_APP_NAME` (branding), and the A
 | Server services + API | Vitest + Supertest + `mongodb-memory-server` **replica set** | auth flows, session expiry/revocation, CSRF/origin rejection, **authorization matrix (each role × each route family, including the non-member → 404 case)**, transactions roll back on failure, AI pipeline with `FakeProvider` (valid, invalid → repair, invalid twice → 502, timeout → 503, quota → 429) |
 | AI fixtures | Vitest | recorded Gemini outputs from the spike must pass the validators. Hand-made malformed fixtures must fail with the expected errors |
 | Client | Vitest + React Testing Library | draft reducer ops, forms, key components (TaskRow status control, CheckInButton, ProposalDiff) |
+| Accessibility | Playwright + `@axe-core/playwright` (`e2e/a11y.spec.ts`) | every main page, open dialogs, drawer, toast and mobile menu, light and dark: no serious/critical axe violations |
 | End to end | Playwright (fake AI) | spec §20 acceptance flow: register → generate → preview edit → save → complete task → progress → note → logout/login → second user denied |
 | Live AI (manual / on demand) | `npm run ai:spike` | quality, latency, token use on the six §21 prompts. Never in CI |
 

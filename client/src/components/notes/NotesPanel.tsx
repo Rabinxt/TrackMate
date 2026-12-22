@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Textarea } from '@/components/ui/field';
 import { useAllNotes, useNoteMutations } from '@/hooks/usePlanning';
-import { useConfirm, useToast } from '@/components/ui/feedback';
+import { useConfirm, useNotify, useToast } from '@/components/ui/feedback';
 import { Card, EmptyState, LoadingRows } from '@/components/ui/primitives';
 import { NotebookPen } from 'lucide-react';
 import { errorMessage, fieldErrors } from '@/lib/errors';
@@ -83,6 +83,7 @@ export function NoteItem({
   const [editing, setEditing] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
+  const notify = useNotify();
   if (editing)
     return (
       <li className="rounded-md border bg-card p-3">
@@ -122,7 +123,7 @@ export function NoteItem({
                 {' · '}
                 <Link
                   to={`/app/trackers/${note.trackerId}/notes`}
-                  className="text-primary hover:underline"
+                  className="text-primary underline underline-offset-2"
                 >
                   {trackerTitle}
                 </Link>
@@ -154,7 +155,7 @@ export function NoteItem({
                     destructive: true,
                   })
                 )
-                  remove.mutate(note.id, { onSuccess: () => toast({ title: 'Note deleted' }) });
+                  void notify(remove.mutateAsync(note.id), 'Note deleted');
               }}
             >
               <Trash2 />

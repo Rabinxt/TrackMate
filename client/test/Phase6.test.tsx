@@ -368,7 +368,7 @@ describe('calendar', () => {
     renderAt('/app/calendar');
     const grid = await screen.findByRole('grid', { name: 'Calendar for January 2027' });
     fireEvent.click(
-      await within(grid).findByRole('gridcell', { name: /(8 January|January 8): 1 task, 1 habit/ }),
+      await within(grid).findByRole('button', { name: /(8 January|January 8): 1 task, 1 habit/ }),
     );
     const day = screen.getByRole('region', { name: 'Selected day 2027-01-08' });
     expect(await within(day).findByRole('link', { name: 'Grep practice' })).toHaveAttribute(

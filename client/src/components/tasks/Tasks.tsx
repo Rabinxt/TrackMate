@@ -12,7 +12,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { NoteItem } from '@/components/notes/NotesPanel';
 import { Button } from '@/components/ui/button';
-import { useConfirm, useToast } from '@/components/ui/feedback';
+import { useConfirm, useNotify, useToast } from '@/components/ui/feedback';
 import { Field, FormError, Input, Select, Textarea } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { Badge, Card } from '@/components/ui/primitives';
@@ -53,7 +53,7 @@ export function TaskList({
   const toggle = useToggleTask(trackerId);
   const remove = useDeleteTask(trackerId);
   const confirm = useConfirm();
-  const toast = useToast();
+  const notify = useNotify();
   if (tasks.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <>
@@ -71,10 +71,7 @@ export function TaskList({
                   checked={done}
                   disabled={!canEdit}
                   onChange={() =>
-                    toggle.mutate(t, {
-                      onSuccess: () =>
-                        !done && toast({ title: 'Task completed', description: t.title }),
-                    })
+                    void notify(toggle.mutateAsync(t), done ? null : 'Task completed', t.title)
                   }
                   aria-label={done ? `Reopen ${t.title}` : `Complete ${t.title}`}
                 />
@@ -120,7 +117,7 @@ export function TaskList({
                           destructive: true,
                         })
                       )
-                        remove.mutate(t.id, { onSuccess: () => toast({ title: 'Task deleted' }) });
+                        void notify(remove.mutateAsync(t.id), 'Task deleted');
                     }}
                   >
                     <Trash2 />
@@ -220,6 +217,7 @@ export function TaskDrawer({
   const remove = useDeleteTask(trackerId);
   const confirm = useConfirm();
   const toast = useToast();
+  const notify = useNotify();
   const err = fieldErrors(update.error);
   const done = task.status === 'completed';
 
@@ -267,9 +265,7 @@ export function TaskDrawer({
               variant={done ? 'outline' : 'default'}
               disabled={toggle.isPending}
               onClick={() =>
-                toggle.mutate(task, {
-                  onSuccess: () => toast({ title: done ? 'Task reopened' : 'Task completed' }),
-                })
+                void notify(toggle.mutateAsync(task), done ? 'Task reopened' : 'Task completed')
               }
             >
               {done ? 'Reopen' : 'Mark complete'}
@@ -287,12 +283,10 @@ export function TaskDrawer({
                     destructive: true,
                   })
                 )
-                  remove.mutate(task.id, {
-                    onSuccess: () => {
-                      toast({ title: 'Task deleted' });
-                      onClose();
-                    },
-                  });
+                  void notify(remove.mutateAsync(task.id), 'Task deleted').then(
+                    onClose,
+                    () => undefined,
+                  );
               }}
             >
               <Trash2 /> Delete
@@ -378,7 +372,7 @@ export function TaskDrawer({
           )}
         </form>
 
-        <dl className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+        <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
           {task.completedAt && (
             <div className="flex items-center gap-1">
               <CalendarClock className="size-3" /> Completed{' '}
@@ -387,14 +381,14 @@ export function TaskDrawer({
           )}
           {task.resources.length > 0 && (
             <div className="col-span-2">
-              <dt className="font-medium text-foreground">Resources</dt>
-              <dd>{task.resources.join(' · ')}</dd>
+              <p className="font-medium text-foreground">Resources</p>
+              <p>{task.resources.join(' · ')}</p>
             </div>
           )}
           <div className="flex items-center gap-1">
             <Clock className="size-3" /> Updated {new Date(task.updatedAt).toLocaleString()}
           </div>
-        </dl>
+        </div>
 
         <TaskNotes taskId={task.id} trackerId={trackerId} canEdit={canEdit} />
       </div>

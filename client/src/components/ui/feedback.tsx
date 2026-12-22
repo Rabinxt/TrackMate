@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { ApiError } from '@/services/api/client';
 import { Button } from './button';
 import { Modal } from './modal';
 
@@ -131,4 +132,29 @@ function useFeedback(): FeedbackApi {
   return ctx;
 }
 export const useToast = () => useFeedback().toast;
+
+/**
+ * Toasts the outcome of a mutation promise (`mutateAsync`). Unlike per-call `onSuccess`, this
+ * still fires when the component that started it has unmounted (e.g. a completed task leaving a
+ * filtered list). Failures become error toasts, never silently dropped.
+ */
+export function useNotify() {
+  const toast = useToast();
+  return useCallback(
+    <T,>(promise: Promise<T>, success: string | null, description?: string) => {
+      promise.then(
+        () => success && toast({ title: success, description }),
+        (err: unknown) =>
+          toast({
+            title: 'That did not work',
+            description:
+              err instanceof ApiError ? err.message : 'Something went wrong. Please try again.',
+            variant: 'error',
+          }),
+      );
+      return promise;
+    },
+    [toast],
+  );
+}
 export const useConfirm = () => useFeedback().confirm;

@@ -63,6 +63,7 @@ export function MonthCalendar({ trackerId, today }: { trackerId?: string; today:
 
   const days: string[] = [];
   for (let d = first; d <= last; d = addDays(d, 1)) days.push(d);
+  const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
   const headers = weekStartsOn === 7 ? ['Sun', ...WEEKDAYS.slice(0, 6)] : WEEKDAYS;
   const tasksOn = (d: string) => cal.data?.tasks.filter((t) => t.dueDate === d) ?? [];
   const habitsOn = (d: string) =>
@@ -106,85 +107,98 @@ export function MonthCalendar({ trackerId, today }: { trackerId?: string; today:
       <FormError message={cal.isError ? errorMessage(cal.error) : null} />
 
       <Card className="overflow-hidden">
-        <div className="grid grid-cols-7 border-b bg-muted/40 text-center text-xs font-medium text-muted-foreground">
+        <div
+          aria-hidden
+          className="grid grid-cols-7 border-b bg-muted/40 text-center text-xs font-medium text-muted-foreground"
+        >
           {headers.map((h) => (
             <div key={h} className="py-2">
               {h}
             </div>
           ))}
         </div>
-        <div
-          role="grid"
-          aria-label={`Calendar for ${monthLabel(month)}`}
-          className="grid grid-cols-7"
-        >
-          {days.map((d) => {
-            const inMonth = d.slice(0, 7) === month.slice(0, 7);
-            const tasks = tasksOn(d);
-            const habits = habitsOn(d);
-            const isToday = d === today;
-            return (
-              <button
-                key={d}
-                type="button"
-                role="gridcell"
-                aria-selected={d === selected}
-                aria-label={`${dayLabel(d)}: ${tasks.length} task${tasks.length === 1 ? '' : 's'}${habits.length ? `, ${habits.length} habit${habits.length === 1 ? '' : 's'}` : ''}`}
-                onClick={() => setSelected(d)}
-                className={cn(
-                  'flex min-h-16 flex-col gap-1 border-b border-r p-1 text-left align-top transition-colors hover:bg-muted/50 sm:min-h-24 sm:p-1.5 [&:nth-child(7n)]:border-r-0',
-                  !inMonth && 'bg-muted/20 text-muted-foreground',
-                  d === selected && 'bg-primary/5 ring-2 ring-inset ring-primary',
-                )}
-              >
-                <span
-                  className={cn(
-                    'inline-flex size-6 items-center justify-center rounded-full text-xs',
-                    isToday && 'bg-primary font-semibold text-primary-foreground',
-                  )}
-                >
-                  {Number(d.slice(8))}
-                </span>
-                {cal.isPending ? (
-                  <Skeleton className="h-3 w-3/4" />
-                ) : (
-                  <>
-                    <span className="hidden w-full space-y-0.5 sm:block">
-                      {tasks.slice(0, 2).map((t) => (
-                        <span
-                          key={t.id}
-                          className={cn(
-                            'block truncate rounded bg-primary/10 px-1 text-[11px] text-primary',
-                            t.status === 'completed' &&
-                              'bg-muted text-muted-foreground line-through',
-                          )}
-                        >
-                          {t.title}
-                        </span>
-                      ))}
-                      {tasks.length > 2 && (
-                        <span className="block text-[11px] text-muted-foreground">
-                          +{tasks.length - 2} more
-                        </span>
+        <div role="grid" aria-label={`Calendar for ${monthLabel(month)}`}>
+          {weeks.map((week) => (
+            <div key={week[0]} role="row" className="grid grid-cols-7">
+              {week.map((d) => {
+                const inMonth = d.slice(0, 7) === month.slice(0, 7);
+                const tasks = tasksOn(d);
+                const habits = habitsOn(d);
+                const isToday = d === today;
+                return (
+                  <div
+                    key={d}
+                    role="gridcell"
+                    aria-selected={d === selected}
+                    className="border-b border-r [&:nth-child(7n)]:border-r-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelected(d)}
+                      className={cn(
+                        'flex h-full min-h-16 w-full flex-col gap-1 p-1 text-left align-top transition-colors hover:bg-muted/50 sm:min-h-24 sm:p-1.5',
+                        !inMonth && 'bg-muted/20 text-muted-foreground',
+                        d === selected && 'bg-primary/5 ring-2 ring-inset ring-primary',
                       )}
-                    </span>
-                    <span className="flex flex-wrap gap-0.5">
-                      {tasks.length > 0 && (
-                        <span className="size-1.5 rounded-full bg-primary sm:hidden" aria-hidden />
+                    >
+                      {/* The accessible name: full date and counts, then the visible content. */}
+                      <span className="sr-only">
+                        {`${dayLabel(d)}: ${tasks.length} task${tasks.length === 1 ? '' : 's'}${habits.length ? `, ${habits.length} habit${habits.length === 1 ? '' : 's'}` : ''}. `}
+                      </span>
+                      <span
+                        className={cn(
+                          'inline-flex size-6 items-center justify-center rounded-full text-xs',
+                          isToday && 'bg-primary font-semibold text-primary-foreground',
+                        )}
+                      >
+                        {Number(d.slice(8))}
+                      </span>
+                      {cal.isPending ? (
+                        <Skeleton className="h-3 w-3/4" />
+                      ) : (
+                        <>
+                          <span className="hidden w-full space-y-0.5 sm:block">
+                            {tasks.slice(0, 2).map((t) => (
+                              <span
+                                key={t.id}
+                                className={cn(
+                                  'block truncate rounded bg-primary/15 px-1 text-[11px] text-foreground',
+                                  t.status === 'completed' &&
+                                    'bg-muted text-muted-foreground line-through',
+                                )}
+                              >
+                                {t.title}
+                              </span>
+                            ))}
+                            {tasks.length > 2 && (
+                              <span className="block text-[11px] text-muted-foreground">
+                                +{tasks.length - 2} more
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex flex-wrap gap-0.5">
+                            {tasks.length > 0 && (
+                              <span
+                                className="size-1.5 rounded-full bg-primary sm:hidden"
+                                aria-hidden
+                              />
+                            )}
+                            {habits.slice(0, 4).map(({ habit, state }) => (
+                              <span
+                                key={habit.habitId}
+                                className={cn('size-1.5 rounded-full', HABIT_STYLE[state])}
+                                aria-hidden
+                              />
+                            ))}
+                          </span>
+                        </>
                       )}
-                      {habits.slice(0, 4).map(({ habit, state }) => (
-                        <span
-                          key={habit.habitId}
-                          className={cn('size-1.5 rounded-full', HABIT_STYLE[state])}
-                          aria-hidden
-                        />
-                      ))}
-                    </span>
-                  </>
-                )}
-              </button>
-            );
-          })}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </Card>
 

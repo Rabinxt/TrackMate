@@ -15,15 +15,18 @@
     "build": "npm run build -w @trackmate/shared && npm run build -w @trackmate/server && npm run build -w @trackmate/client",
     "start": "npm run start -w @trackmate/server",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:memory": "npm run db:memory -w @trackmate/server",
-    "ai:spike": "npm run ai:spike -w @trackmate/server --"
+    "ai:spike": "npm run ai:spike -w @trackmate/server --",
+    "test:a11y": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.66.1",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

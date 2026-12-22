@@ -4,7 +4,7 @@ import { CalendarCheck2, Flame } from 'lucide-react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/components/ui/feedback';
+import { useNotify, useToast } from '@/components/ui/feedback';
 import { FormError } from '@/components/ui/field';
 import { Badge, Card, EmptyState, LoadingRows } from '@/components/ui/primitives';
 import { useCheckIn } from '@/hooks/useHabits';
@@ -16,7 +16,7 @@ type TodayTask = z.infer<typeof TodaySchema>['tasks'][number];
 
 function TaskRow({ item }: { item: TodayTask }) {
   const toggle = useToggleTask(item.tracker.id);
-  const toast = useToast();
+  const notify = useNotify();
   const { task, tracker, overdue } = item;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
@@ -25,11 +25,7 @@ function TaskRow({ item }: { item: TodayTask }) {
         className="size-4 accent-[var(--color-primary)]"
         checked={false}
         disabled={toggle.isPending}
-        onChange={() =>
-          toggle.mutate(task, {
-            onSuccess: () => toast({ title: 'Task completed', description: task.title }),
-          })
-        }
+        onChange={() => void notify(toggle.mutateAsync(task), 'Task completed', task.title)}
         aria-label={`Complete ${task.title}`}
       />
       <Link

@@ -78,7 +78,7 @@ export function TrackerCard({
           {t.targetDate && <span>· due {t.targetDate}</span>}
           {t.status !== 'active' && <span>· {t.status}</span>}
           {t.role !== 'owner' && <span>· {t.role}</span>}
-          {behind && <span className="text-warning">· behind schedule</span>}
+          {behind && <span className="text-warning-strong">· behind schedule</span>}
         </p>
       </div>
     </Link>

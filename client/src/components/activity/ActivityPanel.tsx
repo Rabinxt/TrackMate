@@ -58,7 +58,7 @@ export function ActivityPanel({
                         ·{' '}
                         <Link
                           to={`/app/trackers/${a.trackerId}`}
-                          className="text-primary hover:underline"
+                          className="text-primary underline underline-offset-2"
                         >
                           {trackerTitles.get(a.trackerId)}
                         </Link>

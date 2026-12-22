@@ -29,8 +29,8 @@ export function LoadingRows({ label, rows = 3 }: { label: string; rows?: number 
 const BADGE = {
   default: 'bg-muted text-foreground',
   primary: 'bg-primary/10 text-primary',
-  success: 'bg-success/15 text-success',
-  warning: 'bg-warning/15 text-warning',
+  success: 'bg-success/15 text-success-strong',
+  warning: 'bg-warning/15 text-warning-strong',
   destructive: 'bg-destructive/10 text-destructive',
 } as const;
 

@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "db:memory": "tsx --conditions=source scripts/memoryDb.ts",
-    "ai:spike": "tsx --conditions=source scripts/aiSpike.ts"
+    "ai:spike": "tsx --conditions=source scripts/aiSpike.ts",
+    "e2e:server": "tsx --conditions=source scripts/e2eServer.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

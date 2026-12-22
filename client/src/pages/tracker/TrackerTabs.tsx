@@ -14,7 +14,7 @@ import { NextBatchPanel } from '@/components/planning/NextBatchPanel';
 import { AddTaskForm, TaskDrawer, TaskList } from '@/components/tasks/Tasks';
 import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { Button } from '@/components/ui/button';
-import { useConfirm, useToast } from '@/components/ui/feedback';
+import { useConfirm, useNotify, useToast } from '@/components/ui/feedback';
 import { Field, FormError, Input, Select, Textarea } from '@/components/ui/field';
 import { Badge, Card, EmptyState, Segmented } from '@/components/ui/primitives';
 import {
@@ -291,6 +291,7 @@ function MilestoneCard({
   const { update, remove, setCompleted } = useMilestoneMutations(trackerId);
   const confirm = useConfirm();
   const toast = useToast();
+  const notify = useNotify();
   const [editing, setEditing] = useState(false);
   const p = milestone.progress;
   const done = p.status === 'completed';
@@ -414,9 +415,7 @@ function MilestoneCard({
                   destructive: true,
                 })
               )
-                remove.mutate(milestone.id, {
-                  onSuccess: () => toast({ title: 'Milestone deleted' }),
-                });
+                void notify(remove.mutateAsync(milestone.id), 'Milestone deleted');
             }}
           >
             <Trash2 /> Delete
