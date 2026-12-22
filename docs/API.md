@@ -192,24 +192,27 @@ Task batches (Phase 5b) and modifications (Phase 7) have their own routes (`/api
 | GET | `/api/trackers/:id/analytics?range=7d\|30d\|90d\|all` | `{range:{key,from,to,today}, summary:{tasksCompleted, tasksCompletedTotal, onTimeRate, taskMinutes, loggedMinutes, checkInsDone, activeDays}, progress:{points:[{date, percent\|null, expected\|null}], firstRecorded}, activity:{days, weeks}, time:{days, weeks, estimates}, milestones:[{id,title,percent,status,dueDate,completedOn,onTime}], metrics:[{key,label,kind,unit,currency,aggregation,series: total\|value,target,points}], habits:[{habitId,title,unit,currentStreak,longestStreak,completionRate,days[182]}]}`. Dates in the viewer's timezone; weeks start on the viewer's preference; `all` starts at the tracker start (max 400 days). Progress before the first recorded snapshot is `null`, never 0 | viewer |
 | GET | `/api/me/analytics?range=…` | `{range, summary:{tasksCompleted, checkInsDone, taskMinutes, loggedMinutes (duration metrics; never added to taskMinutes), activeDays}, activity:{days, weeks}, trackers:[{id,title,category,percent,expectedPercent,isEmpty,tasksCompleted,taskMinutes,loggedMinutes}]}` across your non-archived trackers | — |
 
-### Sharing and friends (Phase 9)
+### Sharing ✅ Phase 9 (friends deferred)
 | Method | Path | Notes | Role |
 |---|---|---|---|
-| GET | `/api/trackers/:id/members` | | viewer |
-| PATCH | `/api/trackers/:id/members/:memberId` | `{role}` (not owner) | owner |
-| DELETE | `/api/trackers/:id/members/:memberId` | remove | owner |
-| POST | `/api/trackers/:id/leave` | | viewer/editor |
-| POST | `/api/trackers/:id/invitations` | `{role, username?}` → `{invitation, url}` (token shown once) | owner |
-| GET | `/api/trackers/:id/invitations` | pending | owner |
-| DELETE | `/api/invitations/:invitationId` | revoke | owner |
-| GET | `/api/invitations/by-token/:token` 🌐 | preview: tracker title, inviter name, role | — |
-| POST | `/api/invitations/by-token/:token/accept` | | — |
-| GET | `/api/friends` | accepted + pending | — |
-| POST | `/api/friends/requests` | `{username}` | — |
-| POST | `/api/friends/requests/:id/accept` · `/decline` | | — |
-| DELETE | `/api/friends/:userId` | | — |
-| GET | `/api/users/by-username/:username` | minimal public profile (name, username, avatar) | — |
+| GET | `/api/trackers/:id/members` | `[{userId, name, username, role, joinedAt, isMe}]` (owner first) | viewer |
+| PATCH | `/api/trackers/:id/members/:userId` | `{role: editor\|viewer}`; the owner's role can't change (409) | owner |
+| DELETE | `/api/trackers/:id/members/:userId` | remove (their check-ins, entries and notes stay); not yourself (409) | owner |
+| POST | `/api/trackers/:id/leave` | 204; the owner must transfer first (409) | viewer/editor |
+| POST | `/api/trackers/:id/transfer` | `{userId}` (a member) → they become owner, you become editor | owner |
+| POST | `/api/trackers/:id/invitations` | `{role: editor\|viewer, username?}` → 201 `{invitation, url}`. Without `username`: a **single-use link**, `url` shown once (only its SHA-256 hash is stored). With `username`: an invitation only that user can see and answer (`url` null); unknown username / yourself → 400, already a member or already invited → 409. Expires after 7 days; max 20 open per tracker | owner |
+| GET | `/api/trackers/:id/invitations` | last 50 with status `pending\|accepted\|declined\|revoked\|expired` | owner |
+| DELETE | `/api/invitations/:id` | revoke an open invitation | owner |
+| GET | `/api/me/invitations` | open invitations sent to me by username | — |
+| POST | `/api/invitations/:id/accept` · `/decline` | invitee only (others 404) → `{trackerId}`; not open → 410 `INVITATION_UNAVAILABLE` | — |
+| GET | `/api/invitations/by-token/:token` 🌐 | preview, also signed out: `{trackerTitle, invitedBy, role, status, expiresAt, alreadyMember}`; unknown or username-only → 404 | — |
+| POST | `/api/invitations/by-token/:token/accept` | joins with the invitation's role (atomic single use); already a member 409; used/expired/revoked 410 | — |
+| GET | `/api/users/by-username/:username` | `{id, name, username}` | — |
+| GET | `/api/habits/:id/members-progress` | each participant (owner and editors): `{userId, name, role, isMe, done, total, percent, unit, currentStreak, completionRate}` | viewer |
 
+Invitation previews, accepts and declines share one rate limit per IP (30 per 15 minutes, 429 `RATE_LIMITED`), counting wrong tokens too. No sharing response contains an email address: people appear by display name and username only (tested).
+
+All membership changes are written to the tracker's activity (`member.invited`, `member.joined`, `member.role_changed`, `member.removed`, `member.left`, `ownership.transferred`, `invitation.revoked`, `invitation.declined`). Friend requests and public profiles are deferred (review decision).
 ---
 
 ## 3. Mapping from the spec's §11 endpoints

@@ -1,5 +1,5 @@
 /** Overview (Phase 6): welcome, quick start with AI, summary, today, drafts and recent trackers. */
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { DraftsList } from '@/components/ai/DraftsList';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FormError, Textarea } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/primitives';
 import { useMe } from '@/hooks/useAuth';
+import { useMyInvitations } from '@/hooks/useSharing';
 import { useToday, useTrackers } from '@/hooks/useTrackers';
 import { errorMessage } from '@/lib/errors';
 
@@ -23,6 +24,27 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </Card>
+  );
+}
+
+/** A nudge when someone invited this user by username. */
+function PendingInvitations() {
+  const inbox = useMyInvitations();
+  const n = inbox.data?.length ?? 0;
+  if (!n) return null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm"
+    >
+      <Users className="size-4 text-primary" aria-hidden />
+      <span className="min-w-0 flex-1">
+        You have {n} invitation{n === 1 ? '' : 's'} to a shared tracker.
+      </span>
+      <Button asChild size="sm" variant="outline">
+        <Link to="/app/shared">View</Link>
+      </Button>
+    </div>
   );
 }
 
@@ -84,6 +106,8 @@ export function OverviewPage() {
           </div>
         </form>
       </Card>
+
+      <PendingInvitations />
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {trackers.isPending || today.isPending ? (

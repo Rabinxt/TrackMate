@@ -5,6 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Field, FormError, Input } from '@/components/ui/field';
 import { brand } from '@/config/brand';
 import { useLogin, useRegister } from '@/hooks/useAuth';
+
+/** Where to go after signing in: an in-app path only (never another site). */
+function safeFrom(state: unknown): string {
+  const from = (state as { from?: unknown } | null)?.from;
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/app';
+}
 import { errorMessage, fieldErrors } from '@/lib/errors';
 
 /** Client-side check with the same shared schema the server uses; returns first error per field. */
@@ -40,7 +46,7 @@ function AuthCard({ title, children }: { title: string; children: React.ReactNod
 export function LoginPage() {
   const login = useLogin();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/app';
+  const from = safeFrom(useLocation().state);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -93,6 +99,7 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  const from = safeFrom(useLocation().state);
   const register = useRegister();
   const navigate = useNavigate();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -109,7 +116,7 @@ export function RegisterPage() {
     });
     setErrors(errors);
     if (!data) return;
-    register.mutate(data, { onSuccess: () => navigate('/app', { replace: true }) });
+    register.mutate(data, { onSuccess: () => navigate(from, { replace: true }) });
   };
 
   const err = { ...fieldErrors(register.error), ...errors };

@@ -329,6 +329,32 @@ entrySchema.index(
 entrySchema.index({ trackerId: 1, date: 1 });
 entrySchema.index({ trackerId: 1, 'values.metric': 1, date: 1 });
 
+// ---------------------------------------------------------------- invitations (DATABASE §2.16, Phase 9)
+
+const invitationSchema = new Schema(
+  {
+    trackerId: { ...ref('Tracker'), required: true },
+    invitedBy: { ...ref('User'), required: true },
+    role: { type: String, enum: ['editor', 'viewer'], required: true },
+    /** SHA-256 of the link token (the token itself is shown once and never stored). */
+    tokenHash: { type: String, required: true },
+    /** Set for an invitation by username: only that user can accept it. */
+    inviteeUserId: { ...ref('User'), default: null },
+    status: {
+      type: String,
+      enum: ['pending', 'accepted', 'declined', 'revoked'],
+      default: 'pending',
+    },
+    acceptedBy: { ...ref('User'), default: null },
+    respondedAt: { type: Date, default: null },
+    expiresAt: { type: Date, required: true },
+  },
+  { timestamps: true },
+);
+invitationSchema.index({ tokenHash: 1 }, { unique: true });
+invitationSchema.index({ trackerId: 1, status: 1 });
+invitationSchema.index({ inviteeUserId: 1, status: 1 });
+
 // ---------------------------------------------------------------- notes (DATABASE §2.11)
 
 const noteSchema = new Schema(
@@ -511,6 +537,8 @@ export const ProgressSnapshot = mongoose.model('ProgressSnapshot', progressSnaps
 export const Habit = mongoose.model('Habit', habitSchema);
 export const Entry = mongoose.model('Entry', entrySchema);
 export const Note = mongoose.model('Note', noteSchema);
+export const Invitation = mongoose.model('Invitation', invitationSchema);
+export type InvitationDoc = WithId<InferSchemaType<typeof invitationSchema>>;
 export type NoteDoc = WithId<InferSchemaType<typeof noteSchema>>;
 export type EntryDoc = WithId<InferSchemaType<typeof entrySchema>>;
 export const AiProposal = mongoose.model('AiProposal', aiProposalSchema);
@@ -533,6 +561,7 @@ export async function ensureModels(): Promise<void> {
       Habit,
       Entry,
       Note,
+      Invitation,
       AiProposal,
       AiUsage,
     ].map(async (m) => {

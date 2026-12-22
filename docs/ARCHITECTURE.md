@@ -398,6 +398,12 @@ Explain task, review questions, weekly review and next steps go through `POST /a
 * **Charts** (`client/components/charts/Charts.tsx`, no dependency): line, stacked column, habit heatmap, stat tiles. One y-axis; 2px lines; ≤24px columns with 4px rounded tops and 2px gaps; hairline grid; legend for 2+ series; hover and arrow-key tooltip; a table view on every chart; empty states that say what would fill them. Series colours `--chart-1..3` in fixed order, validated with the dataviz checker for colour-vision separation in light and dark (light orange/aqua sit below 3:1 on white: relief = legend + table view).
 * Weekly bars for 90 days and all time; daily otherwise. The range is in the URL.
 
+### 5.7c Sharing as built (Phase 9)
+* **Roles** come only from `trackerMembers` (owner/editor/viewer) through `requireTrackerRole`; the role-matrix test exercises every route family as stranger, viewer, editor and owner (`server/test/api/roleMatrix.test.ts`).
+* **Invitations:** single-use links (token shown once, hash stored, preview works signed out; login/sign-up return to the link) or by username (an inbox under "Shared with me", accept or decline). Owners revoke; 7-day expiry.
+* **Members:** owners change roles, remove members and transfer ownership; others leave. Every change is audited in the tracker activity.
+* **Habit progress on shared trackers:** each participant (owner and editors) is judged by their own check-ins, today and week start; habit cards show progress by member; the tracker headline pools participants (done and due check-ins added up), so a one-person tracker is unchanged.
+
 ### 5.8 Reliability and cost
 
 * **Retry policy** (decided after Phase 2, when 31–37% of free-tier calls got 503s; `server/src/services/gemini/pipeline.ts`):

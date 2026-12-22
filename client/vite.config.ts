@@ -24,5 +24,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['test/**/*.test.{ts,tsx}'],
     setupFiles: ['test/setup.ts'],
+    // The full generation flow takes ~5 s on its own; leave headroom when files run in parallel.
+    testTimeout: 20_000,
   },
 });

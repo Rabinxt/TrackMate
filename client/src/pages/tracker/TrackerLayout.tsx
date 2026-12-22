@@ -91,6 +91,7 @@ export function TrackerLayout() {
     { to: `${base}/notes`, label: 'Notes' },
     { to: `${base}/analytics`, label: 'Analytics' },
     { to: `${base}/activity`, label: 'Activity' },
+    { to: `${base}/members`, label: 'Members' },
     { to: `${base}/assistant`, label: 'AI assistant' },
     ...(canEdit ? [{ to: `${base}/settings`, label: 'Settings' }] : []),
   ];

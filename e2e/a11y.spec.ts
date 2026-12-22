@@ -100,6 +100,8 @@ for (const theme of THEMES) {
         `/app/trackers/${manual}/activity`,
         `/app/trackers/${manual}/settings`,
         `/app/trackers/${manual}/analytics`,
+        `/app/trackers/${manual}/members`,
+        '/app/shared',
         `/app/trackers/${manual}/analytics?range=90d`,
         '/app/analytics',
         `/app/trackers/${planned}`,
@@ -178,6 +180,24 @@ for (const theme of THEMES) {
       await page.getByRole('region', { name: 'Proposed changes' }).waitFor();
       await expectAccessible(page, `assist answer and change review (${theme})`);
       await page.getByRole('button', { name: 'Discard' }).click();
+    });
+
+    test('invitation link page, signed out and in', async ({ page }) => {
+      await login(page, theme);
+      const { manual } = await trackerIds(page);
+      const res = await page.request.post(`/api/trackers/${manual}/invitations`, {
+        data: { role: 'viewer' },
+        headers: HEADERS,
+      });
+      const url = ((await res.json()) as { data: { url: string } }).data.url;
+      const path = new URL(url).pathname;
+      await page.goto(path);
+      await page.getByRole('heading', { name: 'Learn Linux' }).waitFor();
+      await expectAccessible(page, `invite page, owner (${theme})`);
+      await page.request.post('/api/auth/logout', { headers: HEADERS });
+      await page.goto(path);
+      await page.getByRole('link', { name: 'Log in to accept' }).waitFor();
+      await expectAccessible(page, `invite page, signed out (${theme})`);
     });
 
     test('mobile layout and menu', async ({ page }) => {

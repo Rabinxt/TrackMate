@@ -17,6 +17,7 @@ import { aiRouter, aiUsageRouter, fromProposalRouter, type AiRouteDeps } from '.
 import { authRouter, meRouter, usersRouter } from './routes/auth.js';
 import { habitsRouter } from './routes/habits.js';
 import { planningRouter } from './routes/planning.js';
+import { sharingRouter } from './routes/sharing.js';
 import { healthRouter, type HealthDeps } from './routes/health.js';
 import { itemsRouter, trackersRouter } from './routes/trackers.js';
 
@@ -98,6 +99,7 @@ export function createApp(deps: AppDeps): Express {
   // Before trackersRouter: it requires auth for everything under /trackers.
   api.use('/', habitsRouter(routeDeps));
   api.use('/', planningRouter(aiDeps));
+  api.use('/', sharingRouter({ ...routeDeps, appOrigin: cfg.appOrigin }));
   api.use('/trackers', trackersRouter(routeDeps));
   api.use('/', itemsRouter(routeDeps));
   api.use(apiNotFound);

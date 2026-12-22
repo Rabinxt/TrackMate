@@ -21,6 +21,8 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', ...page(() => import('@/pages/LandingPage'), 'LandingPage') },
       { path: '/status', ...page(() => import('@/pages/SystemStatusPage'), 'SystemStatusPage') },
+      // Invitation links work signed in or out (signed-out users log in and come back).
+      { path: '/invite/:token', ...page(() => import('@/pages/SharingPages'), 'InvitePage') },
       {
         path: '/login',
         element: (
@@ -65,6 +67,7 @@ export const routes: RouteObject[] = [
           { path: 'activity', ...page(tracker, 'ActivityTab') },
           { path: 'assistant', ...page(tracker, 'AssistantTab') },
           { path: 'analytics', ...page(tracker, 'AnalyticsTab') },
+          { path: 'members', ...page(tracker, 'MembersTab') },
           { path: 'settings', ...page(tracker, 'SettingsTab') },
         ],
       },
@@ -72,6 +75,7 @@ export const routes: RouteObject[] = [
       { path: 'notes', ...page(workspace, 'NotesPage') },
       { path: 'activity', ...page(workspace, 'ActivityPage') },
       { path: 'analytics', ...page(workspace, 'AnalyticsPage') },
+      { path: 'shared', ...page(() => import('@/pages/SharingPages'), 'SharedPage') },
       {
         path: 'settings',
         ...page(settings, 'SettingsLayout'),

@@ -55,6 +55,22 @@ export function requireAuth(cfg: AuthConfig, now: () => Date): RequestHandler {
   };
 }
 
+/** Like requireAuth, but signed-out requests continue without an actor (public previews). */
+export function optionalAuth(cfg: AuthConfig, now: () => Date): RequestHandler {
+  return async (req, _res, next) => {
+    const token = sessionToken(req, cfg);
+    const resolved = token ? await resolveSession(token, cfg, now()) : null;
+    if (resolved) {
+      req.actor = {
+        userId: resolved.user._id,
+        timezone: resolved.user.timezone,
+        sessionId: resolved.sessionId,
+      };
+    }
+    next();
+  };
+}
+
 export function actorOf(req: Request): Actor {
   if (!req.actor) throw new AppError('UNAUTHENTICATED', 401, 'Please log in.');
   return req.actor;

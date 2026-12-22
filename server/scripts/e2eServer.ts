@@ -33,7 +33,13 @@ const app = createApp({
   health: { checkDb, ai: { provider: 'fake', configured: true } },
   api: defaultApiConfig({
     appOrigin: ORIGIN,
-    limits: { ...DEFAULT_RATE_LIMITS, global: unlimited, login: unlimited, register: unlimited },
+    limits: {
+      ...DEFAULT_RATE_LIMITS,
+      global: unlimited,
+      login: unlimited,
+      register: unlimited,
+      invitations: unlimited,
+    },
     ai: {
       planner: new Planner(
         new FixtureProvider(
@@ -61,6 +67,14 @@ const server = app.listen(E2E_PORT);
 // ---------------------------------------------------------------- seed through the public API
 
 let cookie = '';
+const jars = new Map<string, string>();
+/** Switch the seeding session (each user keeps their own cookie). */
+function as(who: string) {
+  jars.set(current, cookie);
+  current = who;
+  cookie = jars.get(who) ?? '';
+}
+let current = 'e2e';
 async function call<T = unknown>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(`${ORIGIN}/api${url}`, {
     method,
@@ -164,6 +178,35 @@ await call('POST', '/trackers/from-proposal', {
   draft: planned.draft,
 });
 await generate('I want to read for 30 minutes every day and track my consistency for 90 days.');
+
+// Sharing (Phase 9): a friend who edits "Learn Linux", and an invitation waiting for the main user.
+as('friend');
+await call('POST', '/auth/register', {
+  name: 'Fran Friend',
+  username: 'fran_friend',
+  email: 'friend@example.com',
+  password: E2E_USER.password,
+  timezone: 'UTC',
+});
+const friendTracker = await call<{ id: string }>('POST', '/trackers', {
+  title: 'Book club',
+  category: 'habit',
+  startDate: today,
+});
+as('e2e');
+const toFriend = await call<{ invitation: { id: string } }>(
+  'POST',
+  `/trackers/${manual.id}/invitations`,
+  { role: 'editor', username: 'fran_friend' },
+);
+await call('POST', `/trackers/${manual.id}/invitations`, { role: 'viewer' }); // an open link invitation
+as('friend');
+await call('POST', `/invitations/${toFriend.invitation.id}/accept`);
+await call('POST', `/trackers/${friendTracker.id}/invitations`, {
+  role: 'viewer',
+  username: 'eve_tester',
+});
+as('e2e');
 
 console.log(`E2E app ready on ${ORIGIN}`);
 

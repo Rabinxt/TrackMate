@@ -49,7 +49,13 @@ export function makeApp(overrides: Partial<ApiConfig> = {}) {
     health: { checkDb, ai: { provider: 'fake', configured: true } },
     api: defaultApiConfig({
       appOrigin: ORIGIN,
-      limits: { ...DEFAULT_RATE_LIMITS, global: generous, login: generous, register: generous },
+      limits: {
+        ...DEFAULT_RATE_LIMITS,
+        global: generous,
+        login: generous,
+        register: generous,
+        invitations: generous,
+      },
       ...overrides,
     }),
   });

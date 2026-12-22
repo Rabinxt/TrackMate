@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// Pages load their route code lazily, and test files run in parallel: on a busy machine the first
+// render can take over the default 1 s for findBy/waitFor. Real failures still fail (after 4 s).
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();

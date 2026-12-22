@@ -41,12 +41,15 @@ export interface RateLimits {
   global: LimitConfig;
   login: LimitConfig;
   register: LimitConfig;
+  /** Invitation preview/accept/decline (Phase 9): slows down token guessing. */
+  invitations: LimitConfig;
 }
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
   global: { windowMs: 60_000, limit: 300 },
   login: { windowMs: 15 * 60_000, limit: 10 },
   register: { windowMs: 60 * 60_000, limit: 5 },
+  invitations: { windowMs: 15 * 60_000, limit: 30 },
 };
 
 function limiter(
@@ -80,6 +83,10 @@ export const loginLimiter = (cfg: LimitConfig) =>
     const email = (bodyStringField(req, 'email') ?? '').trim().toLowerCase();
     return `${ip(req)}|${email}`;
   });
+
+/** Per IP, shared by every invitation preview/accept/decline route. */
+export const invitationLimiter = (cfg: LimitConfig) =>
+  limiter(cfg, 'Too many invitation requests from this network. Please wait a few minutes.', ip);
 
 export const registerLimiter = (cfg: LimitConfig) =>
   limiter(cfg, 'Too many sign-ups from this network. Please try again later.', ip);

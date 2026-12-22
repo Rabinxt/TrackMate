@@ -281,8 +281,8 @@ Indexes: `{ userId: 1, status: 1, createdAt: -1 }`, `{ trackerId: 1, createdAt: 
 `userId`, `trackerId?`, `proposalId?`, `requestType` (`intake|outline|task_batch|revise|modify|assist:<kind>`), `model`, `promptVersion`, `status` (`success|invalid_output|error|quota|timeout|rate_limited`), `errorCode?`, `inputTokens?`, `outputTokens?`, `thinkingTokens?`, `attempts`, `latencyMs`, `estimatedCostMicros?` (only if a pricing table is configured), `createdAt`.
 Indexes: `{ userId: 1, requestType: 1, createdAt: -1 }` (quota counting), `{ createdAt: 1 }` TTL 180 days.
 
-### 2.16 `invitations` ⏸ deferred to Phase 9 (documented, not created yet)
-`trackerId`, `invitedBy`, `role` (editor|viewer), `tokenHash`, `inviteeUserId?` (for an invite by username), `status` (`pending|accepted|revoked|expired`), `acceptedBy?`, `expiresAt` (7 days), `maxUses` (1), `createdAt`.
+### 2.16 `invitations` ✅ Phase 9
+`trackerId`, `invitedBy`, `role` (editor|viewer), `tokenHash` (SHA-256 of a 32-byte token; every invitation has one, only link invitations show it), `inviteeUserId?` (for an invite by username), `status` (`pending|accepted|declined|revoked`; `expired` is computed from `expiresAt`), `acceptedBy?`, `respondedAt?`, `expiresAt` (7 days), timestamps. Single use is enforced by an atomic `pending → accepted` claim. No TTL index: invitations stay as an audit record.
 Indexes: `{ tokenHash: 1 }` unique, `{ trackerId: 1, status: 1 }`, `{ inviteeUserId: 1, status: 1 }`.
 
 ### 2.17 `friendships` ⏸ deferred to Phase 9 (documented, not created yet)

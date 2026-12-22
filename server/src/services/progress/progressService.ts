@@ -11,6 +11,7 @@ import {
 } from '@trackmate/shared';
 import {
   Habit,
+  TrackerMember,
   Milestone,
   ProgressSnapshot,
   Task,
@@ -38,12 +39,41 @@ async function ownerContext(
 }
 
 /**
- * Inputs for the habit and metric models. Tracker-level habit progress uses the owner's check-ins
- * and "today" (sharing arrives in Phase 9); metric totals include every member's records.
+ * Inputs for the habit and metric models. Habit progress is pooled across everyone who can check
+ * in (owner and editors; Phase 9): per habit, the done and due check-ins of each participant
+ * (each judged by their own "today" and week start) are added up. With one participant this is
+ * exactly their own progress. Metric totals include every member's records.
  */
+/** Owner and editors (viewers can't check in), each with their own today and week start. */
+export async function habitParticipants(
+  tracker: Pick<TrackerDoc, '_id' | 'ownerId'>,
+  ownerCtx: { today: string; weekStartsOn: 1 | 7 },
+  now: Date,
+  session?: ClientSession,
+) {
+  const members = await TrackerMember.find({
+    trackerId: tracker._id,
+    role: { $in: ['owner', 'editor'] },
+  })
+    .select('userId')
+    .session(session ?? null)
+    .lean();
+  const users = await User.find({ _id: { $in: members.map((m) => m.userId) } })
+    .select('timezone preferences')
+    .session(session ?? null)
+    .lean();
+  const out = users.map((u) => ({
+    userId: u._id,
+    today: todayIn(u.timezone ?? 'UTC', now),
+    weekStartsOn: (u.preferences?.weekStartsOn ?? 1) as 1 | 7,
+  }));
+  return out.length ? out : [{ userId: tracker.ownerId, ...ownerCtx }];
+}
+
 async function trackingInputs(
   tracker: TrackerDoc,
   ctx: { today: string; weekStartsOn: 1 | 7 },
+  now: Date,
   session?: ClientSession,
 ) {
   const model = tracker.configuration.progress.model;
@@ -51,12 +81,24 @@ async function trackingInputs(
     const habits = await Habit.find({ trackerId: tracker._id, archivedAt: null })
       .session(session ?? null)
       .lean<HabitDoc[]>();
+    const participants = await habitParticipants(tracker, ctx, now, session);
     const out = [];
     for (const h of habits) {
-      const map = await checkInMap(h._id, tracker.ownerId, session);
+      let done = 0;
+      let total = 0;
+      let checkIns = 0;
+      for (const p of participants) {
+        const map = await checkInMap(h._id, p.userId, session);
+        const r = habitPeriodProgress(habitWindow(h, p.weekStartsOn), map, p.today);
+        done += r.done;
+        total += r.total;
+        checkIns += map.size;
+      }
       out.push({
-        ...habitPeriodProgress(habitWindow(h, ctx.weekStartsOn), map, ctx.today),
-        checkIns: map.size,
+        done,
+        total,
+        percent: total ? Math.min(100, Math.round((done / total) * 1000) / 10) : 0,
+        checkIns,
       });
     }
     return { habits: out };
@@ -89,7 +131,7 @@ export async function computeProgress(
     .lean<MilestoneDoc[]>();
   const ctx = await ownerContext(tracker, now, session);
   const today = ctx.today;
-  const extra = await trackingInputs(tracker, ctx, session);
+  const extra = await trackingInputs(tracker, ctx, now, session);
   const progress = trackerProgress({
     ...extra,
     model: tracker.configuration.progress.model,

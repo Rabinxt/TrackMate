@@ -315,3 +315,66 @@ describe('habits in Today', () => {
     ]);
   });
 });
+
+describe('shared habits (Phase 9)', () => {
+  it('shows each participant’s progress on the habit card', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/notes': () => json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/me/today': () => json(200, { data: { date: '2027-01-04', tasks: [], habits: [] } }),
+      'GET /api/trackers/t1/tasks': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 500 } }),
+      'GET /api/trackers/t1/entries': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 50 } }),
+      'GET /api/trackers/t1': () =>
+        json(200, {
+          data: {
+            tracker: tracker('habit'),
+            sections: [],
+            milestones: [],
+            habits: [habit],
+            metrics: [readingMetric],
+            plannedThrough: null,
+            source: 'ai',
+          },
+        }),
+      'GET /api/habits/h1/stats': () => json(200, { data: stats() }),
+      'GET /api/habits/h1/members-progress': () =>
+        json(200, {
+          data: [
+            {
+              userId: 'u1',
+              name: 'Ada',
+              role: 'owner',
+              isMe: true,
+              done: 2,
+              total: 10,
+              percent: 20,
+              unit: 'days',
+              currentStreak: 2,
+              completionRate: 1,
+            },
+            {
+              userId: 'u2',
+              name: 'Bo',
+              role: 'editor',
+              isMe: false,
+              done: 1,
+              total: 10,
+              percent: 10,
+              unit: 'days',
+              currentStreak: 1,
+              completionRate: 0.5,
+            },
+          ],
+        }),
+    });
+    renderAt('/app/trackers/t1/habits');
+    const group = await screen.findByRole('group', { name: 'Progress by member' });
+    const rows = within(group).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent(/Ada\s*\(you\)\s*2\/10 · 20% · streak 2 days/);
+    expect(rows[1]).toHaveTextContent(/Bo\s*1\/10 · 10% · streak 1 day/);
+  });
+});

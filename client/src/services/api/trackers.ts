@@ -25,6 +25,7 @@ export interface TrackerListParams {
   status?: string;
   category?: string;
   sort?: 'updated' | 'deadline' | 'progress' | 'title';
+  scope?: 'mine' | 'shared' | 'all';
 }
 
 export const trackersApi = {

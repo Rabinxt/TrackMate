@@ -3,7 +3,9 @@ import { Check, Flame, RotateCcw, SkipForward } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormError } from '@/components/ui/field';
+import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { useCheckIn, useHabitStats, useUndoCheckIn } from '@/hooks/useHabits';
+import { useHabitMembers } from '@/hooks/useSharing';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { formatMetric, toEntryValues, type RawValues } from '@/utils/metricValues';
@@ -177,6 +179,35 @@ export function HabitCard({
           ))}
         </div>
       </div>
+      <HabitMembers habitId={habit.id} />
     </section>
+  );
+}
+
+/** Shared habits (Phase 9): each participant's progress, shown when more than one person checks in. */
+function HabitMembers({ habitId }: { habitId: string }) {
+  const rows = useHabitMembers(habitId);
+  if (!rows.data || rows.data.length < 2) return null;
+  return (
+    <div className="space-y-2 border-t pt-3" role="group" aria-label="Progress by member">
+      <p className="text-xs font-medium text-muted-foreground">Progress by member</p>
+      <ul className="space-y-2">
+        {rows.data.map((r) => (
+          <li key={r.userId} className="space-y-1 text-sm">
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <span>
+                {r.name}
+                {r.isMe && <span className="text-muted-foreground"> (you)</span>}
+              </span>
+              <span className="tabular-nums text-muted-foreground">
+                {r.done}/{r.total} · {r.percent}% · streak {r.currentStreak}{' '}
+                {r.currentStreak === 1 ? r.unit.slice(0, -1) : r.unit}
+              </span>
+            </div>
+            <ProgressBar percent={r.percent} label={`${r.name} progress`} className="h-1.5" />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

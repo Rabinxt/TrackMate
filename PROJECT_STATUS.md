@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 9 (sharing), in progress. Phase 8 committed (`52319cd`). Phase 7 `5b384a5`, daily-limit message `8fcd2e3`. Still pending: the live "Recover missed days" apply check, when `phase3.tester`'s plan limit frees up (9:32 pm 23 Dec, Sydney).
+**Current phase:** Phase 9 (sharing), exit criteria met, **awaiting review** (not committed). Phase 8 `52319cd`, workspace minutes fix `44df39f`. Pending: the live "Recover missed days" check after 9:32 pm 23 Dec Sydney (10:32 UTC), as a separate report. Phase 7 `5b384a5`, daily-limit message `8fcd2e3`. Still pending: the live "Recover missed days" apply check, when `phase3.tester`'s plan limit frees up (9:32 pm 23 Dec, Sydney).
 **Last updated:** 2026-12-22
 
 ---
@@ -24,7 +24,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages; **generation progress by step** (Understanding your goal → Building milestones → Planning first tasks) with a **"Still working, Google's AI is busy"** message after 20 s; **leave the page and come back to a finished draft** (generation continues server-side; the draft is resumable from a list of in-progress plans) | Every visible control works; mobile + desktop pass a manual check | ✅ |
 | 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | ✅ |
 | 8 | Analytics | progress over time (snapshots), daily/weekly activity, time invested, milestones, category-specific metrics, habit heatmap | Charts only show real data, with honest empty states | ✅ |
-| 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification); **per-member habit progress on shared trackers** | Role matrix tests pass for every route family | 🔵 in progress |
+| 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification); **per-member habit progress on shared trackers** | Role matrix tests pass for every route family | 🟡 review (all met; friends deferred) |
 | 10 | Hardening | password reset (`authTokens.password_reset`, console mail until a provider is chosen); Playwright §20 suite; a11y pass; performance; error-handling review; security review | §20 acceptance criteria all pass | ⚪ |
 | 11 | Deployment | single Render service + Atlas; email provider (B1) and paid Gemini key (B2); env, HTTPS, secure cookies, health checks, logging, error monitoring, deployment guide | Production smoke test of the §20 flow | ⚪ |
 
@@ -101,6 +101,13 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **Tracker analytics tab** and **workspace Analytics page** (sidebar): range 7/30/90 days or all time; summary tiles (tasks completed, done by the due date, time invested, active days); progress over time with the expected pace; daily or weekly activity (tasks, check-ins, entries); time invested (task minutes and logged minutes, plus estimate vs actual); milestones (completion date, on time or late); each metric (running total or daily value, with its target); each habit's 26-week heatmap with streaks. Workspace: summary, activity and per-tracker progress with links.
   * **Honesty:** every number is computed by the server from stored facts; progress before the first recorded day is shown as no data ("—" in tables, "Recorded since …"), never 0; each chart has a table view and an empty state that says what fills it.
   * **Check:** real data on Atlas (`phase3.tester`): workspace, cybersecurity (the one completed task was late, so "done by the due date" 0%), savings (A$250.50 running total against A$5,000), reading habit (30 logged minutes, heatmap). The phone check found two bugs, fixed: the metric chart grid stretched to 640 px (the page zoomed out to 689 px), and the mobile menu's navigation covered "Log out" after the Analytics item was added. Also fixed: count axes labelled "0, 1, 1", currency shown as "$" instead of "A$" in charts. Accessibility suite covers both analytics views: 10/10 in light and dark.
+* **Phase 9** 🟡 (awaiting review; not committed). Scope (review decision): sharing core; friend requests, public profiles and email verification deferred.
+  * **Invitations** by single-use link or username; invite page (signed out → log in / sign up and come back); "Shared with me" with an inbox; overview nudge for open invitations.
+  * **Members tab:** list, role changes, remove, transfer ownership, leave; open invitations with revoke. Audit entries for every change.
+  * **Per-member habit progress:** habit cards show each participant; the tracker headline pools owner and editors.
+  * **Privacy and abuse:** no sharing response carries an email (members, invitations, previews, profiles, member progress, activity; tested). Invitation preview/accept/decline share a per-IP rate limit (30 / 15 min; tested).
+  * **Role matrix:** 40 route checks × 4 roles across every route family (tracker, sections, milestones, tasks, habits, check-ins, habit admin, metrics, entries, notes, activity, calendar, analytics, AI assist/modify/batch, members, ownership, invitations), plus author-only notes/entries; verified to fail on a wrong expectation.
+  * **Live check (Atlas, both test accounts, Sydney):** `phase3.tester` invited `@phase3_other` to "Daily Reading Habit" as editor; the overview showed the invitation; accepted from Shared with me; checked in; both saw progress by member and the pooled headline (2/182 days); demoted to viewer, then removed: access ended ("Tracker not found"), headline back to the owner's 1/91; audit log has every step. Found and fixed: the "removed" toast was lost when the member's row unmounted (now on the `mutateAsync` promise for all member actions). Both accounts signed out at the end (the owner with "sign out everywhere", because one browser tab had closed during the run).
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
@@ -145,6 +152,9 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P9a | 2026-12-23 | Phase 9 = sharing core; friends, profiles and email verification deferred | User |
+| P9b | 2026-12-23 | Shared habit trackers: headline progress pools owner and editors (sum of done / due check-ins); per-member breakdown on habit cards | Phase 9 |
+| P9c | 2026-12-23 | Owners transfer ownership before leaving; removed members' records stay; invitations are kept as audit records (no TTL) | Phase 9 |
 | P8a | 2026-12-23 | Hand-built SVG charts instead of Recharts (small set of forms, our tokens, table views and keyboard tooltips built in) | Phase 8 |
 | P8b | 2026-12-23 | Progress history = daily snapshots carried forward between changes, no history before the first; time invested = task actual minutes and duration-metric minutes as separate series | Phase 8 |
 | P7a | 2026-12-23 | Modifications count against the daily plan-generation quota; assists against requests | Phase 7 |
@@ -201,6 +211,13 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-23, Phase 9 (sharing)
+* Shared: `schemas/sharing.ts`; error code `INVITATION_UNAVAILABLE`.
+* Server: `Invitation` model, `services/tracker/sharingService.ts`, `routes/sharing.ts`, `optionalAuth` middleware, pooled habit progress (`habitParticipants`), e2e seed with a second user.
+* Client: `components/sharing/MembersPanel.tsx`, `pages/SharingPages.tsx` (invite page, Shared with me), `hooks/useSharing.ts`, `services/api/sharing.ts`, habit card member progress, overview nudge, sidebar item, members tab; login/sign-up return only to in-app paths.
+* Tests: **478 passing**: shared 132, server 283 (+7 sharing, +5 role matrix), client 63 (+7); accessibility 12/12 (members, Shared with me, invite page signed in/out). Typecheck, lint and format clean.
+* Flaky client tests fixed (the cause was not the dev server, as first suspected): findBy/waitFor waited only 1 s while lazy route chunks load in parallel test files (now 4 s; test timeout 20 s), and the generation test could match the draft page's "planned through" text just before it unmounted (now checked inside the tracker's own panel). 0 failures in 10 full runs and 20 solo runs.
+
 ### 2026-12-23, Phase 8 (analytics)
 * Shared: `analytics/series.ts` (`dateRange`, `carryForward`, `groupByWeek`, `cumulative`, `countByDate`), `schemas/analytics.ts`.
 * Server: `services/analytics/analyticsService.ts`, routes `GET /trackers/:id/analytics`, `GET /me/analytics`; `scaleOf` exported.

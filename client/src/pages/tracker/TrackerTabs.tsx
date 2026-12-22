@@ -12,6 +12,7 @@ import { ProgressSettings } from '@/components/habits/HabitSetup';
 import { HabitsSection } from '@/components/habits/HabitsSection';
 import { MetricsPanel } from '@/components/habits/MetricsPanel';
 import { NotesPanel } from '@/components/notes/NotesPanel';
+import { MembersPanel } from '@/components/sharing/MembersPanel';
 import { NextBatchPanel } from '@/components/planning/NextBatchPanel';
 import { AddTaskForm, TaskDrawer, TaskList } from '@/components/tasks/Tasks';
 import { ProgressBar } from '@/components/trackers/ProgressBar';
@@ -533,6 +534,17 @@ export function NotesTab() {
 export function ActivityTab() {
   const { detail } = useTrackerContext();
   return <ActivityPanel trackerId={detail.tracker.id} />;
+}
+
+export function MembersTab() {
+  const { detail } = useTrackerContext();
+  return (
+    <MembersPanel
+      trackerId={detail.tracker.id}
+      title={detail.tracker.title}
+      role={detail.tracker.role}
+    />
+  );
 }
 
 export function AnalyticsTab() {

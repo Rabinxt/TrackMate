@@ -2,7 +2,7 @@
  * Layouts (Phase 6). `PublicLayout`: landing, auth and status pages. `AppLayout`: the signed-in app
  * with a collapsible sidebar (icons only when collapsed, remembered per browser) that becomes a
  * slide-in sheet on small screens. Sidebar items appear only for features that exist ("no dead
- * links"): sharing and friends arrive in a later phase.
+ * links"): friends arrive in a later phase.
  */
 import type { Theme } from '@trackmate/shared';
 import {
@@ -21,6 +21,7 @@ import {
   Plus,
   Settings,
   Sun,
+  Users,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
@@ -35,6 +36,7 @@ import { cn } from '@/lib/utils';
 const NAV = [
   { to: '/app', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/app/trackers', label: 'Trackers', icon: ListChecks },
+  { to: '/app/shared', label: 'Shared with me', icon: Users },
   { to: '/app/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/app/notes', label: 'Notes', icon: NotebookPen },
   { to: '/app/analytics', label: 'Analytics', icon: ChartColumn },
