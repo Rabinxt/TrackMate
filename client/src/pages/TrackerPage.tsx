@@ -1,9 +1,13 @@
-import type { Milestone, Task } from '@trackmate/shared';
+import type { Habit, Metric, Milestone, Task } from '@trackmate/shared';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FullPageSpinner } from '@/components/auth/RequireAuth';
+import { ActivityPanel } from '@/components/activity/ActivityPanel';
 import { HabitCard } from '@/components/habits/HabitCard';
+import { AddMetricForm, HabitForm, ProgressSettings } from '@/components/habits/HabitSetup';
+import { NotesPanel } from '@/components/notes/NotesPanel';
+import { NextBatchPanel } from '@/components/planning/NextBatchPanel';
 import { MetricsPanel } from '@/components/habits/MetricsPanel';
 import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { Button } from '@/components/ui/button';
@@ -17,11 +21,15 @@ import {
   useToggleTask,
   useTracker,
 } from '@/hooks/useTrackers';
+import { useHabitMutations } from '@/hooks/usePlanning';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 import { ApiError } from '@/services/api/client';
 import { formatMetric } from '@/utils/metricValues';
 
-/** Phase 3 tracker page: progress, milestones and tasks. The full tabbed dashboard is Phase 6. */
+/**
+ * Tracker page: progress, AI plan batches, habits and metrics (with manual setup), milestones,
+ * tasks, notes and activity. The full tabbed dashboard is Phase 6.
+ */
 export function TrackerPage() {
   const { id = '' } = useParams();
   const detail = useTracker(id);
@@ -49,7 +57,9 @@ export function TrackerPage() {
   const { tracker, milestones, habits, metrics, plannedThrough } = detail.data;
   const targetMetric =
     tracker.progressConfig.model === 'metric_target'
-      ? (metrics.find((m) => m.target) ?? null)
+      ? (metrics.find((m) => m.key === tracker.progressConfig.metricKey) ??
+        metrics.find((m) => m.target) ??
+        null)
       : null;
   const checkInModel =
     tracker.progressConfig.model === 'habit' || tracker.progressConfig.model === 'metric_target';
@@ -126,26 +136,39 @@ export function TrackerPage() {
         </div>
       </div>
 
-      {plannedThrough && (
-        <p className="text-sm text-muted-foreground">
-          AI plan: tasks are planned through {plannedThrough}. Later weeks are planned in batches as
-          you go.
-        </p>
+      {tracker.role === 'owner' && (
+        <ProgressSettings
+          trackerId={tracker.id}
+          model={tracker.progressConfig.model}
+          metricKey={tracker.progressConfig.metricKey}
+          hasHabits={habits.length > 0}
+          metrics={metrics}
+        />
       )}
 
-      {habits.length > 0 && (
-        <section aria-label="Habits" className="space-y-3">
-          <h2 className="font-medium">Habits</h2>
-          {habits.map((h) => (
-            <HabitCard
-              key={h.id}
-              habit={h}
-              metrics={metrics}
-              trackerId={tracker.id}
-              canEdit={canEdit}
-            />
-          ))}
-        </section>
+      {plannedThrough &&
+        (canEdit ? (
+          <NextBatchPanel
+            trackerId={tracker.id}
+            plannedThrough={plannedThrough}
+            targetDate={tracker.targetDate}
+            milestones={milestones}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            AI plan: tasks are planned through {plannedThrough}.
+          </p>
+        ))}
+
+      {(habits.length > 0 || canEdit) && (
+        <HabitsSection
+          trackerId={tracker.id}
+          habits={habits}
+          metrics={metrics}
+          canEdit={canEdit}
+          isOwner={tracker.role === 'owner'}
+          trackerEnd={tracker.targetDate}
+        />
       )}
 
       {metrics.length > 0 && (
@@ -182,7 +205,100 @@ export function TrackerPage() {
       )}
 
       {canEdit && !checkInModel && <AddMilestoneForm trackerId={tracker.id} />}
+
+      <NotesPanel trackerId={tracker.id} canEdit={canEdit} />
+      <ActivityPanel trackerId={tracker.id} />
     </div>
+  );
+}
+
+function HabitsSection({
+  trackerId,
+  habits,
+  metrics,
+  canEdit,
+  isOwner,
+  trackerEnd,
+}: {
+  trackerId: string;
+  habits: Habit[];
+  metrics: Metric[];
+  canEdit: boolean;
+  isOwner: boolean;
+  trackerEnd: string | null;
+}) {
+  const [adding, setAdding] = useState<'habit' | 'metric' | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const { archive } = useHabitMutations(trackerId);
+  return (
+    <section aria-label="Habits" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-medium">Habits</h2>
+        {canEdit && !adding && (
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setAdding('habit')}>
+              Add habit
+            </Button>
+            {isOwner && (
+              <Button size="sm" variant="outline" onClick={() => setAdding('metric')}>
+                Add metric
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {adding === 'habit' && (
+        <HabitForm
+          trackerId={trackerId}
+          metrics={metrics}
+          trackerEnd={trackerEnd}
+          onDone={() => setAdding(null)}
+        />
+      )}
+      {adding === 'metric' && (
+        <AddMetricForm trackerId={trackerId} onDone={() => setAdding(null)} />
+      )}
+      {habits.length === 0 && !adding && (
+        <p className="text-sm text-muted-foreground">
+          No habits yet. Add one to check in on a schedule and build a streak.
+        </p>
+      )}
+      {habits.map((h) =>
+        editing === h.id ? (
+          <HabitForm
+            key={h.id}
+            trackerId={trackerId}
+            metrics={metrics}
+            habit={h}
+            trackerEnd={trackerEnd}
+            onDone={() => setEditing(null)}
+          />
+        ) : (
+          <div key={h.id} className="space-y-1">
+            <HabitCard habit={h} metrics={metrics} trackerId={trackerId} canEdit={canEdit} />
+            {canEdit && (
+              <div className="flex gap-1">
+                <Button size="sm" variant="ghost" onClick={() => setEditing(h.id)}>
+                  Edit habit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={archive.isPending}
+                  onClick={() => {
+                    if (window.confirm(`Archive "${h.title}"? Its check-ins are kept.`))
+                      archive.mutate(h.id);
+                  }}
+                >
+                  Archive
+                </Button>
+              </div>
+            )}
+          </div>
+        ),
+      )}
+      <FormError message={archive.error ? errorMessage(archive.error) : null} />
+    </section>
   );
 }
 

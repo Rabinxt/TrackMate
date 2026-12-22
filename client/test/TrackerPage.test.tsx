@@ -19,7 +19,7 @@ const tracker = (role: 'owner' | 'viewer', p = progress(0, 0, 2)) => ({
   status: 'active',
   startDate: '2027-01-04',
   targetDate: '2027-02-28',
-  progressConfig: { model: 'tasks', skipped: 'incomplete' },
+  progressConfig: { model: 'tasks', skipped: 'incomplete', metricKey: null },
   progress: p,
   role,
   ownerId: 'u1',
@@ -77,6 +77,11 @@ describe('TrackerPage', () => {
     let completed = false;
     mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t1/ai/task-batch': () => json(200, { data: null }),
       'GET /api/trackers/t1/tasks': () =>
         json(200, {
           data: [
@@ -119,6 +124,11 @@ describe('TrackerPage', () => {
   it('is read-only for viewers', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t1/ai/task-batch': () => json(200, { data: null }),
       'GET /api/trackers/t1/tasks': () =>
         json(200, {
           data: [task('a', 'Install a distro')],
@@ -148,6 +158,11 @@ describe('TrackerPage', () => {
   it('shows "Tracker not found" for a 404', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t1/ai/task-batch': () => json(200, { data: null }),
       'GET /api/trackers/zz/tasks': () =>
         json(404, { error: { code: 'NOT_FOUND', message: 'Tracker not found.' } }),
       'GET /api/trackers/zz': () =>

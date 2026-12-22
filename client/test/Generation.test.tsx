@@ -87,7 +87,7 @@ const tracker = {
   status: 'active',
   startDate: '2027-01-04',
   targetDate: '2027-01-31',
-  progressConfig: { model: 'milestones', skipped: 'incomplete' },
+  progressConfig: { model: 'milestones', skipped: 'incomplete', metricKey: null },
   progress: { percent: 0, completed: 0, eligible: 1, isEmpty: false, expectedPercent: 0 },
   role: 'owner',
   ownerId: 'u1',
@@ -101,6 +101,11 @@ describe('AI generation flow', () => {
     let intakeCount = 0;
     const fetchMock = mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t9/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t9/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t9/ai/task-batch': () => json(200, { data: null }),
       'POST /api/ai/intake': () => {
         intakeCount += 1;
         calls.push('intake');
@@ -184,12 +189,17 @@ describe('AI generation flow', () => {
       revision: 2,
       draft: { title: 'Cybersecurity basics' },
     });
-    expect(await screen.findByText(/tasks are planned through 2027-01-17/)).toBeInTheDocument();
+    expect(await screen.findByText(/tasks planned through 2027-01-17/i)).toBeInTheDocument();
   });
 
   it('blocks saving while the draft is invalid', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t9/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t9/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t9/ai/task-batch': () => json(200, { data: null }),
       'GET /api/ai/proposals/p1': () =>
         json(200, {
           data: proposal({
@@ -207,6 +217,11 @@ describe('AI generation flow', () => {
   it('offers manual creation when the AI is unavailable', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t9/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t9/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
+      'GET /api/trackers/t9/ai/task-batch': () => json(200, { data: null }),
       'POST /api/ai/intake': () =>
         json(503, {
           error: {

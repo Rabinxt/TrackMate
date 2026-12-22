@@ -21,6 +21,11 @@ export const ProgressConfigSchema = z.object({
   skipped: z.enum(SKIPPED_HANDLING),
 });
 
+/** As returned by the API: also names the metric that drives `metric_target` progress. */
+export const ProgressConfigOutSchema = ProgressConfigSchema.extend({
+  metricKey: z.string().nullable(),
+});
+
 export const TrackerCreateSchema = z
   .object({
     title: title(120),
@@ -46,7 +51,10 @@ export const TrackerUpdateSchema = z
     targetDate: CalendarDateSchema.nullable().optional(),
     // Owner only:
     status: z.enum(TRACKER_STATUSES).optional(),
-    progress: ProgressConfigSchema.partial().strict().optional(),
+    progress: ProgressConfigSchema.partial()
+      .extend({ metricKey: z.string().max(40).nullable().optional() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type TrackerUpdateInput = z.infer<typeof TrackerUpdateSchema>;
@@ -80,7 +88,7 @@ export const TrackerSchema = z.object({
   status: z.enum(TRACKER_STATUSES),
   startDate: z.string(),
   targetDate: z.string().nullable(),
-  progressConfig: ProgressConfigSchema,
+  progressConfig: ProgressConfigOutSchema,
   progress: ProgressSummarySchema,
   role: z.enum(ROLES),
   ownerId: z.string(),
@@ -167,6 +175,8 @@ export const HabitSchema = z.object({
   target: z
     .object({ metricKey: z.string(), value: z.number(), period: z.enum(['day', 'week']) })
     .nullable(),
+  startDate: z.string(),
+  endDate: z.string().nullable(),
 });
 export type Habit = z.infer<typeof HabitSchema>;
 
@@ -192,7 +202,7 @@ export const TrackerDetailSchema = z.object({
   milestones: z.array(MilestoneSchema),
   habits: z.array(HabitSchema),
   metrics: z.array(MetricSchema),
-  /** AI-planned trackers: last date covered by generated tasks (later batches: Phase 5). */
+  /** AI-planned trackers: last date covered by generated tasks (later batches: Phase 5b). */
   plannedThrough: z.string().nullable(),
   source: z.enum(['manual', 'ai']),
 });

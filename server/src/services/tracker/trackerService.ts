@@ -10,9 +10,11 @@ import {
 } from '@trackmate/shared';
 import {
   ActivityLog,
+  AiProposal,
   Entry,
   Habit,
   Milestone,
+  Note,
   ProgressSnapshot,
   Section,
   Task,
@@ -154,21 +156,36 @@ export async function updateTracker(
       targetDate: ['Must be on or after the start date'],
     });
   }
-  if (input.progress?.model && !['tasks', 'milestones'].includes(input.progress.model)) {
-    throw new AppError(
-      'VALIDATION_ERROR',
-      400,
-      'This progress model needs habits or metrics (coming later).',
-      {
-        'progress.model': ['Not available yet'],
-      },
+  // Habit and target progress need something to measure (Phase 5b: manual trackers can opt in).
+  const model = input.progress?.model;
+  let metricKey: string | null | undefined;
+  if (model === 'habit' && !(await Habit.exists({ trackerId, archivedAt: null }))) {
+    throw new AppError('VALIDATION_ERROR', 400, 'Add a habit before basing progress on habits.', {
+      'progress.model': ['Needs a habit'],
+    });
+  }
+  if (model === 'metric_target') {
+    metricKey = input.progress?.metricKey ?? tracker.configuration.progress.metricKey;
+    const def = (tracker.configuration.metrics ?? []).find(
+      (m) => m.key === metricKey && !m.archivedAt,
     );
+    if (!def?.target) {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        400,
+        'Choose a metric with a target for target progress.',
+        {
+          'progress.metricKey': ['Needs a metric with a target'],
+        },
+      );
+    }
   }
   const set: Record<string, unknown> = {};
   for (const k of ['title', 'description', 'goal', 'startDate', 'targetDate', 'status'] as const) {
     if (input[k] !== undefined) set[k] = input[k];
   }
-  if (input.progress?.model) set['configuration.progress.model'] = input.progress.model;
+  if (model) set['configuration.progress.model'] = model;
+  if (metricKey !== undefined) set['configuration.progress.metricKey'] = metricKey;
   if (input.progress?.skipped) set['configuration.progress.skipped'] = input.progress.skipped;
   await Tracker.updateOne({ _id: trackerId }, { $set: set });
   await refreshProgress(trackerId, now); // dates and progress settings change expected/real progress
@@ -188,6 +205,8 @@ export async function deleteTracker(actor: Actor, trackerId: Types.ObjectId): Pr
     await TrackerMember.deleteMany(filter, { session });
     await Habit.deleteMany(filter, { session });
     await Entry.deleteMany(filter, { session });
+    await Note.deleteMany(filter, { session });
+    await AiProposal.deleteMany(filter, { session });
     await ActivityLog.deleteMany(filter, { session });
     await Tracker.deleteOne({ _id: trackerId }, { session });
     // A single tombstone on the user's own feed (DATABASE §5).

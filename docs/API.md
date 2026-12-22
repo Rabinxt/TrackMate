@@ -88,12 +88,17 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | GET | `/api/trackers/:id/activity` | paginated | viewer | 5 |
 | GET | `/api/trackers/:id/analytics?range` | only the metrics relevant to its modules | viewer | 8 |
 
-### Metrics (tracker configuration)
+### Metrics and habits (manual setup) ✅ Phase 5b
 | Method | Path | Notes | Role | Phase |
 |---|---|---|---|---|
-| POST | `/api/trackers/:id/metrics` | add a MetricDefinition | owner | 5 |
-| PATCH | `/api/trackers/:id/metrics/:key` | label/unit/target/aggregation. `key` and `kind` are immutable once entries exist | owner | 5 |
-| POST | `/api/trackers/:id/metrics/:key/archive` | archive (never delete) | owner | 5 |
+| POST | `/api/trackers/:id/metrics` | `{label, kind, key?, unit?, currency?, aggregation?, target?:{value, direction}, baseline?}` → Metric (201). `key` is derived from the label when omitted (`distance`, then `distance_2`); an explicit duplicate key is 400. Currency needs `currency`; text/yes-no metrics can't have a target. Values in display units (currency stored in minor units) | owner | 5b |
+| PATCH | `/api/trackers/:id/metrics/:key` | `{label?, unit?, target?, baseline?}`. `key` and `kind` never change. Removing the target of the metric that drives target progress is 409 | owner | 5b |
+| POST | `/api/trackers/:id/metrics/:key/archive` | archive (never delete; history keeps its meaning). 409 while it drives progress or a habit records it | owner | 5b |
+| POST | `/api/trackers/:id/habits` | `{title, schedule:{type, weekdays, timesPerWeek, intervalDays}, description?, startDate?, endDate?, metricKeys?, target?:{metricKey, value, period}}` → Habit (201). `startDate` defaults to today (actor's timezone, not before the tracker start). `endDate` omitted → ends with the tracker; `null` → open-ended (30-day rolling progress). Max 10 live habits | editor | 5b |
+| PATCH | `/api/habits/:id` | same fields except `startDate`. A schedule change re-judges past days under the new rule | editor | 5b |
+| POST | `/api/habits/:id/archive` | 204; check-ins are kept. 409 for the last habit while progress is habit-based | editor | 5b |
+
+`PATCH /api/trackers/:id` (owner) accepts `progress: {model: 'habit'}` once the tracker has a habit, and `progress: {model: 'metric_target', metricKey}` for a metric with a target (400 otherwise). The tracker DTO's `progressConfig` includes `metricKey`.
 
 ### Sections and milestones
 | Method | Path | Role | Phase |
@@ -135,12 +140,16 @@ Values travel in display units (`{metric, value: number | string | boolean}`; cu
 
 Tracker detail `metrics[]` include `current` (aggregated: logs + done check-ins, all members) and `progress` (toward the target). `/api/me/today` includes `habits[]` due today with status and streak. Habit creation and editing for manual trackers: later (habits come from AI plans for now).
 
-### Notes
+### Notes and activity ✅ Phase 5b
 | Method | Path | Notes | Role | Phase |
 |---|---|---|---|---|
-| GET | `/api/notes?trackerId&q&limit&cursor` | all notes you can see (Notes page) | — | 5 |
-| GET / POST | `/api/trackers/:id/notes` | `?taskId` filter. POST `{title, content, taskId?}` | viewer / editor | 5 |
-| PATCH / DELETE | `/api/notes/:noteId` | **author only** | editor | 5 |
+| GET | `/api/notes?trackerId&taskId&q&limit&cursor` | all notes you can see, newest first. `q` matches title or content (case-insensitive, literal text, not a regex) | — | 5b |
+| GET / POST | `/api/trackers/:id/notes` | `?taskId&q` filters. POST `{title?, content, taskId?}` → Note (201); `taskId` must belong to the tracker. Note: `{id, trackerId, taskId, title, content, author:{id,name}, mine, createdAt, updatedAt}` | viewer / editor | 5b |
+| PATCH / DELETE | `/api/notes/:noteId` | `{title?, content?}`. **Author only** (others 403; non-members 404) | editor | 5b |
+| GET | `/api/trackers/:id/activity?limit&cursor` | `{id, action, description, trackerId, actor:{id,name}, createdAt}[]`, newest first | viewer | 5b |
+| GET | `/api/me/activity?limit&cursor` | activity on every tracker you belong to, plus your account events | — | 5b |
+
+Content is markdown stored as written. The client renders it with a small built-in renderer that creates React elements only (no HTML), and links only `http(s)` URLs.
 
 ### AI: new tracker generation (D1; ARCHITECTURE §5.3) ✅ Phase 4
 All responses are a `Proposal`: `{id, status: clarifying|draft|ready|applying|applied|rejected|failed, revision, prompt, questions[], brief, draft, needsTasks, warnings[], expiresAt, appliedTrackerId}`. Proposals belong to their creator (others get 404). They expire 7 days after the last change.
@@ -162,9 +171,15 @@ AI errors: `503 AI_UNAVAILABLE` (busy after retries / not configured, with the m
 ### AI: existing trackers (all produce proposals; nothing changes until apply)
 | Method | Path | Body → Response | Role | Phase |
 |---|---|---|---|---|
-| POST | `/api/trackers/:id/ai/task-batch` | `{weeks?: 2..4}` → proposal(kind `task_batch`, operations: `create_task[]`) | editor | 5 |
+| POST | `/api/trackers/:id/ai/task-batch` | `{weeks?: 1..4, instruction?}` → `TaskBatchProposal {id, trackerId, status, window:{from,to}, tasks:[{ref, milestoneId, title, description, dueDate, estimatedMinutes, priority}], warnings[], expiresAt}`. Plans the weeks after `plannedThrough` from the current milestones and a numbers-only progress summary (due/completed/skipped/open, time vs estimates). 422 for manual trackers or when every week already has tasks. Counts as an AI generation for quotas | editor | 5b ✅ |
+| GET | `/api/trackers/:id/ai/task-batch` | your latest open (`ready`) batch for the tracker, or `null`, so a preview survives a reload or leaving the page | editor | 5b ✅ |
+| GET | `/api/ai/batches/:id` | one batch (creator only; others 404) | editor | 5b ✅ |
+| POST | `/api/ai/batches/:id/apply` | `{acceptedRefs[], edits?: {[ref]: {title?, dueDate?}}}` → `{applied, plannedThrough}`. One transaction: atomic claim (410 `PROPOSAL_EXPIRED` inside the 5-minute margin, 409 if already applied/rejected), 409 `PROPOSAL_STALE` if the plan changed (`planVersion`), tasks inserted with `source.batchProposalId`, `planning.generatedThrough` moved to the window end (even if some tasks were declined), activity `plan.changed`, progress refreshed | editor | 5b ✅ |
+| POST | `/api/ai/batches/:id/reject` | 204 | editor | 5b ✅ |
 | POST | `/api/trackers/:id/ai/modify` | `{instruction}` → proposal(kind `modification`, operations with before/after) | editor | 7 |
-| POST | `/api/ai/proposals/:id/apply` | `{acceptedOperationIds[], edits?: {[opId]: partialAfter}}` → `{tracker, progress, applied: n}`. 409 `PROPOSAL_STALE` if anything changed | editor | 5 |
+| POST | `/api/ai/proposals/:id/apply` | `{acceptedOperationIds[], edits?: {[opId]: partialAfter}}` → `{tracker, progress, applied: n}`. 409 `PROPOSAL_STALE` if anything changed | editor | 7 |
+
+Phase 5b implemented task batches with their own `/api/ai/batches/*` routes and task `ref`s instead of the generic operations format. Phase 7 (modification proposals) may fold both into `/api/ai/proposals/:id/apply`.
 | POST | `/api/trackers/:id/ai/assist` | `{kind:'explain_task'|'review_questions'|'weekly_review'|'next_steps', taskId?, milestoneId?, question?, includeNotes?}` → `{title, markdown, items?}`. Read-only | viewer | 7 |
 
 ### Sharing and friends (Phase 9)

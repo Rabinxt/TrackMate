@@ -219,14 +219,7 @@ export function habitPeriodProgress(
   checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
   today: CalendarDate,
 ): { done: number; total: number; percent: number } {
-  if (!w.endDate) {
-    const s = habitStats(w, checkIns, today);
-    return {
-      done: s.done,
-      total: s.done + s.missed,
-      percent: s.completionRate === null ? 0 : Math.round(s.completionRate * 1000) / 10,
-    };
-  }
+  if (!w.endDate) return rollingCompletion(w, checkIns, today, ROLLING_WINDOW_DAYS);
   let total = 0;
   let done = 0;
   if (w.schedule.type === 'times_per_week') {
@@ -261,4 +254,75 @@ export function habitPeriodProgress(
     total,
     percent: total ? Math.min(100, Math.round((done / total) * 1000) / 10) : 0,
   };
+}
+
+/** Open-ended habits are measured over a rolling window (review decision, Phase 5b). */
+export const ROLLING_WINDOW_DAYS = 30;
+
+/**
+ * Completion over the last `days` calendar days (today included as pending, never missed):
+ * done / (done + missed), skips excused. The schedule keeps its real anchor (the habit's start), so
+ * every-N-days habits don't shift when the window moves. Weekly habits count the weeks that overlap
+ * the window, each needing only the days it has inside the window.
+ */
+export function rollingCompletion(
+  w: HabitWindow,
+  checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
+  today: CalendarDate,
+  days: number,
+): { done: number; total: number; percent: number } {
+  const from =
+    addDays(today, -(days - 1)) > w.startDate ? addDays(today, -(days - 1)) : w.startDate;
+  if (from > today) return { done: 0, total: 0, percent: 0 };
+  let done = 0;
+  let total = 0;
+  if (w.schedule.type === 'times_per_week') {
+    const weeks = weeksInWindow(w, checkIns, from, today);
+    done = weeks.met;
+    total = weeks.met + weeks.missed;
+  } else {
+    for (let d = from; d <= today; d = addDays(d, 1)) {
+      if (!isScheduled(w, d)) continue;
+      const status = checkIns.get(d);
+      if (status === 'skipped') continue;
+      if (status === 'done') {
+        done += 1;
+        total += 1;
+      } else if (d !== today) {
+        total += 1; // missed; today stays pending
+      }
+    }
+  }
+  return { done, total, percent: total ? Math.round((done / total) * 1000) / 10 : 0 };
+}
+
+/** Weeks overlapping [from, today]: met, or missed (the current week is pending unless already met). */
+function weeksInWindow(
+  w: HabitWindow,
+  checkIns: ReadonlyMap<CalendarDate, CheckInStatus>,
+  from: CalendarDate,
+  today: CalendarDate,
+): { met: number; missed: number } {
+  const target = Math.max(1, w.schedule.timesPerWeek ?? 1);
+  let met = 0;
+  let missed = 0;
+  for (let ws = weekStart(from, w.weekStartsOn); ws <= today; ws = addDays(ws, 7)) {
+    let available = 0;
+    let done = 0;
+    let skipped = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(ws, i);
+      if (d < from || d > today) continue;
+      available += 1;
+      const s = checkIns.get(d);
+      if (s === 'done') done += 1;
+      else if (s === 'skipped') skipped += 1;
+    }
+    const required = Math.max(0, Math.min(target, available) - skipped);
+    if (required === 0) continue; // fully excused
+    const isCurrent = today <= addDays(ws, 6);
+    if (done >= required) met += 1;
+    else if (!isCurrent) missed += 1;
+  }
+  return { met, missed };
 }

@@ -225,7 +225,7 @@ Limitation (accepted for MVP): per-set fitness detail (e.g. 3×5 @ 100 kg) is st
 ### 2.11 `notes`
 `userId` (author), `trackerId`, `taskId` (nullable), `title` ≤160, `content` (markdown) ≤20,000, `createdAt`, `updatedAt`.
 Indexes: `{ trackerId: 1, updatedAt: -1 }`, `{ userId: 1, updatedAt: -1 }`, `{ taskId: 1 }`.
-Only the author can edit or delete a note ("do not overwrite user-written notes"). An owner can delete notes on their tracker only by deleting the tracker.
+Only the author can edit or delete a note ("do not overwrite user-written notes"). An owner can delete notes on their tracker only by deleting the tracker. ✅ Phase 5b. Search (`q`) is a case-insensitive regex on title/content built from escaped user text; fine at this scale, and a text index is the upgrade path.
 
 ### 2.12 `activityLogs`
 | Field | Type | Notes |
@@ -256,7 +256,8 @@ A draft or proposal produced by AI and awaiting user approval.
 | `input` | `{ prompt ≤4000, options, answers[] }` | kept for regenerate/revise; expires with the doc |
 | `brief` | AiBrief | |
 | `draft` | NewTrackerDraft (validated) | `new_tracker` only; editable by the user |
-| `operations` | Operation[] with `id`, `before`, `after`, `accepted` | `task_batch` / `modification` |
+| `operations` | Operation[] with `id`, `before`, `after`, `accepted` | `modification` (Phase 7) |
+| `draft` (task_batch) | `{window:{from,to}, generatedThrough, basePlanVersion, tasks:[{ref, milestoneId, title, description, dueDate, estimatedMinutes, priority, completionCriteria, dependsOn[], resources[]}], warnings[]}` | ✅ Phase 5b: the batch's tasks, keyed by `ref`; `basePlanVersion` is the staleness check |
 | `basePlanVersion` | int | staleness check |
 | `entityVersions` | `{ id, updatedAt }[]` | staleness check |
 | `revision` | int | increments on revise/edit |
@@ -294,7 +295,7 @@ Indexes: `{ pairKey: 1 }` unique, `{ addresseeId: 1, status: 1 }`, `{ requesterI
 | 3 Vertical slice ✅ | `users`, `sessions`, `trackers`, `trackerMembers` (owner rows), `sections`, `milestones`, `tasks`, `activityLogs`, `progressSnapshots` (created with indexes at startup by `ensureModels()`). `trackers.planning` holds only `{ generatedThrough, batchWeeks }` until Phase 4 adds `brief` |
 | 4 AI generation ✅ | `aiProposals`, `aiUsage`, plus **`habits`** (definitions only) and `trackers.configuration.metrics`, pulled forward from Phase 5 so habit and metric trackers (§21 C, E, F) can be saved |
 | 5 Habits & metrics ✅ | `entries` (check-ins + logs; unique partial index for one check-in per habit/user/day) |
-| 5b | `notes` |
+| 5b | `notes` ✅; `tasks.source.batchProposalId`; `aiProposals` of kind `task_batch` (draft holds the batch); habits/metrics created by hand |
 | 9 Sharing | `invitations`, `friendships`, `authTokens` (`email_verify`) |
 | 10 Hardening | `authTokens` gains `password_reset` |
 
@@ -325,6 +326,7 @@ Enforced server-side by `requireTrackerRole` plus service checks.
 | Read tracker, plan, progress, analytics, activity, notes | ✓ | ✓ | ✓ |
 | Create/edit/complete tasks, milestones, sections; check-ins; entries | | ✓ | ✓ |
 | Create notes; edit/delete **own** notes | | ✓ | ✓ |
+| Create, edit and archive habits | | ✓ | ✓ |
 | Edit tracker title/description/dates/goal | | ✓ | ✓ |
 | Edit configuration (modules, progress model, metrics), status, archive | | | ✓ |
 | AI: assist (read-only) | ✓ | ✓ | ✓ |

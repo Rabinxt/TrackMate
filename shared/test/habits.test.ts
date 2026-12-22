@@ -6,6 +6,8 @@ import {
   habitStats,
   isScheduled,
   metricTargetProgress,
+  rollingCompletion,
+  ROLLING_WINDOW_DAYS,
   todayIn,
   trackerProgress,
   weekStart,
@@ -299,5 +301,97 @@ describe('trackerProgress for habit and metric models', () => {
       trackerProgress({ ...base, model: 'metric_target', metric: { percent: null, current: null } })
         .isEmpty,
     ).toBe(true);
+  });
+});
+
+describe('30-day rolling completion for habits without an end date', () => {
+  const start = '2027-01-04';
+  // Build check-ins: done on every day of a date range.
+  const doneRange = (from: string, n: number, map = new Map<string, CheckInStatus>()) => {
+    let d = from;
+    for (let i = 0; i < n; i++) {
+      map.set(d, 'done');
+      d = addDaysLocal(d, 1);
+    }
+    return map;
+  };
+  const addDaysLocal = (d: string, n: number) => {
+    const t = new Date(`${d}T00:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  };
+
+  it('only the last 30 days count: old misses drop out of the window', () => {
+    // Started 4 Jan; days 4 Jan–2 Feb all missed; 3 Feb–4 Mar (30 days) all done; today 5 Mar pending.
+    const w = win({}, { startDate: start });
+    const map = doneRange('2027-02-03', 30);
+    const p = rollingCompletion(w, map, '2027-03-05', ROLLING_WINDOW_DAYS);
+    expect(p).toEqual({ done: 29, total: 29, percent: 100 }); // window 4 Feb–5 Mar; today pending
+    expect(habitPeriodProgress(w, map, '2027-03-05').percent).toBe(100);
+    // The all-time completion rate would be far lower.
+    expect(habitStats(w, map, '2027-03-05').completionRate).toBeCloseTo(30 / 60);
+  });
+
+  it('half done in the window → 50%; skips are excused; today is pending', () => {
+    const w = win({}, { startDate: start });
+    const map = new Map<string, CheckInStatus>();
+    // Window for today = 3 Feb is 5 Jan–3 Feb (30 days). Do every other day 5 Jan–1 Feb (14 done, 14 missed).
+    for (let i = 0; i < 28; i++) if (i % 2 === 0) map.set(addDaysLocal('2027-01-05', i), 'done');
+    map.set('2027-02-02', 'skipped');
+    expect(rollingCompletion(w, map, '2027-02-03', 30)).toEqual({
+      done: 14,
+      total: 28,
+      percent: 50,
+    });
+  });
+
+  it('young habits use only the days since they started', () => {
+    const w = win({}, { startDate: start });
+    expect(rollingCompletion(w, ci({ '2027-01-04': 'done' }), '2027-01-05', 30)).toEqual({
+      done: 1,
+      total: 1,
+      percent: 100,
+    });
+    expect(rollingCompletion(w, new Map(), '2027-01-01', 30)).toEqual({
+      done: 0,
+      total: 0,
+      percent: 0,
+    });
+  });
+
+  it('every-N-days habits keep their anchor as the window moves', () => {
+    const every3 = win({ type: 'every_n_days', intervalDays: 3 }, { startDate: start });
+    // Due every 3 days from 4 Jan. Today 4 Mar → window 3 Feb–4 Mar: due 3 Feb, 6 Feb, … 2 Mar.
+    const due: string[] = [];
+    for (let d = '2027-02-03'; d <= '2027-03-04'; d = addDaysLocal(d, 1))
+      if (isScheduled(every3, d)) due.push(d);
+    expect(due[0]).toBe('2027-02-03'); // 30 days after the anchor, not "window start + 3"
+    expect(due.at(-1)).toBe('2027-03-02');
+    expect(due).toHaveLength(10);
+    const map = new Map<string, CheckInStatus>(due.slice(0, 5).map((d) => [d, 'done']));
+    expect(rollingCompletion(every3, map, '2027-03-04', 30)).toEqual({
+      done: 5,
+      total: 10,
+      percent: 50,
+    });
+  });
+
+  it('weekly habits count met and missed weeks inside the window', () => {
+    const w3 = win({ type: 'times_per_week', timesPerWeek: 2 }, { startDate: start });
+    // Today Wed 3 Feb; window 5 Jan–3 Feb. Weeks (Mon start): 4 Jan (only Tue–Sun inside), 11, 18, 25 Jan, 1 Feb (current).
+    const map = ci({
+      '2027-01-05': 'done',
+      '2027-01-06': 'done', // week of 4 Jan: met
+      '2027-01-12': 'done', // week of 11 Jan: 1 of 2 → missed
+      '2027-01-19': 'done',
+      '2027-01-20': 'done', // met
+      // week of 25 Jan: nothing → missed
+      '2027-02-01': 'done', // current week: 1 of 2 → pending
+    });
+    expect(rollingCompletion(w3, map, '2027-02-03', 30)).toEqual({
+      done: 2,
+      total: 4,
+      percent: 50,
+    });
   });
 });

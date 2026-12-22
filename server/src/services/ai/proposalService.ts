@@ -129,7 +129,7 @@ function assertEditable(p: ProposalRow): void {
 const slideExpiry = (now: Date) => new Date(now.getTime() + PROPOSAL_TTL_MS);
 
 /** Runs one AI step: quota check, call, usage record, and AI errors mapped to the API envelope. */
-async function aiStep<T>(
+export async function aiStep<T>(
   deps: AiServiceDeps,
   actor: Actor,
   proposalId: Types.ObjectId | null,

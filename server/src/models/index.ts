@@ -206,7 +206,10 @@ const taskSchema = new Schema(
     completedAt: { type: Date, default: null },
     completedOn: { ...calendarDate, default: null },
     completedBy: { ...ref('User'), default: null },
-    source: { kind: { type: String, enum: ['manual', 'ai'], default: 'manual' } },
+    source: {
+      kind: { type: String, enum: ['manual', 'ai'], default: 'manual' },
+      batchProposalId: { ...ref('AiProposal'), default: null },
+    },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
@@ -303,6 +306,23 @@ entrySchema.index(
 );
 entrySchema.index({ trackerId: 1, date: 1 });
 entrySchema.index({ trackerId: 1, 'values.metric': 1, date: 1 });
+
+// ---------------------------------------------------------------- notes (DATABASE §2.11)
+
+const noteSchema = new Schema(
+  {
+    userId: { ...ref('User'), required: true }, // author; only the author edits or deletes
+    trackerId: { ...ref('Tracker'), required: true },
+    taskId: { ...ref('Task'), default: null },
+    title: { type: String, default: '', maxlength: 160 },
+    // Markdown as written; rendered without raw HTML on the client.
+    content: { type: String, required: true, maxlength: 20_000 },
+  },
+  { timestamps: true },
+);
+noteSchema.index({ trackerId: 1, updatedAt: -1 });
+noteSchema.index({ userId: 1, updatedAt: -1 });
+noteSchema.index({ taskId: 1 });
 
 // ---------------------------------------------------------------- AI proposals & usage
 
@@ -460,6 +480,8 @@ export const ActivityLog = mongoose.model('ActivityLog', activityLogSchema);
 export const ProgressSnapshot = mongoose.model('ProgressSnapshot', progressSnapshotSchema);
 export const Habit = mongoose.model('Habit', habitSchema);
 export const Entry = mongoose.model('Entry', entrySchema);
+export const Note = mongoose.model('Note', noteSchema);
+export type NoteDoc = WithId<InferSchemaType<typeof noteSchema>>;
 export type EntryDoc = WithId<InferSchemaType<typeof entrySchema>>;
 export const AiProposal = mongoose.model('AiProposal', aiProposalSchema);
 export const AiUsage = mongoose.model('AiUsage', aiUsageSchema);
@@ -480,6 +502,7 @@ export async function ensureModels(): Promise<void> {
       ProgressSnapshot,
       Habit,
       Entry,
+      Note,
       AiProposal,
       AiUsage,
     ].map(async (m) => {

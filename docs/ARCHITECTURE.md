@@ -173,7 +173,7 @@ Progress models (per tracker, `configuration.progress.model`):
 |---|---|---|
 | `tasks` | Σ weight(completed) / Σ weight(eligible) | small manual task lists |
 | `milestones` | Weighted average of milestone progress. A milestone's progress = its task fraction, 100% if manually completed, 0 if it has no tasks yet, **capped below 100% until it is fully planned** (see below) | **AI-generated plans** (learning, project, exam) |
-| `habit` | Average over habits of done / scheduled occurrences across the habit's **whole period** (e.g. 9 of 91 days of a 90-day challenge), skips excused; without an end date, the completion rate to date. Uses the owner's check-ins and "today" | habit trackers |
+| `habit` | Average over habits of done / scheduled occurrences across the habit's **whole period** (e.g. 9 of 91 days of a 90-day challenge), skips excused; without an end date, a **30-day rolling completion rate** (done / (done + missed) over the last 30 days, today pending, anchored to the habit's real start). Uses the owner's check-ins and "today" | habit trackers |
 | `metric_target` | (current − baseline) / (target − baseline) using the metric's aggregation and direction. For "decrease" goals without a baseline, the first recorded value is the baseline. Totals include every member's logs and done check-ins | finance, measurable goals |
 
 **Why `milestones` is the default for AI plans:** under D1 only 2–4 weeks of tasks exist at first. With the `tasks` model, finishing week 1 of a six-month plan would show ~50% progress. Weighting by milestones (all generated up front) keeps the percentage honest while tasks arrive in batches.
@@ -341,6 +341,8 @@ Each step is one short request, so every call stays well inside the proxy and ti
 Batch window: 2 weeks by default for daily plans and 4 weeks when there are ≤3 study days a week (`AI_TASK_BATCH_WEEKS_MIN/MAX`). `trackers.planning.generatedThrough` records the last date covered.
 
 **Next batches:** when fewer than 7 days of generated tasks remain, the tracker shows "Plan the next 2 weeks". `POST /api/trackers/:id/ai/task-batch` sends the outline for the upcoming milestones, completion stats (done/skipped/overdue counts per milestone, average actual vs estimated minutes) and any titles of unfinished tasks. Gemini returns new tasks as a `task_batch` proposal, the user previews it (and can edit or deselect tasks) and approves it, and it is applied in a transaction. Later batches can therefore adapt to real pace, which a single up-front generation can't.
+
+*As built (Phase 5b):* the "AI plan" panel is always available to editors while weeks remain unplanned (not only in the last 7 days), with a choice of 1–4 weeks. The server sends the tracker's current milestones (as `m1…mN` aliases mapped back to ids), the window, and a numbers-only `<progress_so_far>` summary: tasks due, completed, skipped and still open, the actual/estimated time ratio, and a "keep it lighter" hint when more than 3 are open. Unfinished task titles are not sent yet. The batch is stored as an `aiProposals` document (kind `task_batch`, 7-day TTL), shown until applied or discarded, so the user can leave and come back. Apply uses the same atomic claim as save-from-proposal plus a `planVersion` staleness check (milestone and section edits bump it). The UI shows "Still working, Google's AI is busy." after 20 s.
 
 Habit and metric-only trackers (Tests C, E, F) skip step 3: the outline already contains everything.
 

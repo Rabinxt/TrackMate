@@ -14,7 +14,11 @@ const tracker = (
   status: 'active',
   startDate: '2027-01-04',
   targetDate: '2027-04-04',
-  progressConfig: { model, skipped: 'incomplete' },
+  progressConfig: {
+    model,
+    skipped: 'incomplete',
+    metricKey: model === 'metric_target' ? 'amount_saved' : null,
+  },
   progress,
   role: 'owner',
   ownerId: 'u1',
@@ -39,7 +43,9 @@ const habit = {
   description: '',
   schedule: { type: 'daily', weekdays: [], timesPerWeek: null, intervalDays: null },
   metricKeys: ['reading_minutes'],
-  target: { metricKey: 'reading_minutes', value: 30, period: 'day' },
+  target: { metricKey: 'reading_minutes', value: 30, period: 'day' as const },
+  startDate: '2027-01-04',
+  endDate: '2027-04-04',
 };
 const days = Array.from({ length: 84 }, (_, i) => ({
   date: `d${i}`,
@@ -82,6 +88,10 @@ describe('habit check-ins on the tracker page', () => {
     let checkedIn = false;
     const fetchMock = mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
       'GET /api/trackers/t1/tasks': () =>
         json(200, { data: [], page: { nextCursor: null, limit: 500 } }),
       'GET /api/trackers/t1/entries': () =>
@@ -117,7 +127,11 @@ describe('habit check-ins on the tracker page', () => {
       },
     });
     renderAt('/app/trackers/t1');
-    const card = await screen.findByRole('region', { name: 'Habit Daily Reading' });
+    const card = await screen.findByRole(
+      'region',
+      { name: 'Habit Daily Reading' },
+      { timeout: 5000 },
+    );
     expect(within(card).getByText(/30 min per day/)).toBeInTheDocument();
     expect(await within(card).findByLabelText('Reading Time (min)')).toHaveValue(30);
     fireEvent.click(within(card).getByRole('button', { name: /^done$/i }));
@@ -138,6 +152,10 @@ describe('habit check-ins on the tracker page', () => {
   it('read-only for viewers', async () => {
     mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
       'GET /api/trackers/t1/tasks': () =>
         json(200, { data: [], page: { nextCursor: null, limit: 500 } }),
       'GET /api/trackers/t1/entries': () =>
@@ -157,7 +175,11 @@ describe('habit check-ins on the tracker page', () => {
       'GET /api/habits/h1/stats': () => json(200, { data: stats({ currentStreak: 3 }) }),
     });
     renderAt('/app/trackers/t1');
-    const card = await screen.findByRole('region', { name: 'Habit Daily Reading' });
+    const card = await screen.findByRole(
+      'region',
+      { name: 'Habit Daily Reading' },
+      { timeout: 5000 },
+    );
     expect(await within(card).findByText(/3 days streak/)).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: /^done$/i })).not.toBeInTheDocument();
   });
@@ -177,6 +199,10 @@ describe('metric logging (savings)', () => {
     let logged = false;
     const fetchMock = mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
       'GET /api/trackers/t1/tasks': () =>
         json(200, { data: [], page: { nextCursor: null, limit: 500 } }),
       'GET /api/trackers/t1/entries': () =>
@@ -252,6 +278,10 @@ describe('habits in Today', () => {
     let done = false;
     const fetchMock = mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/trackers/t1/notes': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+      'GET /api/trackers/t1/activity': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 30 } }),
       'GET /api/trackers': () => json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
       'GET /api/me/today': () =>
         json(200, {

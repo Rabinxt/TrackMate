@@ -51,6 +51,7 @@ export function toTrackerDto(
     progressConfig: {
       model: t.configuration.progress.model,
       skipped: t.configuration.progress.skipped,
+      metricKey: t.configuration.progress.metricKey ?? null,
     },
     progress: {
       percent: p.percent,
@@ -146,5 +147,7 @@ export function toHabitDto(h: HabitDoc): Habit {
           period: h.target.period ?? 'day',
         }
       : null,
+    startDate: h.startDate,
+    endDate: h.endDate ?? null,
   };
 }
