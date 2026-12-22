@@ -74,7 +74,7 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | GET | `/api/me/calendar?from&to&trackerId?` | `{from, to, today, tasks:[{id, trackerId, trackerTitle, milestoneId, title, dueDate, status, priority}], habits:[{habitId, trackerId, trackerTitle, title, days:[{date, state: done\|skipped\|missed\|pending\|upcoming}]}]}` for your trackers (or one; non-members 404). Range ≤ 62 days; habit days use your check-ins, judged by the schedule in force on each day | 6 ✅ |
 | GET | `/api/me/activity` | paginated feed | 6 |
 | GET | `/api/me/analytics?range=30d` | cross-tracker analytics | 8 |
-| GET | `/api/me/ai-usage` | remaining quotas per request type | 4 |
+| GET | `/api/me/ai-usage` | `{windowHours, generations:{used,limit,resetsAt}, requests:{used,limit,resetsAt}, provider}`. Limits are a rolling 24 h; `resetsAt` (ISO, null below the limit) is when the next use frees up. A `429 AI_QUOTA_EXCEEDED` names that time in the user's timezone and carries `error.retryAt` |
 
 ### Trackers
 | Method | Path | Notes | Role | Phase |

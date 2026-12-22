@@ -42,6 +42,8 @@ export const ApiErrorBodySchema = z.object({
     code: ErrorCodeSchema,
     message: z.string(),
     fieldErrors: z.record(z.string(), z.array(z.string())).optional(),
+    /** ISO instant when the request can succeed again (daily AI limits). */
+    retryAt: z.string().optional(),
     requestId: z.string().optional(),
   }),
 });

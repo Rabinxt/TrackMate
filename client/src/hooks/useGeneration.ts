@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import type { IntakeRequest, Proposal } from '@trackmate/shared';
 import { aiApi } from '@/services/api/ai';
@@ -16,6 +16,7 @@ const POLL_MS = 1500;
  * draft page follows progress with `useProposal`.
  */
 export function useGeneration() {
+  const qc = useQueryClient();
   const [step, setStep] = useState<GenerationStep>('idle');
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [error, setError] = useState<ApiError | Error | null>(null);
@@ -43,6 +44,8 @@ export function useGeneration() {
       setError(err as Error);
       setStep('error');
       return null;
+    } finally {
+      void qc.invalidateQueries({ queryKey: ['ai-usage'] });
     }
   }
 

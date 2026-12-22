@@ -8,7 +8,11 @@ export function createQueryClient(): QueryClient {
   };
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError }),
+    // AI calls change the daily usage shown in limit notices.
+    mutationCache: new MutationCache({
+      onError,
+      onSettled: () => void client.invalidateQueries({ queryKey: ['ai-usage'] }),
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,

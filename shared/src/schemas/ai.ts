@@ -100,8 +100,17 @@ export type ProposalSummary = z.infer<typeof ProposalSummarySchema>;
 
 export const AiUsageSummarySchema = z.object({
   windowHours: z.number(),
-  generations: z.object({ used: z.number(), limit: z.number() }),
-  requests: z.object({ used: z.number(), limit: z.number() }),
+  /** `resetsAt`: when a slot frees again while at the limit (rolling 24 h); null below it. */
+  generations: z.object({
+    used: z.number(),
+    limit: z.number(),
+    resetsAt: z.string().nullable().default(null),
+  }),
+  requests: z.object({
+    used: z.number(),
+    limit: z.number(),
+    resetsAt: z.string().nullable().default(null),
+  }),
   provider: z.enum(['gemini', 'fake', 'none']),
 });
 export type AiUsageSummary = z.infer<typeof AiUsageSummarySchema>;

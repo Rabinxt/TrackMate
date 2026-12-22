@@ -60,6 +60,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
       code: appError.code,
       message: appError.message,
       ...(appError.fieldErrors ? { fieldErrors: appError.fieldErrors } : {}),
+      ...(appError.retryAt ? { retryAt: appError.retryAt.toISOString() } : {}),
       requestId: String(req.id),
     },
   };

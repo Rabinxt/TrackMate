@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { AiLimitNotice, useAiLimit } from '@/components/ai/AiLimitNotice';
 import { DraftsList } from '@/components/ai/DraftsList';
 import { GenerationProgress } from '@/components/ai/GenerationProgress';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function NewTrackerPage() {
   const [showOptions, setShowOptions] = useState(false);
   const [resumeError, setResumeError] = useState<unknown>(null);
   const busy = gen.step === 'understanding';
+  const planLimit = useAiLimit('generation');
   const resumeId = params.get('proposal');
   const { resume } = gen;
 
@@ -159,7 +161,8 @@ export function NewTrackerPage() {
               </Field>
             </div>
           )}
-          <Button type="submit" disabled={busy || prompt.trim().length < 3}>
+          <AiLimitNotice kind="generation" />
+          <Button type="submit" disabled={busy || planLimit.blocked || prompt.trim().length < 3}>
             <Sparkles /> Generate plan
           </Button>
         </form>

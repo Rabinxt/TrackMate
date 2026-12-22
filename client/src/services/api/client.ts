@@ -9,6 +9,8 @@ export class ApiError extends Error {
     message: string,
     public readonly fieldErrors?: Record<string, string[]>,
     public readonly requestId?: string,
+    /** When the request can succeed again (daily AI limits). */
+    public readonly retryAt?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -85,8 +87,8 @@ async function send(
   if (!res.ok) {
     const parsed = ApiErrorBodySchema.safeParse(json);
     if (parsed.success) {
-      const { code, message, fieldErrors, requestId } = parsed.data.error;
-      throw new ApiError(res.status, code, message, fieldErrors, requestId);
+      const { code, message, fieldErrors, requestId, retryAt } = parsed.data.error;
+      throw new ApiError(res.status, code, message, fieldErrors, requestId, retryAt);
     }
     throw new ApiError(res.status, 'BAD_RESPONSE', `The server returned an error (${res.status}).`);
   }

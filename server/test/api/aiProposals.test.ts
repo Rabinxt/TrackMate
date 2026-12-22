@@ -500,6 +500,23 @@ describe('AI unavailable, busy and quota', () => {
       generations: { used: 1, limit: 1 },
       provider: 'fake',
     });
+
+    // When it frees up: the oldest counted use + 24 h (rolling window), shown in the user's
+    // timezone (Australia/Sydney) in the message and as an instant for the UI.
+    const me = (await c.get('/api/auth/me').expect(200)).body.data;
+    const users = await AiUsage.find({ userId: me.id, status: 'success' })
+      .sort({ createdAt: 1 })
+      .lean();
+    const resetsAt = new Date(users[0]!.createdAt.getTime() + 24 * 3600_000).toISOString();
+    expect(limited.body.error.retryAt).toBe(resetsAt);
+    expect(usage.requests.resetsAt).toBe(resetsAt);
+    const local = new Intl.DateTimeFormat('en-AU', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'Australia/Sydney',
+    }).format(new Date(resetsAt));
+    expect(limited.body.error.message).toContain(`You can use AI again at ${local} on`);
+    expect(limited.body.error.message).toContain('(your time)');
   });
 
   it("the provider's daily-quota error becomes 429 AI_QUOTA_EXCEEDED (not retried)", async () => {

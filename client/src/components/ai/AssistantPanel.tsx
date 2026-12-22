@@ -14,6 +14,7 @@ import type {
 import { Lightbulb, LoaderCircle, Sparkles, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSlow } from '@/components/ai/GenerationProgress';
+import { AiLimitNotice, useAiLimit } from '@/components/ai/AiLimitNotice';
 import { ModificationReview } from '@/components/ai/ModificationReview';
 import { Button } from '@/components/ui/button';
 import { useNotify, useToast } from '@/components/ui/feedback';
@@ -120,6 +121,8 @@ export function AssistantPanel({
 }) {
   const assist = useAssist(trackerId);
   const { generate, apply, reject } = useModification(trackerId);
+  const requestLimit = useAiLimit('request');
+  const planLimit = useAiLimit('generation');
   const toast = useToast();
   const [kind, setKind] = useState<AssistKind>('weekly_review');
   const [taskId, setTaskId] = useState('');
@@ -225,10 +228,14 @@ export function AssistantPanel({
             />
             Include my notes (sent to the AI for this request only)
           </label>
+          <AiLimitNotice kind="request" />
           <Button
             onClick={ask}
             disabled={
-              assist.isPending || (needsTask && !taskId) || (needsTarget && !taskId && !milestoneId)
+              assist.isPending ||
+              requestLimit.blocked ||
+              (needsTask && !taskId) ||
+              (needsTarget && !taskId && !milestoneId)
             }
           >
             <Sparkles /> Ask
@@ -294,7 +301,7 @@ export function AssistantPanel({
                   key={p.preset}
                   variant="outline"
                   className="h-auto flex-col items-start gap-0.5 whitespace-normal py-2 text-left"
-                  disabled={generate.isPending}
+                  disabled={generate.isPending || planLimit.blocked}
                   onClick={() => propose(p.preset)}
                 >
                   <span>{p.label}</span>
@@ -324,9 +331,10 @@ export function AssistantPanel({
                 </Select>
               </Field>
             )}
+            <AiLimitNotice kind="generation" />
             <Button
               onClick={() => propose('custom')}
-              disabled={generate.isPending || instruction.trim().length < 3}
+              disabled={generate.isPending || planLimit.blocked || instruction.trim().length < 3}
             >
               <Wand2 /> Suggest changes
             </Button>

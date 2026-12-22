@@ -296,3 +296,28 @@ describe('read-only assists', () => {
     expect(JSON.parse(String(ask[1]!.body))).toEqual({ kind: 'explain_task', taskId: 'a' });
   });
 });
+
+describe('daily AI limit', () => {
+  it('says when the next plan change is available, in the user timezone, and disables the buttons', async () => {
+    mockApi({
+      ...base(),
+      'GET /api/me/ai-usage': () =>
+        json(200, {
+          data: {
+            windowHours: 24,
+            generations: { used: 10, limit: 10, resetsAt: '2027-01-06T03:40:00.000Z' },
+            requests: { used: 20, limit: 60, resetsAt: null },
+            provider: 'gemini',
+          },
+        }),
+    });
+    renderAt('/app/trackers/t1/assistant');
+    // user.timezone is Australia/Sydney: 03:40 UTC = 2:40 pm on Wed 6 Jan.
+    const notice = await screen.findByText(/AI plans and plan changes for the last 24 hours/);
+    expect(notice).toHaveTextContent(/2:40\s?pm on Wed,? 6 Jan/i);
+    expect(notice).toHaveTextContent('Australia/Sydney time');
+    expect(screen.getByRole('button', { name: /recover missed days/i })).toBeDisabled();
+    // Asking for help still works (requests are not at their limit).
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeEnabled();
+  });
+});

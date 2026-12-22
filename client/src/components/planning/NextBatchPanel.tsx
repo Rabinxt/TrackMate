@@ -6,6 +6,7 @@
 import type { Milestone, TaskBatchProposal, TrackerDetail } from '@trackmate/shared';
 import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { AiLimitNotice, useAiLimit } from '@/components/ai/AiLimitNotice';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Select } from '@/components/ui/field';
 import { useBatchMutations, useOpenBatch } from '@/hooks/usePlanning';
@@ -113,6 +114,7 @@ export function NextBatchPanel({
   milestones: Milestone[];
 }) {
   const open = useOpenBatch(trackerId, true);
+  const batchLimit = useAiLimit('request');
   const { generate } = useBatchMutations(trackerId);
   const [weeks, setWeeks] = useState('2');
   const [slow, setSlow] = useState(false);
@@ -182,6 +184,7 @@ export function NextBatchPanel({
           </div>
           <Button
             size="sm"
+            disabled={batchLimit.blocked}
             onClick={() => {
               abort.current = new AbortController();
               generate.mutate({ weeks: Number(weeks), signal: abort.current.signal });
@@ -191,6 +194,7 @@ export function NextBatchPanel({
           </Button>
         </div>
       )}
+      {!batch && nextBatch.status === 'available' && <AiLimitNotice kind="request" />}
       {!generate.isPending && (
         <FormError
           message={

@@ -32,6 +32,46 @@ async function countSince(userId: Types.ObjectId, since: Date, types?: string[])
   });
 }
 
+/**
+ * When the rolling 24-hour window frees a slot again: the moment enough of the oldest counted
+ * uses age out for the count to drop below the limit. null when below the limit already.
+ */
+async function nextSlotAt(
+  userId: Types.ObjectId,
+  since: Date,
+  limit: number,
+  types?: string[],
+): Promise<Date | null> {
+  const rows = await AiUsage.find({
+    userId,
+    createdAt: { $gte: since },
+    ...(types ? { requestType: { $in: types } } : {}),
+    status: { $in: ['success', 'invalid_output'] },
+  })
+    .sort({ createdAt: 1 })
+    .select('createdAt')
+    .lean();
+  if (rows.length < limit) return null;
+  const freeing = rows[rows.length - limit]!; // once this one ages out, used = limit - 1
+  return new Date(freeing.createdAt.getTime() + WINDOW_MS);
+}
+
+/** "3:40 pm on Thu 24 Dec" in the user's timezone. */
+export function formatLocal(at: Date, timeZone: string): string {
+  const time = new Intl.DateTimeFormat('en-AU', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  }).format(at);
+  const day = new Intl.DateTimeFormat('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone,
+  }).format(at);
+  return `${time} on ${day}`;
+}
+
 export async function assertQuota(
   actor: Actor,
   quotas: AiQuotas,
@@ -41,23 +81,35 @@ export async function assertQuota(
   const since = new Date(now.getTime() - WINDOW_MS);
   const requests = await countSince(actor.userId, since);
   if (requests >= quotas.requests) {
+    const at =
+      (await nextSlotAt(actor.userId, since, quotas.requests)) ??
+      new Date(now.getTime() + WINDOW_MS);
     throw new AppError(
       'AI_QUOTA_EXCEEDED',
       429,
-      "You've used today's AI requests. Please try again tomorrow, or create the tracker manually.",
+      `You've used all ${quotas.requests} AI requests for the last 24 hours. You can use AI again at ${formatLocal(at, actor.timezone)} (your time). Everything else keeps working.`,
+      undefined,
+      at,
     );
   }
-  if (
-    kind === 'generation' &&
-    (await countSince(actor.userId, since, GENERATION_TYPES)) >= quotas.generations
-  ) {
-    throw new AppError(
-      'AI_QUOTA_EXCEEDED',
-      429,
-      "You've reached today's limit for AI-generated plans. Please try again tomorrow, or create the tracker manually.",
-    );
+  if (kind === 'generation') {
+    const used = await countSince(actor.userId, since, GENERATION_TYPES);
+    if (used >= quotas.generations) {
+      const at =
+        (await nextSlotAt(actor.userId, since, quotas.generations, GENERATION_TYPES)) ??
+        new Date(now.getTime() + WINDOW_MS);
+      throw new AppError(
+        'AI_QUOTA_EXCEEDED',
+        429,
+        `You've used all ${quotas.generations} AI plans and plan changes for the last 24 hours. You can create another at ${formatLocal(at, actor.timezone)} (your time). You can still create and edit trackers by hand.`,
+        undefined,
+        at,
+      );
+    }
   }
 }
+
+const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 export async function usageSummary(
   actor: Actor,
@@ -71,8 +123,13 @@ export async function usageSummary(
     generations: {
       used: await countSince(actor.userId, since, GENERATION_TYPES),
       limit: quotas.generations,
+      resetsAt: iso(await nextSlotAt(actor.userId, since, quotas.generations, GENERATION_TYPES)),
     },
-    requests: { used: await countSince(actor.userId, since), limit: quotas.requests },
+    requests: {
+      used: await countSince(actor.userId, since),
+      limit: quotas.requests,
+      resetsAt: iso(await nextSlotAt(actor.userId, since, quotas.requests)),
+    },
     provider,
   };
 }
