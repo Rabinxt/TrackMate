@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Task, TaskCreateInput, TrackerCreateInput, TrackerDetail } from '@trackmate/shared';
-import { trackersApi, type MilestoneInput } from '@/services/api/trackers';
+import type {
+  Task,
+  TaskCreateInput,
+  TaskUpdateInput,
+  TrackerCreateInput,
+  TrackerDetail,
+  TrackerUpdateInput,
+} from '@trackmate/shared';
+import { trackersApi, type MilestoneInput, type TrackerListParams } from '@/services/api/trackers';
 
 export const keys = {
   trackers: ['trackers'] as const,
@@ -9,7 +16,12 @@ export const keys = {
   today: ['today'] as const,
 };
 
-export const useTrackers = () => useQuery({ queryKey: keys.trackers, queryFn: trackersApi.list });
+export const useTrackers = (params: TrackerListParams = {}) =>
+  useQuery({
+    queryKey: Object.keys(params).length ? [...keys.trackers, params] : keys.trackers,
+    queryFn: () => trackersApi.list(params),
+    placeholderData: (prev) => prev, // keep the list while a new filter loads
+  });
 export const useToday = () => useQuery({ queryKey: keys.today, queryFn: trackersApi.today });
 export const useTracker = (id: string) =>
   useQuery({ queryKey: keys.tracker(id), queryFn: () => trackersApi.get(id) });
@@ -17,7 +29,7 @@ export const useTasks = (trackerId: string) =>
   useQuery({ queryKey: keys.tasks(trackerId), queryFn: () => trackersApi.tasks(trackerId) });
 
 /** After any plan change: the tracker (progress, milestones), its tasks, lists and today. */
-function useInvalidateTracker() {
+export function useInvalidateTracker() {
   const qc = useQueryClient();
   return (trackerId: string) =>
     Promise.all([
@@ -50,6 +62,32 @@ export function useDeleteTracker() {
   });
 }
 
+export function useUpdateTracker(trackerId: string) {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: (input: TrackerUpdateInput) => trackersApi.update(trackerId, input),
+    onSuccess: () => invalidate(trackerId),
+  });
+}
+
+export function useMilestoneMutations(trackerId: string) {
+  const invalidate = useInvalidateTracker();
+  const done = () => invalidate(trackerId);
+  return {
+    update: useMutation({
+      mutationFn: (v: { id: string; body: Partial<MilestoneInput> }) =>
+        trackersApi.updateMilestone(v.id, v.body),
+      onSuccess: done,
+    }),
+    remove: useMutation({ mutationFn: trackersApi.deleteMilestone, onSuccess: done }),
+    setCompleted: useMutation({
+      mutationFn: (v: { id: string; completed: boolean }) =>
+        trackersApi.setMilestoneCompleted(v.id, v.completed),
+      onSuccess: done,
+    }),
+  };
+}
+
 export function useCreateMilestone(trackerId: string) {
   const invalidate = useInvalidateTracker();
   return useMutation({
@@ -63,6 +101,14 @@ export function useCreateTask(trackerId: string) {
   return useMutation({
     mutationFn: (input: Partial<TaskCreateInput> & { title: string }) =>
       trackersApi.createTask(trackerId, input),
+    onSuccess: () => invalidate(trackerId),
+  });
+}
+
+export function useUpdateTask(trackerId: string) {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: (v: { id: string; body: TaskUpdateInput }) => trackersApi.updateTask(v.id, v.body),
     onSuccess: () => invalidate(trackerId),
   });
 }
@@ -102,9 +148,19 @@ export function useToggleTask(trackerId: string) {
     onError: (_err, _task, ctx) => {
       if (ctx?.previous) qc.setQueryData(keys.tasks(trackerId), ctx.previous);
     },
-    onSuccess: ({ progress }) => {
+    onSuccess: ({ progress, milestones }) => {
+      const byId = new Map(milestones.map((m) => [m.id, m.progress]));
       qc.setQueryData<TrackerDetail>(keys.tracker(trackerId), (d) =>
-        d ? { ...d, tracker: { ...d.tracker, progress } } : d,
+        d
+          ? {
+              ...d,
+              tracker: { ...d.tracker, progress },
+              milestones: d.milestones.map((m) => ({
+                ...m,
+                progress: byId.get(m.id) ?? m.progress,
+              })),
+            }
+          : d,
       );
     },
     onSettled: () => invalidate(trackerId),

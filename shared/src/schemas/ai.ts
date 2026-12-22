@@ -57,6 +57,15 @@ export const ProposalStatusSchema = z.enum([
   'failed',
 ]);
 
+export const GENERATION_STEPS = ['outline', 'tasks'] as const;
+export const GenerationSchema = z.object({
+  state: z.enum(['idle', 'running', 'done', 'failed']),
+  step: z.enum(GENERATION_STEPS).nullable(),
+  startedAt: z.string().nullable(),
+  error: z.object({ code: z.string(), message: z.string() }).nullable(),
+});
+export type Generation = z.infer<typeof GenerationSchema>;
+
 export const ProposalSchema = z.object({
   id: z.string(),
   status: ProposalStatusSchema,
@@ -72,8 +81,22 @@ export const ProposalSchema = z.object({
   warnings: z.array(z.string()),
   expiresAt: z.string().nullable(),
   appliedTrackerId: z.string().nullable(),
+  /** Server-side generation of the outline and first tasks (Phase 6): survives leaving the page. */
+  generation: GenerationSchema.default({ state: 'idle', step: null, startedAt: null, error: null }),
 });
 export type Proposal = z.infer<typeof ProposalSchema>;
+
+/** An in-progress plan for the "Drafts" list. */
+export const ProposalSummarySchema = z.object({
+  id: z.string(),
+  status: ProposalStatusSchema,
+  title: z.string().nullable(),
+  prompt: z.string(),
+  generation: GenerationSchema,
+  updatedAt: z.string(),
+  expiresAt: z.string().nullable(),
+});
+export type ProposalSummary = z.infer<typeof ProposalSummarySchema>;
 
 export const AiUsageSummarySchema = z.object({
   windowHours: z.number(),

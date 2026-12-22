@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   CATEGORY_PRESETS,
   PRIORITIES,
@@ -13,7 +12,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { FullPageSpinner } from '@/components/auth/RequireAuth';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Select } from '@/components/ui/field';
-import { aiUnavailable } from '@/hooks/useGeneration';
+import { GenerationProgress } from '@/components/ai/GenerationProgress';
+import { aiUnavailable, proposalKey, useProposal } from '@/hooks/useGeneration';
 import { errorMessage } from '@/lib/errors';
 import { aiApi } from '@/services/api/ai';
 import { ApiError } from '@/services/api/client';
@@ -23,14 +23,16 @@ import { keys } from '@/hooks/useTrackers';
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
 
-/** Preview and edit a generated plan; nothing is created until "Save tracker". */
+/**
+ * Preview and edit a generated plan; nothing is created until "Save tracker". While the outline
+ * and first tasks are still being generated on the server, shows the progress (polled), so this
+ * page can be left and reopened from Drafts at any time.
+ */
 export function DraftEditorPage() {
   const { id = '' } = useParams();
-  const query = useQuery({
-    queryKey: ['proposal', id],
-    queryFn: () => aiApi.proposal(id),
-    staleTime: Infinity,
-  });
+  const query = useProposal(id);
+  const qc = useQueryClient();
+  const [retryError, setRetryError] = useState<unknown>(null);
   if (query.isPending) return <FullPageSpinner />;
   if (query.isError) {
     const gone = query.error instanceof ApiError && query.error.status === 404;
@@ -59,13 +61,66 @@ export function DraftEditorPage() {
       </div>
     );
   }
-  if (!p.draft) {
+  if (p.status === 'clarifying') {
     return (
       <div className="space-y-4 py-12 text-center">
-        <h1 className="text-xl font-semibold">This plan isn't ready yet</h1>
+        <h1 className="text-xl font-semibold">This plan needs your answers</h1>
         <Button asChild>
-          <Link to="/app/new">Start again</Link>
+          <Link to={`/app/new?proposal=${p.id}`}>Answer the questions</Link>
         </Button>
+      </div>
+    );
+  }
+  const g = p.generation;
+  const incomplete = !p.draft || p.needsTasks;
+  if (g.state === 'running') {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 py-8">
+        <h1 className="text-xl font-semibold">Building your plan</h1>
+        <p className="line-clamp-3 text-sm text-muted-foreground">{p.prompt}</p>
+        <GenerationProgress step={g.step ?? 'outline'} startedAt={g.startedAt} leaveHint />
+      </div>
+    );
+  }
+  if (incomplete) {
+    const retry = async () => {
+      setRetryError(null);
+      try {
+        qc.setQueryData(proposalKey(p.id), await aiApi.generate(p.id));
+      } catch (err) {
+        setRetryError(err);
+      }
+    };
+    const failure = g.state === 'failed' ? g.error : null;
+    return (
+      <div className="mx-auto max-w-xl space-y-4 py-8">
+        <h1 className="text-xl font-semibold">
+          {failure
+            ? 'Planning stopped'
+            : p.draft
+              ? 'Your plan needs its first tasks'
+              : 'This plan is not built yet'}
+        </h1>
+        <p className="line-clamp-3 text-sm text-muted-foreground">{p.prompt}</p>
+        {failure && <FormError message={failure.message} />}
+        <FormError message={retryError ? errorMessage(retryError) : null} />
+        <div className="flex flex-wrap gap-2">
+          {failure?.code !== 'AI_QUOTA_EXCEEDED' && (
+            <Button onClick={() => void retry()}>
+              <RefreshCw /> {failure ? 'Try again' : 'Continue planning'}
+            </Button>
+          )}
+          <Button
+            asChild
+            variant={
+              failure && ['AI_UNAVAILABLE', 'AI_QUOTA_EXCEEDED'].includes(failure.code)
+                ? 'default'
+                : 'ghost'
+            }
+          >
+            <Link to="/app/trackers?create=manual">Create the tracker manually instead</Link>
+          </Button>
+        </div>
       </div>
     );
   }

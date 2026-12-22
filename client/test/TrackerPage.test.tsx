@@ -109,12 +109,16 @@ describe('TrackerPage', () => {
         });
       },
     });
-    renderAt('/app/trackers/t1');
+    renderAt('/app/trackers/t1/tasks');
     expect(await screen.findByRole('heading', { name: 'Learn Linux' })).toBeInTheDocument();
     const summary = screen.getByTestId('tracker-progress');
     expect(within(summary).getByText('0% complete')).toBeInTheDocument();
     expect(within(summary).getByText(/expected by today 25%/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Milestone Week 1: Shell' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('region', { name: 'Milestone Week 1: Shell' }),
+    ).toBeInTheDocument();
+    // Show completed tasks too, so the completed one stays in the list.
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }));
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Complete Install a distro' }));
     await waitFor(() => expect(within(summary).getByText('50% complete')).toBeInTheDocument());
@@ -147,10 +151,12 @@ describe('TrackerPage', () => {
           },
         }),
     });
-    renderAt('/app/trackers/t1');
+    renderAt('/app/trackers/t1/tasks');
     expect(
       await screen.findByRole('checkbox', { name: 'Complete Install a distro' }),
     ).toBeDisabled();
+    const tabs = screen.getByRole('navigation', { name: 'Tracker sections' });
+    expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull();
     expect(screen.queryByLabelText('New task')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
   });

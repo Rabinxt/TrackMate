@@ -296,6 +296,14 @@ Tailwind v4 with CSS-variable tokens (shadcn convention) for light/dark. Brand n
 
 ---
 
+### 4.5 As built (Phase 6)
+* **Routes:** `/` landing, `/login`, `/register`, `/status`, and under `/app`: overview (index), `trackers` (search/filter/sort in the URL, applied by the server; grid/list remembered per browser; `?create=manual` opens the manual dialog), `new` and `new/:id`, `trackers/:id` with tab routes `tasks`, `tasks/:taskId` (drawer), `milestones`, `habits`, `calendar`, `notes`, `activity`, `settings`, plus `calendar`, `notes`, `activity` and `settings/{profile,preferences,security,ai}`. Pages are lazy routes. The sidebar shows only shipped sections (no shared, friends or analytics yet).
+* **Shell:** collapsible sidebar (icons only when collapsed, remembered per browser); below `lg` a top bar with a menu button opens the sidebar as a left sheet, which closes on navigation.
+* **Design system** (`components/ui`): Button (default/outline/ghost/destructive; sm/lg/icon), Field/Input/Select/Textarea, Card, Badge, Skeleton/LoadingRows, EmptyState, PageHeader, TabNav (route-backed tabs), Segmented, Modal (dialog or side sheet: portal, `aria-modal`, focus moved in, Tab trapped, Escape/backdrop close, focus restored) and FeedbackProvider (`useToast`, `useConfirm`; no `window.confirm` left). Built in-house rather than adding Radix/sonner: the components are small, and jsdom lacks `<dialog>.showModal`. Tokens in `styles/index.css` (light/dark, plus `warning`).
+* **Theme:** light / dark / system, applied before render from `localStorage` and synced with `preferences.theme` once signed in (the account wins on load; changes are saved to the account).
+* **Generation progress:** intake runs in the page ("Understanding your goal"); the outline and first tasks run on the server (`POST /ai/proposals/:id/generate`), and `/app/new/:id` polls every 1.5 s showing "Building milestones" → "Planning first tasks", with "Still working, Google's AI is busy." once the run has taken 20 s. The user can leave; Drafts (overview and new-plan page) lists in-progress plans with their state and opens the right step.
+* **Feedback:** toasts after saves, completions and deletions; confirm dialogs for deletes, archive and sign out everywhere; skeletons while loading; empty states with a next step.
+
 ## 5. Gemini integration (FIRST TASK item 5)
 
 ### 5.1 Provider adapter

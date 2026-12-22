@@ -1,25 +1,26 @@
-import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+/**
+ * Routes (ARCHITECTURE §4.2). Pages are code-split with lazy routes. Public pages use the slim
+ * public layout; everything under /app requires a session and uses the sidebar layout.
+ */
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { PublicOnly, RequireAuth } from '@/components/auth/RequireAuth';
-import { AppShell } from '@/components/layout/AppShell';
+import { AppLayout, PublicLayout } from '@/components/layout/AppShell';
 import { LoginPage, RegisterPage } from '@/pages/AuthPages';
-import { DraftEditorPage } from '@/pages/DraftEditorPage';
-import { NewTrackerPage } from '@/pages/NewTrackerPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { SystemStatusPage } from '@/pages/SystemStatusPage';
-import { TrackerPage } from '@/pages/TrackerPage';
-import { TrackersPage } from '@/pages/TrackersPage';
 
-export const routes = [
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => ({
+  lazy: async () => ({ Component: (await load())[name] }),
+});
+const tracker = () => import('@/pages/tracker/TrackerTabs');
+const settings = () => import('@/pages/SettingsPage');
+const workspace = () => import('@/pages/WorkspacePages');
+
+export const routes: RouteObject[] = [
   {
-    element: (
-      <AppShell>
-        <Outlet />
-      </AppShell>
-    ),
+    element: <PublicLayout />,
     children: [
-      // The landing page arrives in Phase 6; until then "/" goes to the app (or login).
-      { path: '/', element: <Navigate to="/app" replace /> },
-      { path: '/status', element: <SystemStatusPage /> },
+      { path: '/', ...page(() => import('@/pages/LandingPage'), 'LandingPage') },
+      { path: '/status', ...page(() => import('@/pages/SystemStatusPage'), 'SystemStatusPage') },
       {
         path: '/login',
         element: (
@@ -36,41 +37,53 @@ export const routes = [
           </PublicOnly>
         ),
       },
+    ],
+  },
+  {
+    path: '/app',
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
+    children: [
+      { index: true, ...page(() => import('@/pages/OverviewPage'), 'OverviewPage') },
+      { path: 'trackers', ...page(() => import('@/pages/TrackersListPage'), 'TrackersListPage') },
+      { path: 'new', ...page(() => import('@/pages/NewTrackerPage'), 'NewTrackerPage') },
+      { path: 'new/:id', ...page(() => import('@/pages/DraftEditorPage'), 'DraftEditorPage') },
       {
-        path: '/app',
-        element: (
-          <RequireAuth>
-            <TrackersPage />
-          </RequireAuth>
-        ),
+        path: 'trackers/:id',
+        ...page(() => import('@/pages/tracker/TrackerLayout'), 'TrackerLayout'),
+        children: [
+          { index: true, ...page(tracker, 'OverviewTab') },
+          { path: 'tasks', ...page(tracker, 'TasksTab') },
+          { path: 'tasks/:taskId', ...page(tracker, 'TasksTab') },
+          { path: 'milestones', ...page(tracker, 'MilestonesTab') },
+          { path: 'habits', ...page(tracker, 'HabitsTab') },
+          { path: 'calendar', ...page(tracker, 'CalendarTab') },
+          { path: 'notes', ...page(tracker, 'NotesTab') },
+          { path: 'activity', ...page(tracker, 'ActivityTab') },
+          { path: 'settings', ...page(tracker, 'SettingsTab') },
+        ],
       },
+      { path: 'calendar', ...page(workspace, 'CalendarPage') },
+      { path: 'notes', ...page(workspace, 'NotesPage') },
+      { path: 'activity', ...page(workspace, 'ActivityPage') },
       {
-        path: '/app/new',
-        element: (
-          <RequireAuth>
-            <NewTrackerPage />
-          </RequireAuth>
-        ),
-      },
-      {
-        path: '/app/new/:id',
-        element: (
-          <RequireAuth>
-            <DraftEditorPage />
-          </RequireAuth>
-        ),
-      },
-      {
-        path: '/app/trackers/:id',
-        element: (
-          <RequireAuth>
-            <TrackerPage />
-          </RequireAuth>
-        ),
+        path: 'settings',
+        ...page(settings, 'SettingsLayout'),
+        children: [
+          { index: true, ...page(settings, 'SettingsIndex') },
+          { path: 'profile', ...page(settings, 'ProfileSettings') },
+          { path: 'preferences', ...page(settings, 'PreferenceSettings') },
+          { path: 'security', ...page(settings, 'SecuritySettings') },
+          { path: 'ai', ...page(settings, 'AiSettings') },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
+  { element: <PublicLayout />, children: [{ path: '*', element: <NotFoundPage /> }] },
 ];
 
 export const router = createBrowserRouter(routes);

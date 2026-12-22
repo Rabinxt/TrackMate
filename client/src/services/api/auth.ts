@@ -1,4 +1,9 @@
-import { UserSchema, type LoginInput, type RegisterInput } from '@trackmate/shared';
+import {
+  UserSchema,
+  type LoginInput,
+  type RegisterInput,
+  type UpdateMeInput,
+} from '@trackmate/shared';
 import { z } from 'zod';
 import { apiRequest } from './client';
 
@@ -8,4 +13,8 @@ export const authApi = {
   register: (body: RegisterInput) =>
     apiRequest('/auth/register', UserSchema, { method: 'POST', body }),
   logout: () => apiRequest('/auth/logout', z.undefined(), { method: 'POST' }),
+  logoutAll: () => apiRequest('/auth/logout-all', z.undefined(), { method: 'POST' }),
+  updateMe: (body: UpdateMeInput) => apiRequest('/users/me', UserSchema, { method: 'PATCH', body }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    apiRequest('/users/me/password', z.object({ signedOut: z.number() }), { method: 'POST', body }),
 };

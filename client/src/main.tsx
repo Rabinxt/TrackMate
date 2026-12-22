@@ -4,10 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { createQueryClient } from '@/app/queryClient';
 import { router } from '@/app/router';
-import { applySystemTheme } from '@/app/theme';
+import { initTheme } from '@/app/theme';
+import { FeedbackProvider } from '@/components/ui/feedback';
 import '@/styles/index.css';
 
-applySystemTheme();
+initTheme();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('#root element missing');
@@ -15,7 +16,9 @@ if (!rootElement) throw new Error('#root element missing');
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={router} />
+      <FeedbackProvider>
+        <RouterProvider router={router} />
+      </FeedbackProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

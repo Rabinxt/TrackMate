@@ -30,6 +30,10 @@ export function toUserDto(u: UserDoc): User {
     username: u.username,
     email: u.email,
     timezone: u.timezone,
+    preferences: {
+      theme: u.preferences?.theme ?? 'system',
+      weekStartsOn: u.preferences?.weekStartsOn === 7 ? 7 : 1,
+    },
     createdAt: u.createdAt.toISOString(),
   };
 }
@@ -90,14 +94,18 @@ export function toMilestoneDto(m: MilestoneDoc, progress: MilestoneProgress): Mi
     order: m.order,
     completionCriteria: m.completionCriteria,
     manuallyCompletedAt: iso(m.manuallyCompletedAt),
-    progress: {
-      percent: progress.percent,
-      completed: progress.completed,
-      eligible: progress.eligible,
-      capped: progress.capped,
-      fullyPlanned: progress.fullyPlanned,
-      status: progress.status,
-    },
+    progress: toMilestoneProgressDto(progress),
+  };
+}
+
+export function toMilestoneProgressDto(progress: MilestoneProgress): Milestone['progress'] {
+  return {
+    percent: progress.percent,
+    completed: progress.completed,
+    eligible: progress.eligible,
+    capped: progress.capped,
+    fullyPlanned: progress.fullyPlanned,
+    status: progress.status,
   };
 }
 

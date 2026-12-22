@@ -618,3 +618,80 @@ describe('habit schedule changes take effect from the change date', () => {
     expect(after).toMatchObject({ currentStreak: 4, missed: 0 });
   });
 });
+
+describe('calendar feed', () => {
+  it('tasks due in range across trackers, habit day states, access and limits', async () => {
+    at('2027-01-05T22:00:00.000Z'); // Wed 6 Jan, Sydney
+    const owner = await user();
+    const a = await newTracker(owner, { title: 'Linux', startDate: '2027-01-04' });
+    const b = await newTracker(owner, {
+      title: 'Run',
+      category: 'fitness',
+      startDate: '2027-01-04',
+    });
+    await owner
+      .post(`/api/trackers/${a.id}/tasks`, { title: 'Grep', dueDate: '2027-01-07' })
+      .expect(201);
+    await owner
+      .post(`/api/trackers/${a.id}/tasks`, { title: 'Later', dueDate: '2027-03-01' })
+      .expect(201);
+    await owner
+      .post(`/api/trackers/${b.id}/tasks`, { title: 'Buy shoes', dueDate: '2027-01-04' })
+      .expect(201);
+    const habit = (
+      await owner
+        .post(`/api/trackers/${b.id}/habits`, {
+          title: 'Run',
+          schedule: { type: 'weekdays', weekdays: [1, 3, 5] },
+          startDate: '2027-01-04',
+        })
+        .expect(201)
+    ).body.data;
+    await owner.agent
+      .put(`/api/habits/${habit.id}/checkins/2027-01-04`)
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'trackmate')
+      .send({ status: 'done' })
+      .expect(200);
+
+    const cal = (await owner.get('/api/me/calendar?from=2027-01-01&to=2027-01-10').expect(200)).body
+      .data;
+    expect(cal.today).toBe('2027-01-06');
+    expect(
+      cal.tasks.map(
+        (t: { title: string; trackerTitle: string }) => `${t.trackerTitle}: ${t.title}`,
+      ),
+    ).toEqual(['Run: Buy shoes', 'Linux: Grep']);
+    expect(cal.habits).toEqual([
+      expect.objectContaining({
+        habitId: habit.id,
+        trackerTitle: 'Run',
+        days: [
+          { date: '2027-01-04', state: 'done' },
+          { date: '2027-01-06', state: 'pending' },
+          { date: '2027-01-08', state: 'upcoming' },
+        ],
+      }),
+    ]);
+    const one = (
+      await owner
+        .get(`/api/me/calendar?from=2027-01-01&to=2027-01-10&trackerId=${a.id}`)
+        .expect(200)
+    ).body.data;
+    expect(one.tasks).toHaveLength(1);
+    expect(one.habits).toHaveLength(0);
+
+    const stranger = await user();
+    await stranger
+      .get(`/api/me/calendar?from=2027-01-01&to=2027-01-10&trackerId=${a.id}`)
+      .expect(404);
+    expect(
+      (await stranger.get('/api/me/calendar?from=2027-01-01&to=2027-01-10').expect(200)).body.data
+        .tasks,
+    ).toEqual([]);
+    await owner.get('/api/me/calendar?from=2027-01-01&to=2027-04-01').expect(400);
+    await owner.get('/api/me/calendar?from=2027-01-10&to=2027-01-01').expect(400);
+    await owner.get('/api/me/calendar?from=2027-01-01').expect(400);
+    await owner.get('/api/me/calendar?from=2027-01-01&to=2027-01-10&x=1').expect(400);
+  });
+});

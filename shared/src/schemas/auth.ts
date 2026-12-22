@@ -40,10 +40,28 @@ export const LoginSchema = z
   .strict();
 export type LoginInput = z.infer<typeof LoginSchema>;
 
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
+export const PreferencesSchema = z.object({
+  theme: z.enum(THEMES),
+  /** 1 = Monday, 7 = Sunday. */
+  weekStartsOn: z.union([z.literal(1), z.literal(7)]),
+});
+
 export const UpdateMeSchema = z
   .object({
-    name: z.string().trim().min(1).max(80).optional(),
+    name: z.string().trim().min(1, 'Required').max(80).optional(),
     timezone: TimeZoneSchema.optional(),
+    preferences: PreferencesSchema.partial().strict().optional(),
+  })
+  .strict();
+export type UpdateMeInput = z.infer<typeof UpdateMeSchema>;
+
+export const ChangePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Required').max(PASSWORD_MAX),
+    newPassword: PasswordSchema,
   })
   .strict();
 
@@ -53,6 +71,7 @@ export const UserSchema = z.object({
   username: z.string(),
   email: z.string(),
   timezone: z.string(),
+  preferences: PreferencesSchema.default({ theme: 'system', weekStartsOn: 1 }),
   createdAt: z.string(),
 });
 export type User = z.infer<typeof UserSchema>;

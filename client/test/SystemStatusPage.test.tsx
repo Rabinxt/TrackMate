@@ -25,10 +25,10 @@ describe('SystemStatusPage (/status)', () => {
     });
     renderAt('/status');
     expect(
-      await within(screen.getByTestId('status-API')).findByText(/v0\.1\.0/),
+      await within(await screen.findByTestId('status-API')).findByText(/v0\.1\.0/),
     ).toBeInTheDocument();
     expect(
-      await within(screen.getByTestId('status-Database')).findByText(/Replica set · 3 ms/),
+      await within(await screen.findByTestId('status-Database')).findByText(/Replica set · 3 ms/),
     ).toBeInTheDocument();
     expect(within(screen.getByTestId('status-AI provider')).getByText(/Fake/)).toBeInTheDocument();
   });
@@ -47,7 +47,7 @@ describe('SystemStatusPage (/status)', () => {
     });
     renderAt('/status');
     expect(
-      await within(screen.getByTestId('status-Database')).findByText(
+      await within(await screen.findByTestId('status-Database')).findByText(
         'The database is temporarily unavailable.',
       ),
     ).toBeInTheDocument();

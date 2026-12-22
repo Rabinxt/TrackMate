@@ -1,46 +1,291 @@
-import { LogOut } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+/**
+ * Layouts (Phase 6). `PublicLayout`: landing, auth and status pages. `AppLayout`: the signed-in app
+ * with a collapsible sidebar (icons only when collapsed, remembered per browser) that becomes a
+ * slide-in sheet on small screens. Sidebar items appear only for features that exist ("no dead
+ * links"): sharing, friends and analytics arrive in later phases.
+ */
+import type { Theme } from '@trackmate/shared';
+import {
+  Activity,
+  CalendarDays,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  NotebookPen,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Settings,
+  Sun,
+} from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { setTheme, useTheme } from '@/app/theme';
 import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
+import { Segmented } from '@/components/ui/primitives';
 import { brand } from '@/config/brand';
-import { useLogout, useMe } from '@/hooks/useAuth';
+import { useLogout, useMe, useUpdateMe } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
 
-/** Minimal shell. The full sidebar layout arrives in Phase 6. */
-export function AppShell({ children }: { children: ReactNode }) {
+const NAV = [
+  { to: '/app', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/app/trackers', label: 'Trackers', icon: ListChecks },
+  { to: '/app/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/app/notes', label: 'Notes', icon: NotebookPen },
+  { to: '/app/activity', label: 'Activity', icon: Activity },
+];
+
+function Logo({ compact = false }: { compact?: boolean }) {
+  return (
+    <span className="flex items-center gap-2 font-semibold tracking-tight">
+      <img src={brand.logoSrc} alt="" className="size-6 shrink-0" />
+      {!compact && <span className="truncate">{brand.name}</span>}
+    </span>
+  );
+}
+
+/** Light / dark / system. Saved to the account when signed in, else only in this browser. */
+export function ThemeToggle({ className }: { className?: string }) {
+  const theme = useTheme();
+  const me = useMe();
+  const update = useUpdateMe();
+  const choose = (t: Theme) => {
+    setTheme(t);
+    if (me.data) update.mutate({ preferences: { theme: t } });
+  };
+  return (
+    <div className={className}>
+      <Segmented<Theme>
+        label="Theme"
+        value={theme}
+        onChange={choose}
+        options={[
+          { value: 'light', label: 'Light theme', icon: <Sun /> },
+          { value: 'dark', label: 'Dark theme', icon: <Moon /> },
+          { value: 'system', label: 'System theme', icon: <Monitor /> },
+        ]}
+      />
+    </div>
+  );
+}
+
+export function PublicLayout() {
+  const me = useMe();
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
+          <Link to="/" aria-label={`${brand.name} home`}>
+            <Logo />
+          </Link>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle className="hidden sm:block" />
+            {me.data ? (
+              <Button asChild size="sm">
+                <Link to="/app">Open app</Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to="/login">Log in</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to="/register">Get started</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <footer className="border-t py-6 text-center text-sm text-muted-foreground">
+        {brand.name} · {brand.tagline} ·{' '}
+        <Link to="/status" className="underline-offset-4 hover:underline">
+          System status
+        </Link>
+      </footer>
+    </div>
+  );
+}
+
+function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const me = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
+  const item = (active: boolean) =>
+    cn(
+      'flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
+      active
+        ? 'bg-primary/10 text-primary'
+        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+      collapsed && 'justify-center px-0',
+    );
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
-          <Link
-            to={me.data ? '/app' : '/'}
-            className="flex items-center gap-2 font-semibold tracking-tight"
-          >
-            <img src={brand.logoSrc} alt="" className="size-6" />
-            {brand.name}
-          </Link>
-          {me.data && (
-            <div className="ml-auto flex items-center gap-3 text-sm">
-              <span className="hidden text-muted-foreground sm:inline">{me.data.username}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={logout.isPending}
-                onClick={() =>
-                  logout.mutate(undefined, {
-                    onSettled: () => navigate('/login', { replace: true }),
-                  })
-                }
+    <div className="flex h-full flex-col gap-4 p-3">
+      <Button
+        asChild
+        className={cn('w-full', collapsed && 'px-0')}
+        title={collapsed ? 'New tracker' : undefined}
+      >
+        <Link to="/app/new" onClick={onNavigate} aria-label="New tracker">
+          <Plus />
+          {!collapsed && 'New tracker'}
+        </Link>
+      </Button>
+      <nav aria-label="Main" className="flex-1">
+        <ul className="space-y-1">
+          {NAV.map(({ to, label, icon: Icon, end }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={end ?? false}
+                onClick={onNavigate}
+                title={collapsed ? label : undefined}
+                aria-label={collapsed ? label : undefined}
+                className={({ isActive }) => item(isActive)}
               >
-                <LogOut /> Log out
-              </Button>
-            </div>
-          )}
+                <Icon />
+                {!collapsed && label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="space-y-1 border-t pt-3">
+        {!collapsed && <ThemeToggle className="px-1 pb-2" />}
+        <NavLink
+          to="/app/settings"
+          onClick={onNavigate}
+          title={collapsed ? 'Settings' : undefined}
+          aria-label={collapsed ? 'Settings' : undefined}
+          className={({ isActive }) => item(isActive)}
+        >
+          <Settings />
+          {!collapsed && 'Settings'}
+        </NavLink>
+        <button
+          type="button"
+          className={cn(item(false), 'w-full')}
+          disabled={logout.isPending}
+          title={collapsed ? 'Log out' : undefined}
+          aria-label={collapsed ? 'Log out' : undefined}
+          onClick={() =>
+            logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) })
+          }
+        >
+          <LogOut />
+          {!collapsed && 'Log out'}
+        </button>
+        {!collapsed && me.data && (
+          <p className="truncate px-3 pt-2 text-xs text-muted-foreground" title={me.data.email}>
+            Signed in as {me.data.username}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const COLLAPSE_KEY = 'tm-sidebar-collapsed';
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function AppLayout({ children }: { children?: ReactNode }) {
+  const me = useMe();
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  // The page the mobile menu was opened on: navigating anywhere (links, Back) closes it.
+  const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
+  const location = useLocation();
+  const mobileOpen = menuOpenOn === location.pathname;
+  const setMobileOpen = (open: boolean) => setMenuOpenOn(open ? location.pathname : null);
+  const serverTheme = me.data?.preferences.theme;
+
+  // The account's theme wins once known (e.g. chosen on another device).
+  useEffect(() => {
+    if (serverTheme) setTheme(serverTheme);
+  }, [serverTheme]);
+
+  const toggle = () => {
+    setCollapsed((c) => {
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1');
+      } catch {
+        /* not remembered; still toggles */
+      }
+      return !c;
+    });
+  };
+
+  return (
+    <div className="flex min-h-dvh">
+      <aside
+        className={cn(
+          'sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-card transition-[width] lg:flex',
+          collapsed ? 'w-16' : 'w-60',
+        )}
+      >
+        <div
+          className={cn('flex h-14 items-center border-b px-4', collapsed && 'justify-center px-0')}
+        >
+          <Link to="/app" aria-label={`${brand.name} overview`}>
+            <Logo compact={collapsed} />
+          </Link>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <SidebarNav collapsed={collapsed} />
+        </div>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          className="flex h-10 items-center justify-center border-t text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-4"
+        >
+          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+        </button>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur lg:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Open menu"
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu />
+          </Button>
+          <Link to="/app">
+            <Logo />
+          </Link>
+        </header>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+          {children ?? <Outlet />}
+        </main>
+      </div>
+
+      <Modal
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        title={brand.name}
+        side="left"
+        className="p-0"
+      >
+        <div className="-m-4 h-full">
+          <SidebarNav collapsed={false} onNavigate={() => setMobileOpen(false)} />
+        </div>
+      </Modal>
     </div>
   );
 }

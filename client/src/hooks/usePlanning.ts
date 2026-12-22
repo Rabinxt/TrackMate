@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   planningApi,
   type HabitInput,
@@ -25,6 +25,26 @@ export const useActivity = (trackerId: string) =>
     queryFn: () => planningApi.activity(trackerId),
   });
 
+/** Paged activity for a tracker, or your feed across trackers. */
+export const useActivityFeed = (trackerId?: string) =>
+  useInfiniteQuery({
+    queryKey: trackerId ? [...planningKeys.activity(trackerId), 'paged'] : ['activity', 'me'],
+    queryFn: ({ pageParam }) => planningApi.activityPage({ trackerId }, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+export const useAllNotes = (q: { q?: string; trackerId?: string; taskId?: string }) =>
+  useInfiniteQuery({
+    queryKey: ['notes', 'all', q],
+    queryFn: ({ pageParam }) => planningApi.allNotes({ ...q, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+export const useCalendar = (q: { from: string; to: string; trackerId?: string }) =>
+  useQuery({ queryKey: ['calendar', q], queryFn: () => planningApi.calendar(q) });
+
 export const useOpenBatch = (trackerId: string, enabled: boolean) =>
   useQuery({
     queryKey: planningKeys.batch(trackerId),
@@ -49,12 +69,13 @@ export function useNoteMutations(trackerId: string) {
   const qc = useQueryClient();
   const refresh = () =>
     Promise.all([
-      qc.invalidateQueries({ queryKey: planningKeys.notes(trackerId) }),
+      qc.invalidateQueries({ queryKey: ['notes'] }), // this tracker's and the Notes page
       qc.invalidateQueries({ queryKey: planningKeys.activity(trackerId) }),
     ]);
   return {
     create: useMutation({
-      mutationFn: (v: { title: string; content: string }) => planningApi.createNote(trackerId, v),
+      mutationFn: (v: { title: string; content: string; taskId?: string }) =>
+        planningApi.createNote(trackerId, v),
       onSuccess: refresh,
     }),
     update: useMutation({

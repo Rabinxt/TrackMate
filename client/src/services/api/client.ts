@@ -1,5 +1,5 @@
+import { z } from 'zod';
 import { ApiErrorBodySchema, type ErrorCode } from '@trackmate/shared';
-import type { z } from 'zod';
 
 /** Typed error for any failed API call. `code` comes from the server envelope when available. */
 export class ApiError extends Error {
@@ -28,8 +28,38 @@ interface RequestOptions {
 export async function apiRequest<T extends z.ZodType>(
   path: string,
   schema: T,
-  { method = 'GET', body, signal }: RequestOptions = {},
+  options: RequestOptions = {},
 ): Promise<z.infer<T>> {
+  const { status, json } = await send(path, options);
+  if (status === 204) return schema.parse(undefined);
+  const data = (json as { data?: unknown } | undefined)?.data;
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new ApiError(status, 'BAD_RESPONSE', 'The server returned an unexpected response.');
+  }
+  return parsed.data;
+}
+
+/** A paginated list (`{ data, page: { nextCursor } }`): items plus the cursor for "Load more". */
+export async function apiPage<T extends z.ZodType>(
+  path: string,
+  item: T,
+  options: RequestOptions = {},
+): Promise<{ items: z.infer<T>[]; nextCursor: string | null }> {
+  const { status, json } = await send(path, options);
+  const parsed = z
+    .object({ data: z.array(item), page: z.object({ nextCursor: z.string().nullable() }) })
+    .safeParse(json);
+  if (!parsed.success) {
+    throw new ApiError(status, 'BAD_RESPONSE', 'The server returned an unexpected response.');
+  }
+  return { items: parsed.data.data, nextCursor: parsed.data.page.nextCursor };
+}
+
+async function send(
+  path: string,
+  { method = 'GET', body, signal }: RequestOptions,
+): Promise<{ status: number; json: unknown }> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -48,7 +78,7 @@ export async function apiRequest<T extends z.ZodType>(
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection.');
   }
 
-  if (res.status === 204) return schema.parse(undefined);
+  if (res.status === 204) return { status: 204, json: undefined };
 
   const json: unknown = await res.json().catch(() => undefined);
 
@@ -61,10 +91,5 @@ export async function apiRequest<T extends z.ZodType>(
     throw new ApiError(res.status, 'BAD_RESPONSE', `The server returned an error (${res.status}).`);
   }
 
-  const data = (json as { data?: unknown } | undefined)?.data;
-  const parsed = schema.safeParse(data);
-  if (!parsed.success) {
-    throw new ApiError(res.status, 'BAD_RESPONSE', 'The server returned an unexpected response.');
-  }
-  return parsed.data;
+  return { status: res.status, json };
 }

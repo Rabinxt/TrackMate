@@ -1,8 +1,12 @@
+import { Activity as ActivityIcon } from 'lucide-react';
+import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { FormError } from '@/components/ui/field';
-import { useActivity } from '@/hooks/usePlanning';
+import { Card, EmptyState, LoadingRows } from '@/components/ui/primitives';
+import { useActivityFeed } from '@/hooks/usePlanning';
 import { errorMessage } from '@/lib/errors';
 
-function ago(iso: string, now = Date.now()): string {
+export function ago(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return 'just now';
   const m = Math.round(s / 60);
@@ -12,31 +16,77 @@ function ago(iso: string, now = Date.now()): string {
   return new Date(iso).toLocaleDateString();
 }
 
-/** Recent changes on a tracker (newest first), from the server's activity log. */
-export function ActivityPanel({ trackerId }: { trackerId: string }) {
-  const feed = useActivity(trackerId);
+/**
+ * Recent changes, newest first, from the server's activity log: one tracker, or (without
+ * `trackerId`) every tracker you belong to. Paged with "Load more".
+ */
+export function ActivityPanel({
+  trackerId,
+  showTracker = false,
+  trackerTitles,
+}: {
+  trackerId?: string;
+  showTracker?: boolean;
+  trackerTitles?: Map<string, string>;
+}) {
+  const feed = useActivityFeed(trackerId);
+  const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section aria-label="Activity" className="space-y-2">
-      <h2 className="font-medium">Activity</h2>
       {feed.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading activity…</p>
+        <LoadingRows label="Loading activity" />
       ) : feed.isError ? (
         <FormError message={errorMessage(feed.error)} />
-      ) : feed.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No activity yet.</p>
+      ) : items.length === 0 ? (
+        <EmptyState icon={<ActivityIcon />} title="No activity yet">
+          Changes to tasks, habits, notes and plans show up here.
+        </EmptyState>
       ) : (
-        <ol className="divide-y rounded-md border bg-card text-sm">
-          {feed.data.map((a) => (
-            <li key={a.id} className="flex flex-wrap justify-between gap-x-3 px-3 py-2">
-              <span>
-                {a.description} <span className="text-muted-foreground">· {a.actor.name}</span>
-              </span>
-              <time dateTime={a.createdAt} className="text-muted-foreground">
-                {ago(a.createdAt)}
-              </time>
-            </li>
-          ))}
-        </ol>
+        <>
+          <Card>
+            <ol className="divide-y text-sm">
+              {items.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-2.5"
+                >
+                  <span className="min-w-0">
+                    {a.description} <span className="text-muted-foreground">· {a.actor.name}</span>
+                    {showTracker && a.trackerId && trackerTitles?.get(a.trackerId) && (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <Link
+                          to={`/app/trackers/${a.trackerId}`}
+                          className="text-primary hover:underline"
+                        >
+                          {trackerTitles.get(a.trackerId)}
+                        </Link>
+                      </>
+                    )}
+                  </span>
+                  <time
+                    dateTime={a.createdAt}
+                    className="text-muted-foreground"
+                    title={new Date(a.createdAt).toLocaleString()}
+                  >
+                    {ago(a.createdAt)}
+                  </time>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          {feed.hasNextPage && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={feed.isFetchingNextPage}
+              onClick={() => void feed.fetchNextPage()}
+            >
+              {feed.isFetchingNextPage ? 'Loading…' : 'Load more'}
+            </Button>
+          )}
+        </>
       )}
     </section>
   );

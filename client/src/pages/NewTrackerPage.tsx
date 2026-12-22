@@ -1,10 +1,20 @@
-import { ArrowLeft, Check, LoaderCircle, Sparkles } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Sparkles } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { DraftsList } from '@/components/ai/DraftsList';
+import { GenerationProgress } from '@/components/ai/GenerationProgress';
 import { Button } from '@/components/ui/button';
-import { Field, FormError, Input } from '@/components/ui/field';
-import { aiUnavailable, useGeneration, type GenerationStep } from '@/hooks/useGeneration';
+import { Field, FormError, Input, Textarea } from '@/components/ui/field';
+import { Card } from '@/components/ui/primitives';
+import {
+  aiUnavailable,
+  OPEN_PROPOSALS_KEY,
+  proposalKey,
+  useGeneration,
+} from '@/hooks/useGeneration';
 import { errorMessage } from '@/lib/errors';
+import { aiApi } from '@/services/api/ai';
 import { ApiError } from '@/services/api/client';
 
 const isQuota = (err: unknown) => err instanceof ApiError && err.code === 'AI_QUOTA_EXCEEDED';
@@ -19,22 +29,35 @@ export const EXAMPLE_PROMPTS = [
   'I want to track my game development daily. I want to record development hours, features completed, bugs fixed and what I plan to do tomorrow.',
 ];
 
-const STEPS: { key: GenerationStep; label: string }[] = [
-  { key: 'understanding', label: 'Understanding your goal' },
-  { key: 'outlining', label: 'Designing phases and milestones' },
-  { key: 'planning', label: 'Planning your first weeks of tasks' },
-];
-
-/** Prompt → (questions) → generation progress → preview editor. */
+/**
+ * Prompt → (questions) → the outline and first tasks build on the server while the draft page shows
+ * the steps. `?proposal=<id>` resumes a plan waiting for answers; a prompt can be passed in the
+ * navigation state (from the overview's quick start).
+ */
 export function NewTrackerPage() {
   const gen = useGeneration();
   const navigate = useNavigate();
-  const [prompt, setPrompt] = useState('');
+  const qc = useQueryClient();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const initialPrompt = (location.state as { prompt?: unknown } | null)?.prompt;
+  const [prompt, setPrompt] = useState(typeof initialPrompt === 'string' ? initialPrompt : '');
   const [showOptions, setShowOptions] = useState(false);
-  const busy = ['understanding', 'outlining', 'planning'].includes(gen.step);
+  const [resumeError, setResumeError] = useState<unknown>(null);
+  const busy = gen.step === 'understanding';
+  const resumeId = params.get('proposal');
+  const { resume } = gen;
+
+  useEffect(() => {
+    if (!resumeId) return;
+    aiApi.proposal(resumeId).then(resume, setResumeError);
+  }, [resumeId, resume]);
 
   const goToPreview = (p: { id: string } | null) => {
-    if (p) navigate(`/app/new/${p.id}`);
+    if (!p) return;
+    qc.setQueryData(proposalKey(p.id), p);
+    void qc.invalidateQueries({ queryKey: OPEN_PROPOSALS_KEY });
+    navigate(`/app/new/${p.id}`);
   };
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -61,6 +84,7 @@ export function NewTrackerPage() {
       >
         <ArrowLeft className="size-4" /> Back
       </Link>
+      <FormError message={resumeError ? errorMessage(resumeError) : null} />
       <div className="space-y-1">
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <Sparkles className="size-5 text-primary" /> Create a tracker with AI
@@ -77,18 +101,18 @@ export function NewTrackerPage() {
           onSubmit={async (a) => goToPreview(await gen.answer(a))}
         />
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4 rounded-md border bg-card p-4">
+        <form onSubmit={onSubmit} className="space-y-4 rounded-lg border bg-card p-4">
           <label htmlFor="prompt" className="sr-only">
             Your goal
           </label>
-          <textarea
+          <Textarea
             id="prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             rows={5}
             disabled={busy}
             placeholder="What would you like to achieve? Describe your goal, available time and deadline..."
-            className="w-full resize-y rounded-md border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="resize-y bg-background p-3"
           />
           <div className="flex flex-wrap gap-2" aria-label="Example prompts">
             {EXAMPLE_PROMPTS.map((p) => (
@@ -141,7 +165,7 @@ export function NewTrackerPage() {
         </form>
       )}
 
-      {(busy || gen.step === 'done') && <Progress step={gen.step} />}
+      {busy && <GenerationProgress step="understanding" />}
 
       {gen.step === 'error' && (
         <div className="space-y-3">
@@ -153,40 +177,18 @@ export function NewTrackerPage() {
               </Button>
             )}
             <Button asChild variant={aiUnavailable(gen.error) ? 'default' : 'ghost'}>
-              <Link to="/app?create=manual">Create the tracker manually instead</Link>
+              <Link to="/app/trackers?create=manual">Create the tracker manually instead</Link>
             </Button>
           </div>
         </div>
       )}
-    </div>
-  );
-}
 
-function Progress({ step }: { step: GenerationStep }) {
-  const order = ['understanding', 'outlining', 'planning', 'done'];
-  const current = order.indexOf(step);
-  return (
-    <ol
-      className="space-y-2 rounded-md border bg-card p-4 text-sm"
-      aria-live="polite"
-      aria-label="Generation progress"
-    >
-      {STEPS.map((s, i) => {
-        const state = i < current ? 'done' : i === current ? 'active' : 'pending';
-        return (
-          <li key={s.key} className="flex items-center gap-2">
-            {state === 'done' ? (
-              <Check className="size-4 text-success" />
-            ) : state === 'active' ? (
-              <LoaderCircle className="size-4 animate-spin text-primary" />
-            ) : (
-              <span className="size-4 rounded-full border" />
-            )}
-            <span className={state === 'pending' ? 'text-muted-foreground' : ''}>{s.label}</span>
-          </li>
-        );
-      })}
-    </ol>
+      {!busy && gen.step !== 'clarifying' && (
+        <Card className="p-4">
+          <DraftsList />
+        </Card>
+      )}
+    </div>
   );
 }
 

@@ -1,14 +1,15 @@
 import type { Note } from '@trackmate/shared';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Field, FormError, Input } from '@/components/ui/field';
-import { useNoteMutations, useNotes } from '@/hooks/usePlanning';
+import { Field, FormError, Input, Textarea } from '@/components/ui/field';
+import { useAllNotes, useNoteMutations } from '@/hooks/usePlanning';
+import { useConfirm, useToast } from '@/components/ui/feedback';
+import { Card, EmptyState, LoadingRows } from '@/components/ui/primitives';
+import { NotebookPen } from 'lucide-react';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 import { Markdown } from '@/utils/markdown';
-
-const textareaClass =
-  'min-h-24 w-full rounded-md border bg-card px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring';
 
 function NoteForm({
   initial,
@@ -45,9 +46,8 @@ function NoteForm({
         />
       </Field>
       <Field label="Note" htmlFor={`${idPrefix}-content`} error={errors.content}>
-        <textarea
+        <Textarea
           id={`${idPrefix}-content`}
-          className={textareaClass}
           value={content}
           maxLength={20_000}
           placeholder="Markdown works: **bold**, - lists, `code`, [links](https://…)"
@@ -69,9 +69,20 @@ function NoteForm({
   );
 }
 
-function NoteItem({ note, trackerId }: { note: Note; trackerId: string }) {
+export function NoteItem({
+  note,
+  trackerId,
+  trackerTitle,
+}: {
+  note: Note;
+  trackerId: string;
+  /** Shown on the Notes page, where notes from every tracker are listed. */
+  trackerTitle?: string;
+}) {
   const { update, remove } = useNoteMutations(trackerId);
   const [editing, setEditing] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
   if (editing)
     return (
       <li className="rounded-md border bg-card p-3">
@@ -83,7 +94,15 @@ function NoteItem({ note, trackerId }: { note: Note; trackerId: string }) {
           error={update.error}
           onCancel={() => setEditing(false)}
           onSubmit={(v) =>
-            update.mutate({ id: note.id, ...v }, { onSuccess: () => setEditing(false) })
+            update.mutate(
+              { id: note.id, ...v },
+              {
+                onSuccess: () => {
+                  setEditing(false);
+                  toast({ title: 'Note saved' });
+                },
+              },
+            )
           }
         />
       </li>
@@ -98,6 +117,17 @@ function NoteItem({ note, trackerId }: { note: Note; trackerId: string }) {
           {note.title && <h3 className="font-medium">{note.title}</h3>}
           <p className="text-xs text-muted-foreground">
             {note.author.name} · {new Date(note.updatedAt).toLocaleString()}
+            {trackerTitle && (
+              <>
+                {' · '}
+                <Link
+                  to={`/app/trackers/${note.trackerId}/notes`}
+                  className="text-primary hover:underline"
+                >
+                  {trackerTitle}
+                </Link>
+              </>
+            )}
           </p>
         </div>
         {note.mine && (
@@ -115,8 +145,16 @@ function NoteItem({ note, trackerId }: { note: Note; trackerId: string }) {
               variant="ghost"
               aria-label="Delete note"
               disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm('Delete this note?')) remove.mutate(note.id);
+              onClick={async () => {
+                if (
+                  await confirm({
+                    title: 'Delete this note?',
+                    description: 'This cannot be undone.',
+                    confirmLabel: 'Delete',
+                    destructive: true,
+                  })
+                )
+                  remove.mutate(note.id, { onSuccess: () => toast({ title: 'Note deleted' }) });
               }}
             >
               <Trash2 />
@@ -132,14 +170,15 @@ function NoteItem({ note, trackerId }: { note: Note; trackerId: string }) {
 
 /** Notes for one tracker. Everyone can read; editors write; only the author edits or deletes. */
 export function NotesPanel({ trackerId, canEdit }: { trackerId: string; canEdit: boolean }) {
-  const notes = useNotes(trackerId);
+  const notes = useAllNotes({ trackerId });
   const { create } = useNoteMutations(trackerId);
+  const toast = useToast();
   const [formKey, setFormKey] = useState(0);
+  const items = notes.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section aria-label="Notes" className="space-y-3">
-      <h2 className="font-medium">Notes</h2>
       {canEdit && (
-        <div className="rounded-md border bg-card p-3">
+        <Card className="p-3">
           <NoteForm
             key={formKey}
             idPrefix="new-note"
@@ -147,22 +186,43 @@ export function NotesPanel({ trackerId, canEdit }: { trackerId: string; canEdit:
             submitLabel="Add note"
             pending={create.isPending}
             error={create.error}
-            onSubmit={(v) => create.mutate(v, { onSuccess: () => setFormKey((k) => k + 1) })}
+            onSubmit={(v) =>
+              create.mutate(v, {
+                onSuccess: () => {
+                  setFormKey((k) => k + 1);
+                  toast({ title: 'Note added' });
+                },
+              })
+            }
           />
-        </div>
+        </Card>
       )}
       {notes.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading notes…</p>
+        <LoadingRows label="Loading notes" />
       ) : notes.isError ? (
         <FormError message={errorMessage(notes.error)} />
-      ) : notes.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No notes yet.</p>
+      ) : items.length === 0 ? (
+        <EmptyState icon={<NotebookPen />} title="No notes yet">
+          Keep what you learn, links and decisions next to the plan.
+        </EmptyState>
       ) : (
-        <ul className="space-y-2">
-          {notes.data.map((n) => (
-            <NoteItem key={n.id} note={n} trackerId={trackerId} />
-          ))}
-        </ul>
+        <>
+          <ul className="space-y-2">
+            {items.map((n) => (
+              <NoteItem key={n.id} note={n} trackerId={trackerId} />
+            ))}
+          </ul>
+          {notes.hasNextPage && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={notes.isFetchingNextPage}
+              onClick={() => void notes.fetchNextPage()}
+            >
+              {notes.isFetchingNextPage ? 'Loading…' : 'Load more'}
+            </Button>
+          )}
+        </>
       )}
     </section>
   );

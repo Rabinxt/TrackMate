@@ -377,6 +377,14 @@ const aiProposalSchema = new Schema(
     revision: { type: Number, default: 0 },
     appliedAt: { type: Date, default: null },
     appliedTrackerId: { ...ref('Tracker'), default: null },
+    /** Background generation of the outline + first tasks (Phase 6; services/ai/generationJob.ts). */
+    generation: {
+      state: { type: String, enum: ['idle', 'running', 'done', 'failed'], default: 'idle' },
+      step: { type: String, enum: ['outline', 'tasks', null], default: null },
+      startedAt: { type: Date, default: null },
+      updatedAt: { type: Date, default: null },
+      error: { type: Schema.Types.Mixed, default: null },
+    },
     // Present ONLY while unapplied; the TTL index ignores documents without it (DATABASE §2.14).
     expiresAt: { type: Date },
   },

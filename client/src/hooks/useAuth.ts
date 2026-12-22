@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { LoginInput, RegisterInput, User } from '@trackmate/shared';
+import type { LoginInput, RegisterInput, UpdateMeInput, User } from '@trackmate/shared';
 import { authApi } from '@/services/api/auth';
 import { ApiError } from '@/services/api/client';
 
@@ -39,6 +39,34 @@ export function useRegister() {
     onSuccess: (user) => {
       qc.clear();
       qc.setQueryData(ME_KEY, user);
+    },
+  });
+}
+
+export function useUpdateMe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateMeInput) => authApi.updateMe(input),
+    onSuccess: (user, input) => {
+      qc.setQueryData(ME_KEY, user);
+      // Timezone and week start change "today", streaks and the calendar; the theme changes nothing.
+      if (input.timezone || input.preferences?.weekStartsOn)
+        return qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+    },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({ mutationFn: authApi.changePassword });
+}
+
+export function useLogoutAll() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => authApi.logoutAll(),
+    onSettled: () => {
+      qc.clear();
+      qc.setQueryData(ME_KEY, null);
     },
   });
 }

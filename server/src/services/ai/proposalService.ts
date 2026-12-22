@@ -16,6 +16,7 @@ import {
   type IntakeRequest,
   type NewTrackerDraft,
   type Proposal,
+  type ProposalSummary,
   type Tracker as TrackerDto,
 } from '@trackmate/shared';
 import {
@@ -64,11 +65,40 @@ interface ProposalRow {
   draft: NewTrackerDraft | null;
   expiresAt?: Date | null;
   appliedTrackerId: Types.ObjectId | null;
+  generation?: {
+    state: 'idle' | 'running' | 'done' | 'failed';
+    step: 'outline' | 'tasks' | null;
+    startedAt: Date | null;
+    updatedAt: Date | null;
+    error: { code: string; message: string } | null;
+  } | null;
+  updatedAt?: Date;
+}
+
+/** A running generation with no progress for this long was interrupted (e.g. a server restart). */
+export const GENERATION_STALE_MS = 3 * 60_000;
+
+export function generationDto(
+  p: Pick<ProposalRow, 'generation'>,
+  now: Date,
+): Proposal['generation'] {
+  const g = p.generation;
+  if (!g || g.state === 'idle') return { state: 'idle', step: null, startedAt: null, error: null };
+  const stale =
+    g.state === 'running' && (g.updatedAt?.getTime() ?? 0) < now.getTime() - GENERATION_STALE_MS;
+  return {
+    state: stale ? 'failed' : g.state,
+    step: g.step,
+    startedAt: g.startedAt ? g.startedAt.toISOString() : null,
+    error: stale
+      ? { code: 'INTERRUPTED', message: 'Generation was interrupted. Please try again.' }
+      : g.error,
+  };
 }
 
 const notFound = () => new AppError('NOT_FOUND', 404, 'Proposal not found.');
 
-function needsTasks(p: Pick<ProposalRow, 'brief' | 'draft'>): boolean {
+export function needsTasks(p: Pick<ProposalRow, 'brief' | 'draft'>): boolean {
   return !!(
     p.draft &&
     p.brief?.needsDailyTasks &&
@@ -78,7 +108,7 @@ function needsTasks(p: Pick<ProposalRow, 'brief' | 'draft'>): boolean {
   );
 }
 
-export function toProposalDto(p: ProposalRow): Proposal {
+export function toProposalDto(p: ProposalRow, now: Date = new Date()): Proposal {
   const warnings = p.draft
     ? validateDraft(p.draft)
         .filter((i) => i.severity === 'warning')
@@ -96,6 +126,7 @@ export function toProposalDto(p: ProposalRow): Proposal {
     warnings,
     expiresAt: p.expiresAt ? p.expiresAt.toISOString() : null,
     appliedTrackerId: p.appliedTrackerId ? p.appliedTrackerId.toHexString() : null,
+    generation: generationDto(p, now),
   };
 }
 
@@ -110,7 +141,7 @@ function requirePlanner(deps: AiServiceDeps): Planner {
   return deps.planner;
 }
 
-async function loadOwn(actor: Actor, id: Types.ObjectId): Promise<ProposalRow> {
+export async function loadOwn(actor: Actor, id: Types.ObjectId): Promise<ProposalRow> {
   const p = await AiProposal.findOne({
     _id: id,
     userId: actor.userId,
@@ -120,7 +151,7 @@ async function loadOwn(actor: Actor, id: Types.ObjectId): Promise<ProposalRow> {
   return p;
 }
 
-function assertEditable(p: ProposalRow): void {
+export function assertEditable(p: ProposalRow): void {
   if (p.status === 'applied' || p.status === 'applying')
     throw new AppError('CONFLICT', 409, 'This plan has already been saved.');
   if (p.status === 'rejected') throw new AppError('CONFLICT', 409, 'This plan was discarded.');
@@ -339,8 +370,33 @@ function draftIssuesToError(draft: NewTrackerDraft): void {
   throw new AppError('VALIDATION_ERROR', 400, errors[0]!.message, fieldErrors);
 }
 
-export async function getProposal(actor: Actor, id: Types.ObjectId): Promise<Proposal> {
-  return toProposalDto(await loadOwn(actor, id));
+export async function getProposal(
+  actor: Actor,
+  id: Types.ObjectId,
+  now: Date = new Date(),
+): Promise<Proposal> {
+  return toProposalDto(await loadOwn(actor, id), now);
+}
+
+/** Your in-progress plans (not saved or discarded), most recently changed first. */
+export async function listOpenProposals(actor: Actor, now: Date): Promise<ProposalSummary[]> {
+  const rows = await AiProposal.find({
+    userId: actor.userId,
+    kind: 'new_tracker',
+    status: { $in: ['clarifying', 'draft', 'ready', 'failed'] },
+  })
+    .sort({ updatedAt: -1 })
+    .limit(20)
+    .lean<ProposalRow[]>();
+  return rows.map((p) => ({
+    id: p._id.toHexString(),
+    status: p.status,
+    title: p.draft?.title ?? null,
+    prompt: p.input.prompt.slice(0, 200),
+    generation: generationDto(p, now),
+    updatedAt: (p.updatedAt ?? now).toISOString(),
+    expiresAt: p.expiresAt ? p.expiresAt.toISOString() : null,
+  }));
 }
 
 /** Autosave of user edits: validated, optimistic concurrency on `revision`. */

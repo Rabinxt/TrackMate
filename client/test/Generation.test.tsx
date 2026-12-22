@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { json, mockApi, renderAt, user } from './utils';
 
@@ -99,6 +99,13 @@ describe('AI generation flow', () => {
   it('prompt → question → outline → tasks → preview → save → tracker', async () => {
     const calls: string[] = [];
     let intakeCount = 0;
+    let polls = 0;
+    const running = (step: 'outline' | 'tasks') => ({
+      state: 'running',
+      step,
+      startedAt: new Date().toISOString(),
+      error: null,
+    });
     const fetchMock = mockApi({
       'GET /api/auth/me': () => json(200, { data: user }),
       'GET /api/trackers/t9/notes': () =>
@@ -124,22 +131,31 @@ describe('AI generation flow', () => {
             })
           : json(200, { data: proposal({ status: 'draft' }) });
       },
-      'POST /api/ai/proposals/p1/outline': () => {
-        calls.push('outline');
-        return json(200, {
-          data: proposal({
-            draft: { ...draft, tasks: [], generatedThrough: null },
-            needsTasks: true,
-            revision: 1,
-          }),
-        });
+      // The outline and first tasks run on the server; the draft page polls for progress.
+      'POST /api/ai/proposals/p1/generate': () => {
+        calls.push('generate');
+        return json(202, { data: proposal({ status: 'draft', generation: running('outline') }) });
       },
-      'POST /api/ai/proposals/p1/tasks': () => {
-        calls.push('tasks');
-        return json(200, { data: proposal({ status: 'ready', draft, revision: 2 }) });
+      'GET /api/ai/proposals/p1': () => {
+        polls += 1;
+        return polls === 1
+          ? json(200, {
+              data: proposal({
+                draft: { ...draft, tasks: [], generatedThrough: null },
+                needsTasks: true,
+                revision: 1,
+                generation: running('tasks'),
+              }),
+            })
+          : json(200, {
+              data: proposal({
+                status: 'ready',
+                draft,
+                revision: 2,
+                generation: { state: 'done', step: null, startedAt: null, error: null },
+              }),
+            });
       },
-      'GET /api/ai/proposals/p1': () =>
-        json(200, { data: proposal({ status: 'ready', draft, revision: 2 }) }),
       'POST /api/trackers/from-proposal': () => json(201, { data: tracker }),
       'GET /api/trackers/t9/tasks': () =>
         json(200, { data: [], page: { nextCursor: null, limit: 500 } }),
@@ -169,9 +185,27 @@ describe('AI generation flow', () => {
     fireEvent.click(screen.getByRole('button', { name: '1 hour' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByText('Preview · not saved yet')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/app/new/p1');
-    expect(calls).toEqual(['intake', 'intake', 'outline', 'tasks']);
+    // Step progress while the server works; the page can be left at any time.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/new/p1'));
+    const steps = await screen.findByRole('list', { name: 'Generation progress' });
+    await waitFor(
+      () =>
+        expect(within(steps).getByText('Planning first tasks').closest('li')).toHaveAttribute(
+          'data-state',
+          'active',
+        ),
+      { timeout: 4000 },
+    );
+    expect(within(steps).getByText('Building milestones').closest('li')).toHaveAttribute(
+      'data-state',
+      'done',
+    );
+    expect(screen.getByText(/You can leave this page/)).toBeInTheDocument();
+
+    expect(
+      await screen.findByText('Preview · not saved yet', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(calls).toEqual(['intake', 'intake', 'generate']);
     expect(screen.getByTestId('draft-summary')).toHaveTextContent(
       '1 milestones · 1 tasks · tasks planned through 2027-01-17',
     );
@@ -190,7 +224,9 @@ describe('AI generation flow', () => {
       revision: 2,
       draft: { title: 'Cybersecurity basics' },
     });
-    expect(await screen.findByText(/tasks planned through 2027-01-17/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/tasks planned through 2027-01-17/i, undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 
   it('blocks saving while the draft is invalid', async () => {
@@ -239,7 +275,7 @@ describe('AI generation flow', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now');
     expect(screen.getByRole('link', { name: /create the tracker manually/i })).toHaveAttribute(
       'href',
-      '/app?create=manual',
+      '/app/trackers?create=manual',
     );
   });
 });

@@ -15,7 +15,7 @@ import {
 import { Milestone, Section, Task, type TaskDoc } from '../../models/index.js';
 import type { Actor } from '../../types/express.js';
 import { AppError } from '../../utils/appError.js';
-import { toTaskDto } from '../../utils/dto.js';
+import { toMilestoneProgressDto, toTaskDto } from '../../utils/dto.js';
 import { oid } from '../../utils/ids.js';
 import { decodeCursor, page } from '../../utils/pagination.js';
 import { withTransaction } from '../../utils/transaction.js';
@@ -219,7 +219,12 @@ export async function setTaskStatus(
     return refreshProgress(task.trackerId, now, session);
   });
   const updated = await Task.findById(taskId).lean<TaskDoc>();
-  return { task: toTaskDto(updated!, await liveIds(task.trackerId)), progress: summary(progress) };
+  return {
+    task: toTaskDto(updated!, await liveIds(task.trackerId)),
+    progress: summary(progress),
+    // So the UI can update milestone percentages together with the tracker's (Phase 6).
+    milestones: progress.milestones.map((m) => ({ id: m.id, progress: toMilestoneProgressDto(m) })),
+  };
 }
 
 export async function updateTask(

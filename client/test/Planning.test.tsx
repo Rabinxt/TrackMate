@@ -68,6 +68,7 @@ const note = (over: Record<string, unknown>) => ({
 const empty = (limit: number) => () => json(200, { data: [], page: { nextCursor: null, limit } });
 const base = {
   'GET /api/auth/me': () => json(200, { data: user }),
+  'GET /api/notes': empty(30),
   'GET /api/trackers/t1/tasks': empty(500),
   'GET /api/trackers/t1/activity': empty(30),
 };
@@ -109,8 +110,7 @@ describe('notes on the tracker page', () => {
     const fetchMock = mockApi({
       ...base,
       'GET /api/trackers/t1/ai/task-batch': () => json(200, { data: null }),
-      'GET /api/trackers/t1/notes': () =>
-        json(200, { data: notes, page: { nextCursor: null, limit: 100 } }),
+      'GET /api/notes': () => json(200, { data: notes, page: { nextCursor: null, limit: 30 } }),
       'POST /api/trackers/t1/notes': (_u, init) => {
         const body = JSON.parse(String(init.body)) as { title: string; content: string };
         notes.unshift(note({ ...body }));
@@ -118,7 +118,7 @@ describe('notes on the tracker page', () => {
       },
       'GET /api/trackers/t1': () => json(200, detail()),
     });
-    renderAt('/app/trackers/t1');
+    renderAt('/app/trackers/t1/notes');
     const panel = await screen.findByRole('region', { name: 'Notes' });
     expect(await within(panel).findByText('Shared by Bob')).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: 'Edit note' })).toBeNull();
@@ -297,7 +297,7 @@ describe('manual habits', () => {
           detail({ milestones: [], plannedThrough: null, nextBatch: null, source: 'manual' }),
         ),
     });
-    renderAt('/app/trackers/t1');
+    renderAt('/app/trackers/t1/habits');
     const section = await screen.findByRole('region', { name: 'Habits' });
     expect(within(section).getByText(/No habits yet/)).toBeInTheDocument();
     fireEvent.click(within(section).getByRole('button', { name: 'Add habit' }));
@@ -375,7 +375,7 @@ describe('editing a habit', () => {
           }),
         ),
     });
-    renderAt('/app/trackers/t1');
+    renderAt('/app/trackers/t1/habits');
     const section = await screen.findByRole('region', { name: 'Habits' });
     fireEvent.click(await within(section).findByRole('button', { name: 'Edit habit' }));
     fireEvent.change(within(section).getByLabelText('How often'), {

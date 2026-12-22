@@ -318,6 +318,10 @@ export type Task = z.infer<typeof TaskSchema>;
 export const TaskWithProgressSchema = z.object({
   task: TaskSchema,
   progress: ProgressSummarySchema,
+  /** Every milestone's progress after the change. */
+  milestones: z
+    .array(z.object({ id: z.string(), progress: MilestoneSchema.shape.progress }))
+    .default([]),
 });
 
 export const TodayItemSchema = z.object({

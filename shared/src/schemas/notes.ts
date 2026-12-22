@@ -1,6 +1,12 @@
 /** Notes, activity, manual habit/metric setup, and next-batch proposals (Phase 5b). All strict. */
 import { z } from 'zod';
-import { AGGREGATIONS, METRIC_KINDS, PRIORITIES, SCHEDULE_TYPES } from '../constants/enums.js';
+import {
+  AGGREGATIONS,
+  METRIC_KINDS,
+  PRIORITIES,
+  SCHEDULE_TYPES,
+  TASK_STATUSES,
+} from '../constants/enums.js';
 import { CalendarDateSchema, ObjectIdStringSchema } from './common.js';
 
 // ---------------------------------------------------------------- notes
@@ -200,3 +206,50 @@ export const ApplyBatchSchema = z
       .default({}),
   })
   .strict();
+
+// ---------------------------------------------------------------- calendar (Phase 6)
+
+export const CALENDAR_MAX_DAYS = 62;
+
+export const CalendarQuerySchema = z
+  .object({
+    from: CalendarDateSchema,
+    to: CalendarDateSchema,
+    trackerId: ObjectIdStringSchema.optional(),
+  })
+  .strict()
+  .refine((q) => q.from <= q.to, { path: ['to'], message: 'Must be on or after from' });
+
+export const CalendarDaySchema = z.object({
+  date: z.string(),
+  /** `upcoming` = scheduled on a future day; other states as in the habit grid. */
+  state: z.enum(['done', 'skipped', 'missed', 'pending', 'upcoming']),
+});
+
+export const CalendarSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  today: z.string(),
+  tasks: z.array(
+    z.object({
+      id: z.string(),
+      trackerId: z.string(),
+      trackerTitle: z.string(),
+      milestoneId: z.string().nullable(),
+      title: z.string(),
+      dueDate: z.string(),
+      status: z.enum(TASK_STATUSES),
+      priority: z.enum(PRIORITIES),
+    }),
+  ),
+  habits: z.array(
+    z.object({
+      habitId: z.string(),
+      trackerId: z.string(),
+      trackerTitle: z.string(),
+      title: z.string(),
+      days: z.array(CalendarDaySchema),
+    }),
+  ),
+});
+export type CalendarData = z.infer<typeof CalendarSchema>;

@@ -1,6 +1,7 @@
 import {
   AiUsageSummarySchema,
   ProposalSchema,
+  ProposalSummarySchema,
   TrackerSchema,
   type IntakeRequest,
   type NewTrackerDraft,
@@ -12,6 +13,10 @@ export const aiApi = {
   intake: (body: Partial<IntakeRequest> & { prompt: string }) =>
     apiRequest('/ai/intake', ProposalSchema, { method: 'POST', body }),
   proposal: (id: string) => apiRequest(`/ai/proposals/${id}`, ProposalSchema),
+  openProposals: () => apiRequest('/ai/proposals', z.array(ProposalSummarySchema)),
+  /** Starts (or joins) the server-side outline + first tasks; poll `proposal` for progress. */
+  generate: (id: string) =>
+    apiRequest(`/ai/proposals/${id}/generate`, ProposalSchema, { method: 'POST', body: {} }),
   outline: (id: string, instruction?: string) =>
     apiRequest(`/ai/proposals/${id}/outline`, ProposalSchema, {
       method: 'POST',

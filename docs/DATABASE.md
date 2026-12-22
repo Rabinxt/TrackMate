@@ -262,6 +262,7 @@ A draft or proposal produced by AI and awaiting user approval.
 | `basePlanVersion` | int | staleness check |
 | `entityVersions` | `{ id, updatedAt }[]` | staleness check |
 | `revision` | int | increments on revise/edit |
+| `generation` | `{ state: idle\|running\|done\|failed, step: outline\|tasks\|null, startedAt, updatedAt, error }` | ✅ Phase 6: background outline + first-tasks run (`services/ai/generationJob.ts`); `updatedAt` is the heartbeat (running with no update for 3 min = interrupted) |
 | `appliedAt` | Date \| null | |
 | `expiresAt` | Date \| **absent** | present **only** while the proposal is unapplied (`clarifying`/`draft`/`ready`/`rejected`/`failed`). Set to now + 7 days and slid forward on each edit or revise |
 | `createdAt`, `updatedAt` | Date | |

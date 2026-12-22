@@ -1,5 +1,6 @@
 import {
   ActivitySchema,
+  CalendarSchema,
   HabitSchema,
   MetricSchema,
   NoteSchema,
@@ -9,7 +10,11 @@ import {
   type MetricCreate,
 } from '@trackmate/shared';
 import { z } from 'zod';
-import { apiRequest } from './client';
+import { apiPage, apiRequest } from './client';
+
+/** Drops empty values so they aren't sent as query parameters. */
+const clean = (o: Record<string, string | undefined>): Record<string, string> =>
+  Object.fromEntries(Object.entries(o).filter((e): e is [string, string] => !!e[1]));
 
 export type HabitInput = Omit<HabitCreate, 'description' | 'metricKeys' | 'target'> &
   Partial<Pick<HabitCreate, 'description' | 'metricKeys' | 'target'>>;
@@ -21,7 +26,17 @@ export type ProgressModel = 'tasks' | 'milestones' | 'habit' | 'metric_target';
 export const planningApi = {
   notes: (trackerId: string) =>
     apiRequest(`/trackers/${trackerId}/notes?limit=100`, z.array(NoteSchema)),
-  createNote: (trackerId: string, body: { title: string; content: string }) =>
+  /** All notes you can see, paged (Notes page). */
+  allNotes: (q: { q?: string; trackerId?: string; taskId?: string; cursor?: string }) =>
+    apiPage(`/notes?${new URLSearchParams({ limit: '30', ...clean(q) })}`, NoteSchema),
+  activityPage: (scope: { trackerId?: string }, cursor?: string) =>
+    apiPage(
+      `${scope.trackerId ? `/trackers/${scope.trackerId}/activity` : '/me/activity'}?${new URLSearchParams({ limit: '30', ...clean({ cursor }) })}`,
+      ActivitySchema,
+    ),
+  calendar: (q: { from: string; to: string; trackerId?: string }) =>
+    apiRequest(`/me/calendar?${new URLSearchParams(clean(q))}`, CalendarSchema),
+  createNote: (trackerId: string, body: { title: string; content: string; taskId?: string }) =>
     apiRequest(`/trackers/${trackerId}/notes`, NoteSchema, { method: 'POST', body }),
   updateNote: (noteId: string, body: { title?: string; content?: string }) =>
     apiRequest(`/notes/${noteId}`, NoteSchema, { method: 'PATCH', body }),

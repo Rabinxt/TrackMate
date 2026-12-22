@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { LoginSchema, RegisterSchema, UpdateMeSchema } from '@trackmate/shared';
+import {
+  ChangePasswordSchema,
+  LoginSchema,
+  RegisterSchema,
+  UpdateMeSchema,
+} from '@trackmate/shared';
 import { User, type UserDoc } from '../models/index.js';
 import {
   actorOf,
@@ -13,6 +18,7 @@ import { loginLimiter, registerLimiter, type RateLimits } from '../middleware/se
 import {
   createSession,
   register,
+  changePassword,
   revokeAllSessions,
   revokeSession,
   verifyCredentials,
@@ -126,12 +132,33 @@ export function usersRouter(deps: RouteDeps): Router {
   r.patch(
     '/me',
     validated({ body: UpdateMeSchema }, async ({ body }, req, res) => {
+      // Dot paths, so a partial `preferences` doesn't replace the others.
+      const set: Record<string, unknown> = {};
+      if (body.name !== undefined) set.name = body.name;
+      if (body.timezone !== undefined) set.timezone = body.timezone;
+      for (const [k, v] of Object.entries(body.preferences ?? {})) set[`preferences.${k}`] = v;
       const user = await User.findByIdAndUpdate(
         actorOf(req).userId,
-        { $set: body },
+        { $set: set },
         { new: true },
       ).lean<UserDoc>();
       res.json({ data: toUserDto(user!) });
+    }),
+  );
+
+  r.post(
+    '/me/password',
+    validated({ body: ChangePasswordSchema }, async ({ body }, req, res) => {
+      const actor = actorOf(req);
+      const signedOut = await changePassword(actor.userId, actor.sessionId, body);
+      await logActivity({
+        userId: actor.userId,
+        trackerId: null,
+        action: 'password.changed',
+        description: `Changed password; signed out ${signedOut} other session(s)`,
+        audit: true,
+      });
+      res.json({ data: { signedOut } });
     }),
   );
 

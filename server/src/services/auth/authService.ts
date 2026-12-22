@@ -115,6 +115,27 @@ export async function revokeSession(token: string): Promise<void> {
   await Session.deleteOne({ tokenHash: hashToken(token) });
 }
 
+/**
+ * Changes the password after checking the current one, and signs out every other session (a
+ * changed password should lock out anyone else holding an old session).
+ */
+export async function changePassword(
+  userId: Types.ObjectId,
+  keepSessionId: Types.ObjectId,
+  input: { currentPassword: string; newPassword: string },
+): Promise<number> {
+  const user = await User.findById(userId).select('+passwordHash').lean<UserDoc>();
+  if (!user || !(await argon2.verify(user.passwordHash, input.currentPassword))) {
+    throw new AppError('VALIDATION_ERROR', 400, 'Your current password is incorrect.', {
+      currentPassword: ['Incorrect password'],
+    });
+  }
+  const passwordHash = await argon2.hash(input.newPassword, { type: argon2.argon2id });
+  await User.updateOne({ _id: userId }, { $set: { passwordHash } });
+  const res = await Session.deleteMany({ userId, _id: { $ne: keepSessionId } });
+  return res.deletedCount;
+}
+
 export async function revokeAllSessions(userId: Types.ObjectId): Promise<number> {
   const res = await Session.deleteMany({ userId });
   return res.deletedCount;

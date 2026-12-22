@@ -63,15 +63,15 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | POST | `/api/auth/reset-password` 🌐 | `{token, password}` → revokes all sessions | 10 |
 | POST | `/api/auth/verify-email` 🌐 | `{token}` (deferred with `authTokens`) | 9 |
 | POST | `/api/auth/resend-verification` | (deferred with `authTokens`) | 9 |
-| PATCH | `/api/users/me` | `{name?, username?, timezone?, preferences?, aiSettings?}` | 3 (tz), 6 (rest) |
-| POST | `/api/users/me/password` | `{currentPassword, newPassword}` → revokes other sessions | 6 |
+| PATCH | `/api/users/me` | `{name?, timezone?, preferences?: {theme?: system\|light\|dark, weekStartsOn?: 1\|7}}`; a partial `preferences` keeps the other values. The user DTO includes `preferences`. Username changes and `aiSettings` are not offered yet | 3 (tz), 6 ✅ |
+| POST | `/api/users/me/password` | `{currentPassword, newPassword}` → `{signedOut}`: other sessions are revoked, this one stays. Wrong current password: 400 with `fieldErrors.currentPassword`. Audit activity `password.changed` | 6 ✅ |
 
 ### Me / dashboard (cross-tracker; "today" = server-side `todayIn(user.timezone)`)
 | Method | Path | Returns | Phase |
 |---|---|---|---|
 | GET | `/api/me/today` | tasks due today and overdue, habits scheduled today with check-in state, grouped by tracker | 3 (tasks), 5 (habits) |
 | GET | `/api/me/summary` | active tracker count, completed this week, overall progress, upcoming deadlines, current streaks, recent trackers | 6 |
-| GET | `/api/me/calendar?from&to` | tasks by dueDate, habit occurrences + check-ins (range ≤ 62 days) | 6 |
+| GET | `/api/me/calendar?from&to&trackerId?` | `{from, to, today, tasks:[{id, trackerId, trackerTitle, milestoneId, title, dueDate, status, priority}], habits:[{habitId, trackerId, trackerTitle, title, days:[{date, state: done\|skipped\|missed\|pending\|upcoming}]}]}` for your trackers (or one; non-members 404). Range ≤ 62 days; habit days use your check-ins, judged by the schedule in force on each day | 6 ✅ |
 | GET | `/api/me/activity` | paginated feed | 6 |
 | GET | `/api/me/analytics?range=30d` | cross-tracker analytics | 8 |
 | GET | `/api/me/ai-usage` | remaining quotas per request type | 4 |
@@ -119,7 +119,7 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | GET | `/api/tasks/:taskId` | full detail + dependency summaries + notes count | viewer | 3 |
 | PATCH | `/api/tasks/:taskId` | any editable field. A `status` change goes through the same service as complete/reopen | editor | 3 |
 | DELETE | `/api/tasks/:taskId` | soft delete | editor | 3 |
-| POST | `/api/tasks/:taskId/complete` | `{actualMinutes?}` → `{task, progress}` (understanding rating comes with the task drawer, Phase 6) | editor | 3 |
+| POST | `/api/tasks/:taskId/complete` | `{actualMinutes?}` → `{task, progress, milestones:[{id, progress}]}` (Phase 6: milestone percentages update with the tracker's). The understanding rating is not built yet | editor | 3 |
 | POST | `/api/tasks/:taskId/reopen` | → task + progress | editor | 3 |
 | POST | `/api/trackers/:id/tasks/reorder` | `{milestoneId, ids[]}` | editor | 6 |
 
@@ -160,7 +160,9 @@ All responses are a `Proposal`: `{id, status: clarifying|draft|ready|applying|ap
 | POST | `/api/ai/proposals/:id/outline` | `{instruction?}` → all sections, milestones, habits and metrics as a dated draft (`needsTasks` true when a first batch is due). With `instruction` this is **"Ask AI to improve"**: it regenerates the outline and replaces the draft |
 | POST | `/api/ai/proposals/:id/tasks` | → first-batch tasks (2–4 weeks) added; status `ready` |
 | POST | `/api/ai/proposals/:id/milestones/:ref/regenerate` | `{instruction?}` → replaces that milestone's tasks (only inside the planned window; otherwise 422) |
-| GET | `/api/ai/proposals/:id` | resume a draft |
+| GET | `/api/ai/proposals` | ✅ Phase 6: your in-progress plans (not saved or discarded), newest first, ≤ 20: `{id, status, title, prompt, generation, updatedAt, expiresAt}` |
+| POST | `/api/ai/proposals/:id/generate` | ✅ Phase 6: 202; starts the outline and first tasks **on the server** and returns at once. Poll `GET /api/ai/proposals/:id`: `generation {state: idle\|running\|done\|failed, step: outline\|tasks\|null, startedAt, error:{code, message}}`. One run per proposal (repeated calls join it); a run with no progress for 3 minutes reports `failed` / `INTERRUPTED` and can be started again. 422 while questions are unanswered |
+| GET | `/api/ai/proposals/:id` | resume a draft (includes `generation`) |
 | PATCH | `/api/ai/proposals/:id` | `{draft, revision}` autosave: strict schema + `validateDraft`; 400 on invalid, 409 on a revision mismatch |
 | POST | `/api/ai/proposals/:id/reject` | discard (204) |
 | POST | `/api/trackers/from-proposal` | `{proposalId, revision, draft}` → 201 tracker. **The only path that persists AI output**: full re-validation, atomic claim (410 if within 5 min of expiry, 409 if stale or already saved), one transaction, server-generated ids |

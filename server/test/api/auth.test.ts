@@ -224,3 +224,63 @@ describe('rate limiting', () => {
     await c.post('/api/auth/login', { ...body, email: 'other@example.com' }).expect(401);
   });
 });
+
+describe('account settings (Phase 6)', () => {
+  const app = makeApp();
+
+  it('updates preferences partially and validates them', async () => {
+    const c = client(app);
+    await signUp(c);
+    const me = (await c.get('/api/auth/me').expect(200)).body.data;
+    expect(me.preferences).toEqual({ theme: 'system', weekStartsOn: 1 });
+    let res = await c.patch('/api/users/me', { preferences: { theme: 'dark' } }).expect(200);
+    expect(res.body.data.preferences).toEqual({ theme: 'dark', weekStartsOn: 1 });
+    res = await c
+      .patch('/api/users/me', { preferences: { weekStartsOn: 7 }, name: 'Ada L' })
+      .expect(200);
+    expect(res.body.data).toMatchObject({
+      name: 'Ada L',
+      preferences: { theme: 'dark', weekStartsOn: 7 },
+    });
+    await c.patch('/api/users/me', { preferences: { theme: 'neon' } }).expect(400);
+    await c.patch('/api/users/me', { preferences: { weekStartsOn: 3 } }).expect(400);
+    await c.patch('/api/users/me', { preferences: { theme: 'dark', fontSize: 2 } }).expect(400);
+    await c.patch('/api/users/me', { timezone: 'Mars/Olympus' }).expect(400);
+  });
+
+  it('changes the password, signs out other sessions and keeps this one', async () => {
+    const a = client(app);
+    const u = await signUp(a, { password: 'old password 123' });
+    const b = client(app);
+    await b.post('/api/auth/login', { email: u.email, password: 'old password 123' }).expect(200);
+
+    const wrong = await a
+      .post('/api/users/me/password', { currentPassword: 'nope', newPassword: 'new password 456' })
+      .expect(400);
+    expect(wrong.body.error.fieldErrors.currentPassword).toBeTruthy();
+    await a
+      .post('/api/users/me/password', { currentPassword: 'old password 123', newPassword: 'short' })
+      .expect(400);
+
+    const ok = await a
+      .post('/api/users/me/password', {
+        currentPassword: 'old password 123',
+        newPassword: 'new password 456',
+      })
+      .expect(200);
+    expect(ok.body.data).toEqual({ signedOut: 1 });
+    await a.get('/api/auth/me').expect(200); // this session survives
+    await b.get('/api/auth/me').expect(401); // the other one is gone
+
+    const fresh = client(app);
+    await fresh
+      .post('/api/auth/login', { email: u.email, password: 'old password 123' })
+      .expect(401);
+    await fresh
+      .post('/api/auth/login', { email: u.email, password: 'new password 456' })
+      .expect(200);
+    const user = await User.findOne({ email: u.email }).select('+passwordHash').lean();
+    expect(user!.passwordHash).not.toContain('new password');
+    expect(await Session.countDocuments({ userId: user!._id })).toBe(2);
+  });
+});

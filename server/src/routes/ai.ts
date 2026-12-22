@@ -11,6 +11,7 @@ import {
 } from '@trackmate/shared';
 import { actorOf, requireAuth } from '../middleware/auth.js';
 import type { LimitConfig } from '../middleware/security.js';
+import { startGeneration } from '../services/ai/generationJob.js';
 import * as proposals from '../services/ai/proposalService.js';
 import { usageSummary } from '../services/ai/usage.js';
 import { AppError } from '../utils/appError.js';
@@ -53,11 +54,28 @@ export function aiRouter(deps: AiRouteDeps): Router {
     }),
   );
   r.get(
+    '/proposals',
+    validated({}, async (_input, req, res) => {
+      res
+        .set('Cache-Control', 'no-store')
+        .json({ data: await proposals.listOpenProposals(actorOf(req), deps.now()) });
+    }),
+  );
+  r.get(
     '/proposals/:id',
     validated({ params: IdParams }, async ({ params }, req, res) => {
       res
         .set('Cache-Control', 'no-store')
-        .json({ data: await proposals.getProposal(actorOf(req), oid(params.id)) });
+        .json({ data: await proposals.getProposal(actorOf(req), oid(params.id), deps.now()) });
+    }),
+  );
+  /** Phase 6: runs the outline and first tasks in the background; poll GET /proposals/:id. */
+  r.post(
+    '/proposals/:id/generate',
+    burst,
+    validated({ params: IdParams }, async ({ params }, req, res) => {
+      const data = await startGeneration(deps.ai, actorOf(req), oid(params.id), deps.now, req.log);
+      res.status(202).json({ data });
     }),
   );
   r.post(

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   ActivityQuerySchema,
   ApplyBatchSchema,
+  CalendarQuerySchema,
   HabitCreateSchema,
   HabitUpdateSchema,
   MetricCreateSchema,
@@ -17,6 +18,7 @@ import {
 import { actorOf, requireAuth } from '../middleware/auth.js';
 import * as batches from '../services/ai/nextBatchService.js';
 import * as admin from '../services/tracker/habitAdminService.js';
+import { calendar } from '../services/tracker/calendarService.js';
 import * as notes from '../services/tracker/noteService.js';
 import { oid } from '../utils/ids.js';
 import { IdParams, validated } from '../utils/request.js';
@@ -87,6 +89,17 @@ export function planningRouter(deps: AiRouteDeps): Router {
     auth,
     validated({ query: ActivityQuerySchema }, async ({ query }, req, res) => {
       res.json(await notes.myActivity(actorOf(req), query));
+    }),
+  );
+
+  // ---------------------------------------------------------------- calendar (Phase 6)
+  r.get(
+    '/me/calendar',
+    auth,
+    validated({ query: CalendarQuerySchema }, async ({ query }, req, res) => {
+      res
+        .set('Cache-Control', 'no-store')
+        .json({ data: await calendar(actorOf(req), query, deps.now()) });
     }),
   );
 

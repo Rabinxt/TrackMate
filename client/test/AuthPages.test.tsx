@@ -46,14 +46,17 @@ describe('auth pages', () => {
       'POST /api/auth/login': () => json(200, { data: user }),
       'GET /api/trackers': () => json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
       'GET /api/me/today': () => json(200, { data: { date: '2027-01-07', tasks: [], habits: [] } }),
+      'GET /api/ai/proposals': () => json(200, { data: [] }),
     });
     const router = renderAt('/login');
     await fill(/email/i, 'ada@example.com');
     await fill(/password/i, 'correct horse battery');
     fireEvent.click(await screen.findByRole('button', { name: 'Log in' }));
-    expect(await screen.findByRole('heading', { name: 'Welcome, Ada' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), Ada$/ }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/app');
-    expect(await screen.findByText('Your next goal starts here.')).toBeInTheDocument();
+    expect(await screen.findByText('Your next goal starts here')).toBeInTheDocument();
   });
 
   it('shows server field errors on register (e.g. email taken) and sends the browser timezone', async () => {

@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 import type { IntakeRequest, Proposal } from '@trackmate/shared';
 import { aiApi } from '@/services/api/ai';
 import { ApiError } from '@/services/api/client';
 
-export type GenerationStep =
-  'idle' | 'understanding' | 'clarifying' | 'outlining' | 'planning' | 'done' | 'error';
+export type GenerationStep = 'idle' | 'understanding' | 'clarifying' | 'error';
+
+export const proposalKey = (id: string) => ['proposal', id] as const;
+export const OPEN_PROPOSALS_KEY = ['proposals', 'open'] as const;
+const POLL_MS = 1500;
 
 /**
- * Orchestrates the short AI steps (ARCHITECTURE §5.3): intake → (questions) → outline → first tasks.
- * Each step is its own request so the UI can show progress and no request is long.
+ * The first AI step (ARCHITECTURE §5.3): intake → optional questions. After that the outline and
+ * first tasks run on the server (`aiApi.generate`), so the user can leave and come back; the
+ * draft page follows progress with `useProposal`.
  */
 export function useGeneration() {
   const [step, setStep] = useState<GenerationStep>('idle');
@@ -18,22 +23,22 @@ export function useGeneration() {
     null,
   );
 
-  async function continueToPlan(p: Proposal): Promise<Proposal | null> {
+  async function launch(p: Proposal): Promise<Proposal | null> {
+    setProposal(p);
+    if (p.status === 'clarifying') {
+      setStep('clarifying');
+      return null;
+    }
+    const started = await aiApi.generate(p.id);
+    setStep('idle');
+    return started;
+  }
+
+  async function run(fn: () => Promise<Proposal>): Promise<Proposal | null> {
+    setError(null);
+    setStep('understanding');
     try {
-      // Resume where it stopped: an existing outline is never regenerated (it costs a generation).
-      let next = p;
-      if (!next.draft) {
-        setStep('outlining');
-        next = await aiApi.outline(p.id);
-        setProposal(next);
-      }
-      if (next.needsTasks) {
-        setStep('planning');
-        next = await aiApi.tasks(next.id);
-        setProposal(next);
-      }
-      setStep('done');
-      return next;
+      return await launch(await fn());
     } catch (err) {
       setError(err as Error);
       setStep('error');
@@ -41,52 +46,26 @@ export function useGeneration() {
     }
   }
 
-  async function start(
-    input: Partial<IntakeRequest> & { prompt: string },
-  ): Promise<Proposal | null> {
-    setError(null);
+  const start = (input: Partial<IntakeRequest> & { prompt: string }) => {
     setLastInput(input);
-    setStep('understanding');
-    try {
-      const p = await aiApi.intake(input);
-      setProposal(p);
-      if (p.status === 'clarifying') {
-        setStep('clarifying');
-        return null;
-      }
-      return continueToPlan(p);
-    } catch (err) {
-      setError(err as Error);
-      setStep('error');
-      return null;
-    }
-  }
-
-  async function answer(
-    answers: { questionId: string; answer: string }[],
-  ): Promise<Proposal | null> {
-    if (!proposal) return null;
-    setError(null);
-    setStep('understanding');
-    try {
-      const p = await aiApi.intake({ prompt: proposal.prompt, proposalId: proposal.id, answers });
-      setProposal(p);
-      return continueToPlan(p);
-    } catch (err) {
-      setError(err as Error);
-      setStep('error');
-      return null;
-    }
-  }
-
-  /** Retry after an error from where it stopped. */
-  async function retry(): Promise<Proposal | null> {
-    if (proposal && proposal.status !== 'clarifying') return continueToPlan(proposal);
-    if (!proposal && lastInput) return start(lastInput); // the first step itself failed
-    return null;
-  }
-
-  const canRetry = (!!proposal && proposal.status !== 'clarifying') || (!proposal && !!lastInput);
+    return run(() => aiApi.intake(input));
+  };
+  const answer = (answers: { questionId: string; answer: string }[]) =>
+    proposal
+      ? run(() => aiApi.intake({ prompt: proposal.prompt, proposalId: proposal.id, answers }))
+      : Promise.resolve(null);
+  /** Resume a plan that is waiting for answers (from the drafts list). */
+  const resume = useCallback((p: Proposal) => {
+    setProposal(p);
+    setStep(p.status === 'clarifying' ? 'clarifying' : 'idle');
+  }, []);
+  const retry = () =>
+    proposal && proposal.status !== 'clarifying'
+      ? run(async () => proposal)
+      : lastInput
+        ? start(lastInput)
+        : Promise.resolve(null);
+  const canRetry = (!!proposal && proposal.status !== 'clarifying') || !!lastInput;
 
   return {
     step,
@@ -94,10 +73,30 @@ export function useGeneration() {
     error,
     start,
     answer,
+    resume,
     retry,
     canRetry,
     reset: () => (setStep('idle'), setProposal(null), setError(null)),
   };
+}
+
+/** A proposal, polled while its generation runs on the server. */
+export function useProposal(id: string) {
+  return useQuery({
+    queryKey: proposalKey(id),
+    queryFn: () => aiApi.proposal(id),
+    staleTime: Infinity,
+    refetchInterval: (q) => (q.state.data?.generation.state === 'running' ? POLL_MS : false),
+  });
+}
+
+export function useOpenProposals() {
+  return useQuery({
+    queryKey: OPEN_PROPOSALS_KEY,
+    queryFn: aiApi.openProposals,
+    refetchInterval: (q) =>
+      q.state.data?.some((p) => p.generation.state === 'running') ? 3000 : false,
+  });
 }
 
 /** True when the AI can't help right now and manual creation should be offered prominently. */
