@@ -6,6 +6,8 @@ import {
   validateIntake,
   validateOutline,
   validateTaskBatch,
+  milestoneCountRange,
+  type AiBrief,
   type IntakeOutput,
   type OutlineOutput,
   type TaskBatchOutput,
@@ -190,6 +192,7 @@ describe('validateOutline', () => {
         timesPerWeek: null,
         intervalDays: null,
         metricKeys: ['pages'],
+        target: null,
       },
     ];
     const issues = validateOutline(
@@ -264,5 +267,180 @@ describe('validateTaskBatch', () => {
     const b = fullBatch();
     b.tasks[1]!.tempId = 't1';
     expect(codes(validateTaskBatch(b, ctx()))).toContain('DUPLICATE_ID');
+  });
+});
+
+describe('prompt v2 checks', () => {
+  const brief = (over: Partial<AiBrief> = {}): AiBrief => ({
+    goal: 'g',
+    category: 'learning',
+    currentLevel: 'none',
+    targetOutcome: 't',
+    minutesPerDay: 60,
+    studyDays: [1, 2, 3, 4, 5, 6, 7],
+    durationWeeks: 4,
+    focusTopics: [],
+    constraints: [],
+    numericTarget: null,
+    trackingNeeds: [],
+    needsDailyTasks: true,
+    milestoneCadence: 'unspecified',
+    ...over,
+  });
+  const habit = (over: Partial<OutlineOutput['habits'][number]> = {}) => ({
+    tempId: 'h1',
+    title: 'Daily study session',
+    description: '',
+    scheduleType: 'daily' as const,
+    weekdays: [],
+    timesPerWeek: null,
+    intervalDays: null,
+    metricKeys: ['study_minutes'],
+    target: null,
+    ...over,
+  });
+  const withHabits = (habits: OutlineOutput['habits'], over: Partial<OutlineOutput> = {}) =>
+    outline({ habits, modules: { plan: true, habits: habits.length > 0, metrics: true }, ...over });
+
+  describe('1. redundant study habit', () => {
+    it('rejects a daily study habit when tasks already schedule daily study', () => {
+      expect(codes(validateOutline(withHabits([habit()]), brief()))).toContain(
+        'REDUNDANT_STUDY_HABIT',
+      );
+    });
+    it('also catches weekday and times-per-week habits covering the study days', () => {
+      const b = brief({ studyDays: [1, 3, 5] });
+      const weekdays = habit({ scheduleType: 'weekdays', weekdays: [1, 3, 5], title: 'Practice' });
+      const tpw = habit({
+        scheduleType: 'times_per_week',
+        timesPerWeek: 3,
+        title: 'Coding session',
+      });
+      expect(codes(validateOutline(withHabits([weekdays]), b))).toContain('REDUNDANT_STUDY_HABIT');
+      expect(codes(validateOutline(withHabits([tpw]), b))).toContain('REDUNDANT_STUDY_HABIT');
+    });
+    it('allows a separate routine, and study habits on plans without daily tasks', () => {
+      const flashcards = habit({ title: 'Vocabulary flashcards', metricKeys: [] });
+      expect(codes(validateOutline(withHabits([flashcards]), brief()))).not.toContain(
+        'REDUNDANT_STUDY_HABIT',
+      );
+      const workout = habit({ title: 'Workout', metricKeys: [] });
+      expect(codes(validateOutline(withHabits([workout]), brief()))).not.toContain(
+        'REDUNDANT_STUDY_HABIT',
+      );
+      expect(
+        codes(validateOutline(withHabits([habit()]), brief({ needsDailyTasks: false }))),
+      ).not.toContain('REDUNDANT_STUDY_HABIT');
+    });
+  });
+
+  describe('2. milestone density', () => {
+    it('computes about one every 1-2 weeks', () => {
+      expect(milestoneCountRange(17)).toEqual({ min: 9, max: 17 });
+      expect(milestoneCountRange(26)).toEqual({ min: 13, max: 26 });
+      expect(milestoneCountRange(1)).toEqual({ min: 1, max: 1 });
+    });
+    const ms = (ends: number[]) =>
+      ends.map((endWeek, i) => ({
+        tempId: `m${i + 1}`,
+        sectionTempId: 's1',
+        title: `M${i + 1}`,
+        description: '',
+        endWeek,
+        completionCriteria: 'c',
+        plannedTopics: ['t'],
+        weight: 1,
+      }));
+    it('rejects 3 milestones over 17 weeks', () => {
+      const o = outline({ durationWeeks: 17, milestones: ms([6, 12, 17]) });
+      const issues = validateOutline(o);
+      expect(codes(issues)).toContain('MILESTONES_TOO_SPARSE');
+      expect(codes(issues, 'warning')).toContain('MILESTONE_GAP');
+    });
+    it('accepts 9 milestones over 17 weeks, warns above one per week', () => {
+      const nine = outline({ durationWeeks: 17, milestones: ms([2, 4, 6, 8, 10, 12, 14, 16, 17]) });
+      expect(hasErrors(validateOutline(nine))).toBe(false);
+      const many = outline({ durationWeeks: 2, milestones: ms([1, 1, 2]) });
+      expect(codes(validateOutline(many), 'warning')).toContain('MILESTONES_TOO_DENSE');
+    });
+    it('honours an explicit weekly request: one per week', () => {
+      expect(milestoneCountRange(26, 'weekly')).toEqual({ min: 25, max: 26 });
+      const ends13 = Array.from({ length: 13 }, (_, i) => (i + 1) * 2);
+      const weeklyBrief = brief({ durationWeeks: 26, milestoneCadence: 'weekly' });
+      const thirteen = outline({ durationWeeks: 26, milestones: ms(ends13) });
+      const issues = validateOutline(thirteen, weeklyBrief);
+      expect(codes(issues)).toContain('MILESTONES_TOO_SPARSE');
+      expect(issues.find((i) => i.code === 'MILESTONES_TOO_SPARSE')?.message).toContain('weekly');
+      // The same 13 milestones are fine without the weekly request.
+      expect(codes(validateOutline(thirteen, brief({ durationWeeks: 26 })))).not.toContain(
+        'MILESTONES_TOO_SPARSE',
+      );
+      const weekly = outline({
+        durationWeeks: 26,
+        milestones: ms(Array.from({ length: 26 }, (_, i) => i + 1)),
+      });
+      expect(codes(validateOutline(weekly, weeklyBrief))).not.toContain('MILESTONES_TOO_SPARSE');
+    });
+    it('honours an explicit monthly request below the default density', () => {
+      expect(milestoneCountRange(26, 'monthly')).toEqual({ min: 5, max: 7 });
+      const monthly = outline({ durationWeeks: 26, milestones: ms([4, 9, 13, 17, 22, 26]) });
+      const b = brief({ durationWeeks: 26, milestoneCadence: 'monthly' });
+      expect(codes(validateOutline(monthly, b))).not.toContain('MILESTONES_TOO_SPARSE');
+    });
+    it('only applies to milestone-progress plans', () => {
+      const o = outline({ durationWeeks: 17, milestones: ms([17]), progressModel: 'tasks' });
+      expect(codes(validateOutline(o))).not.toContain('MILESTONES_TOO_SPARSE');
+    });
+  });
+
+  describe('3. per-period targets vs totals', () => {
+    const habitBrief = brief({ category: 'habit', minutesPerDay: 30, needsDailyTasks: false });
+    const reading = (
+      target: OutlineOutput['habits'][number]['target'],
+      metricTarget: number | null,
+    ) =>
+      outline({
+        category: 'habit',
+        progressModel: 'habit',
+        modules: { plan: false, habits: true, metrics: true },
+        milestones: [],
+        sections: [],
+        habits: [habit({ title: 'Read', metricKeys: ['reading_minutes'], target })],
+        metrics: [
+          {
+            key: 'reading_minutes',
+            label: 'Minutes read',
+            kind: 'duration_minutes',
+            unit: 'min',
+            aggregation: 'sum',
+            targetValue: metricTarget,
+            targetDirection: metricTarget === null ? null : 'increase',
+            baseline: null,
+          },
+        ],
+      });
+
+    it('accepts "30 minutes a day" as a per-day habit target', () => {
+      const o = reading({ metricKey: 'reading_minutes', value: 30, period: 'day' }, null);
+      expect(hasErrors(validateOutline(o, habitBrief))).toBe(false);
+    });
+    it('rejects 30 minutes stored as the metric total', () => {
+      const issues = validateOutline(reading(null, 30), habitBrief);
+      expect(codes(issues)).toEqual(
+        expect.arrayContaining(['PER_PERIOD_AS_TOTAL', 'HABIT_TARGET_MISSING']),
+      );
+    });
+    it('rejects a total no larger than one week of the habit target', () => {
+      const o = reading({ metricKey: 'reading_minutes', value: 30, period: 'day' }, 210);
+      expect(codes(validateOutline(o, habitBrief))).toContain('PER_PERIOD_AS_TOTAL');
+    });
+    it('accepts a genuine cumulative total alongside a per-day target', () => {
+      const o = reading({ metricKey: 'reading_minutes', value: 30, period: 'day' }, 2700);
+      expect(hasErrors(validateOutline(o, habitBrief))).toBe(false);
+    });
+    it('requires the target metric to be one of the habit metrics', () => {
+      const o = reading({ metricKey: 'pages', value: 20, period: 'day' }, null);
+      expect(codes(validateOutline(o, habitBrief))).toContain('HABIT_TARGET_METRIC');
+    });
   });
 });

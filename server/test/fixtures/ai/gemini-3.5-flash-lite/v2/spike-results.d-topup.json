@@ -1,0 +1,280 @@
+{
+  "meta": {
+    "date": "2026-12-22T09:10:08.456Z",
+    "models": {
+      "main": "gemini-3.5-flash-lite",
+      "light": "gemini-3.5-flash-lite"
+    },
+    "thinking": "low",
+    "temperature": 1,
+    "retryDelayMs": 10000,
+    "timeoutMs": 90000,
+    "runs": 2,
+    "startDate": "2027-01-04",
+    "promptSet": "v2",
+    "promptVersions": {
+      "intake": "intake-v2",
+      "outline": "outline-v2",
+      "task_batch": "task-batch-v1"
+    }
+  },
+  "records": [
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 1,
+      "status": "failed:tasks",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 9794,
+          "inputTokens": 580,
+          "outputTokens": 242,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 9794,
+              "usage": {
+                "inputTokens": 580,
+                "outputTokens": 242,
+                "thinkingTokens": 0,
+                "totalTokens": 822
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 12793,
+          "inputTokens": 1222,
+          "outputTokens": 1963,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "valid",
+              "latencyMs": 12793,
+              "usage": {
+                "inputTokens": 1222,
+                "outputTokens": 1963,
+                "thinkingTokens": 0,
+                "totalTokens": 3185
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": ["daily activities"],
+      "summary": {
+        "category": "exam",
+        "modules": {
+          "plan": true,
+          "habits": false,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 17,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 10,
+        "habits": [],
+        "metrics": ["study_minutes:duration_minutes/sum"],
+        "tasks": 0
+      }
+    },
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 2,
+      "status": "failed:tasks",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 1208,
+          "inputTokens": 580,
+          "outputTokens": 209,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 1208,
+              "usage": {
+                "inputTokens": 580,
+                "outputTokens": 209,
+                "thinkingTokens": 0,
+                "totalTokens": 789
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 5301,
+          "inputTokens": 1215,
+          "outputTokens": 1697,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 5301,
+              "usage": {
+                "inputTokens": 1215,
+                "outputTokens": 1697,
+                "thinkingTokens": 0,
+                "totalTokens": 2912
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": ["daily activities"],
+      "summary": {
+        "category": "exam",
+        "modules": {
+          "plan": true,
+          "habits": false,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 17,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 9,
+        "habits": [],
+        "metrics": ["study_minutes:duration_minutes/sum"],
+        "tasks": 0
+      }
+    }
+  ]
+}

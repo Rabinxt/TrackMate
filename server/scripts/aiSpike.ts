@@ -2,13 +2,14 @@
  * Phase 2 Gemini spike: runs the six PROJECT_PLAN §21 prompts through intake → outline → first batch
  * against the real Gemini API and records validation results, latency and token use.
  *
- *   npm run ai:spike -- [--runs 1] [--only A,C] [--thinking low|medium|high] [--model id] [--timeout ms] [--no-control]
+ *   npm run ai:spike -- [--runs 1] [--only A,C] [--thinking low|medium|high] [--model id] [--timeout ms] [--no-control] [--tag name]
  *
- * Writes server/test/fixtures/ai/<model>/<id>/*.json (valid outputs, used by offline tests),
- * <model>/invalid/*.json (rejected attempts) and <model>/spike-results.json + spike-report.md.
+ * Writes server/test/fixtures/ai/<model>/<prompt set>/<id>/*.json (valid outputs from each prompt's
+ * first fully successful run, used by offline tests), invalid/*.json (rejected attempts) and
+ * spike-results[.tag].json + spike-report[.tag].md (`--tag` keeps a top-up run from overwriting).
  * `--report-only` regenerates the report from saved results without calling the API.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -26,12 +27,13 @@ import {
   type AttemptRecord,
   type PipelineResult,
 } from '../src/services/gemini/pipeline.js';
-import { Planner, PROMPT_VERSIONS } from '../src/services/gemini/planner.js';
+import { Planner, PROMPT_SET, PROMPT_VERSIONS } from '../src/services/gemini/planner.js';
 import type { ThinkingLevel } from '../src/services/gemini/provider.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.resolve(root, '../test/fixtures/ai');
-let OUT = FIXTURES; // set to FIXTURES/<main model> in main()
+let OUT = FIXTURES; // set to FIXTURES/<main model>/<prompt set> in main()
+const savedFixtures = new Set<string>();
 const START_DATE = '2027-01-04'; // a Monday, fixed for reproducibility
 
 interface SpikePrompt {
@@ -189,6 +191,8 @@ interface PromptRecord {
   steps: StepRecord[];
   expectationsFailed: string[];
   summary: Record<string, unknown>;
+  /** Writes this run's fixtures if the prompt succeeded and none were saved yet (removed before saving results). */
+  flush?: () => void;
 }
 
 function summariseIssues(attempts: AttemptRecord[]) {
@@ -280,15 +284,25 @@ async function runPrompt(
     expectationsFailed: [],
     summary: {},
   };
+  // Fixtures come from the first run of this prompt that succeeds end to end.
+  const pending: [string, unknown][] = [];
   const fixture = (step: string, data: unknown, extra: Record<string, unknown> = {}) => {
-    if (run === 1)
-      save(`${p.id}/${step}.json`, {
+    pending.push([
+      `${p.id}/${step}.json`,
+      {
         promptVersion:
           PROMPT_VERSIONS[step === 'tasks' ? 'task_batch' : (step as 'intake' | 'outline')],
         model: step === 'intake' ? model.light : model.main,
         ...extra,
         output: data,
-      });
+      },
+    ]);
+  };
+  rec.flush = () => {
+    if (rec.status !== 'ok' || savedFixtures.has(p.id)) return;
+    savedFixtures.add(p.id);
+    rmSync(path.join(OUT, p.id), { recursive: true, force: true });
+    for (const [file, data] of pending) save(file, data);
   };
 
   // 1. Intake
@@ -465,6 +479,7 @@ async function main() {
       'retry-delay': { type: 'string', default: '10000' },
       pause: { type: 'string', default: '5000' },
       'report-only': { type: 'boolean', default: false },
+      tag: { type: 'string' },
     },
   });
   process.loadEnvFile(path.resolve(root, '../.env'));
@@ -472,7 +487,7 @@ async function main() {
   const main = values.model ?? process.env.GEMINI_MODEL;
   const light = process.env.GEMINI_MODEL_LIGHT;
   if (!main) throw new Error('Set GEMINI_MODEL or pass --model');
-  OUT = path.join(FIXTURES, main);
+  OUT = path.join(FIXTURES, main, PROMPT_SET);
   if (values['report-only']) {
     const saved = JSON.parse(readFileSync(path.join(OUT, 'spike-results.json'), 'utf8')) as {
       meta: Record<string, unknown>;
@@ -507,6 +522,8 @@ async function main() {
     for (const p of selected) {
       process.stdout.write(`run ${run} ${p.id} ${p.name} … `);
       const rec = await runPrompt(planner, p, run, { main, light });
+      rec.flush?.();
+      delete rec.flush;
       records.push(rec);
       await new Promise((r) => setTimeout(r, Number(values.pause)));
       console.log(
@@ -523,11 +540,13 @@ async function main() {
     timeoutMs: Number(values.timeout ?? process.env.AI_TIMEOUT_MS ?? 45_000),
     runs,
     startDate: START_DATE,
+    promptSet: PROMPT_SET,
     promptVersions: PROMPT_VERSIONS,
   };
-  save('spike-results.json', { meta, records });
-  writeFileSync(path.join(OUT, 'spike-report.md'), report(records, meta));
-  console.log(`\nReport: ${path.join(OUT, 'spike-report.md')}`);
+  const suffix = values.tag ? `.${values.tag}` : '';
+  save(`spike-results${suffix}.json`, { meta, records });
+  writeFileSync(path.join(OUT, `spike-report${suffix}.md`), report(records, meta));
+  console.log(`\nReport: ${path.join(OUT, `spike-report${suffix}.md`)}`);
 }
 
 main().catch((err: unknown) => {

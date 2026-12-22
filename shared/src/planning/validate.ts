@@ -3,6 +3,7 @@
  * Errors make the output unusable (one repair attempt, then fail). Warnings are reported only.
  */
 import type { AiBrief, IntakeOutput, OutlineOutput, TaskBatchOutput } from '../ai/schemas.js';
+import type { MilestoneCadence } from '../constants/enums.js';
 import { sessionsPerWeek, type PlanCalendar } from './dates.js';
 
 export interface ValidationIssue {
@@ -189,6 +190,10 @@ export function validateOutline(o: OutlineOutput, brief?: AiBrief): ValidationIs
     }
   });
 
+  checkMilestoneDensity(o, brief, v);
+  checkRedundantStudyHabit(o, brief, v);
+  checkHabitTargets(o, brief, v);
+
   // Progress model consistency.
   switch (o.progressModel) {
     case 'metric_target': {
@@ -366,4 +371,140 @@ export function validateTaskBatch(
     }
   }
   return v.list;
+}
+
+// ---------------------------------------------------------------- prompt v2 checks
+
+/** About one milestone every 1-2 weeks (prompt v2): at least ceil(weeks/2), at most one per week. */
+/**
+ * Expected milestone count. Default (prompt v2): about one every 1-2 weeks. An explicit request in
+ * the brief overrides it: weekly = one per week (allowing one short), every 2 weeks, or monthly.
+ */
+export function milestoneCountRange(
+  durationWeeks: number,
+  cadence: MilestoneCadence = 'unspecified',
+): { min: number; max: number } {
+  const w = Math.max(1, durationWeeks);
+  switch (cadence) {
+    case 'weekly':
+      return { min: Math.max(1, w - 1), max: w };
+    case 'every_2_weeks':
+      return { min: Math.max(1, Math.floor(w / 2)), max: Math.ceil(w / 2) + 1 };
+    case 'monthly':
+      return { min: Math.max(1, Math.floor(w / 4.35)), max: Math.ceil(w / 4.35) + 1 };
+    default:
+      return { min: Math.ceil(w / 2), max: w };
+  }
+}
+
+function checkMilestoneDensity(o: OutlineOutput, brief: AiBrief | undefined, v: Issues): void {
+  if (!o.modules.plan || o.progressModel !== 'milestones' || o.durationWeeks === null) return;
+  const cadence = brief?.milestoneCadence ?? 'unspecified';
+  const { min, max } = milestoneCountRange(o.durationWeeks, cadence);
+  const n = o.milestones.length;
+  if (n < min) {
+    v.error(
+      'MILESTONES_TOO_SPARSE',
+      'milestones',
+      `${n} milestones for ${o.durationWeeks} weeks; create between ${min} and ${max} (${cadence === 'unspecified' ? 'about one every 1-2 weeks' : `user asked for ${cadence.replace(/_/g, ' ')} milestones`})`,
+    );
+  } else if (n > max) {
+    v.warn(
+      'MILESTONES_TOO_DENSE',
+      'milestones',
+      `${n} milestones for ${o.durationWeeks} weeks (more than one per week)`,
+    );
+  }
+  let prev = 0;
+  o.milestones.forEach((m, i) => {
+    if (m.endWeek - prev > 3) {
+      v.warn(
+        'MILESTONE_GAP',
+        `milestones[${i}].endWeek`,
+        `${m.endWeek - prev}-week gap before "${m.title}"`,
+      );
+    }
+    prev = m.endWeek;
+  });
+}
+
+const STUDY_SESSION_WORDS =
+  /\b(stud(y|ies|ying)|learn(ing)?|practi[cs]e|session|lesson|revision|revise|coding|dev(elopment)?|work(ing)?( session)?|prep(aration)?)\b/i;
+
+/**
+ * A plan that schedules daily tasks already records each study day; a habit on the same cadence
+ * for the same sessions double-counts effort (prompt v2 rule 1).
+ */
+function checkRedundantStudyHabit(o: OutlineOutput, brief: AiBrief | undefined, v: Issues): void {
+  if (!brief?.needsDailyTasks || !o.modules.plan) return;
+  const studyDays = brief.studyDays.length ? brief.studyDays : [1, 2, 3, 4, 5, 6, 7];
+  o.habits.forEach((h, i) => {
+    const coversStudyDays =
+      h.scheduleType === 'daily' ||
+      (h.scheduleType === 'weekdays' && studyDays.every((d) => h.weekdays.includes(d))) ||
+      (h.scheduleType === 'times_per_week' && (h.timesPerWeek ?? 0) >= studyDays.length);
+    if (coversStudyDays && STUDY_SESSION_WORDS.test(`${h.title} ${h.description}`)) {
+      v.error(
+        'REDUNDANT_STUDY_HABIT',
+        `habits[${i}]`,
+        `habit "${h.title}" repeats the daily study sessions the plan's tasks already schedule; remove it (time is recorded on task completion)`,
+      );
+    }
+  });
+}
+
+/**
+ * Per-day / per-week amounts belong on habit.target; metric targetValue is a cumulative total
+ * (prompt v2 rule 3). "30 minutes a day" must never become a total target of 30.
+ */
+function checkHabitTargets(o: OutlineOutput, brief: AiBrief | undefined, v: Issues): void {
+  o.habits.forEach((h, i) => {
+    if (h.target && !h.metricKeys.includes(h.target.metricKey)) {
+      v.error(
+        'HABIT_TARGET_METRIC',
+        `habits[${i}].target.metricKey`,
+        `target metric "${h.target.metricKey}" is not one of the habit's metricKeys`,
+      );
+    }
+  });
+
+  o.metrics.forEach((m, i) => {
+    if (m.targetValue === null || m.aggregation !== 'sum') return;
+    const path = `metrics[${i}].targetValue`;
+    for (const h of o.habits) {
+      if (h.target?.metricKey !== m.key) continue;
+      const oneWeek = h.target.value * (h.target.period === 'day' ? 7 : 1);
+      if (m.targetValue <= oneWeek) {
+        v.error(
+          'PER_PERIOD_AS_TOTAL',
+          path,
+          `total target ${m.targetValue} for "${m.key}" is no more than one week of the habit's ${h.target.period} target (${h.target.value}); per-period amounts belong in habit.target only`,
+        );
+        return;
+      }
+    }
+    if (
+      m.kind === 'duration_minutes' &&
+      brief?.minutesPerDay &&
+      m.targetValue <= brief.minutesPerDay * 7
+    ) {
+      v.error(
+        'PER_PERIOD_AS_TOTAL',
+        path,
+        `total target ${m.targetValue} min for "${m.key}" looks like the user's ${brief.minutesPerDay} min/day; put per-day amounts in a habit target with period "day" and keep targetValue for totals (or null)`,
+      );
+    }
+  });
+
+  // A stated daily amount on a habit-style tracker must be captured as a per-day habit target.
+  if (brief?.minutesPerDay && !brief.needsDailyTasks && o.habits.length > 0) {
+    const hasPerDay = o.habits.some((h) => h.target?.period === 'day');
+    if (!hasPerDay) {
+      v.error(
+        'HABIT_TARGET_MISSING',
+        'habits',
+        `the user wants ${brief.minutesPerDay} min per day; set habit.target with period "day"`,
+      );
+    }
+  }
 }

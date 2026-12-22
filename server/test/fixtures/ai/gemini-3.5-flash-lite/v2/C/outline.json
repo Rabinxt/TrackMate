@@ -1,0 +1,219 @@
+{
+  "promptVersion": "outline-v2",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+    "category": "habit",
+    "currentLevel": "unknown",
+    "targetOutcome": "Build a daily reading habit for 90 days",
+    "minutesPerDay": 30,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 13,
+    "focusTopics": ["reading"],
+    "constraints": ["30 minutes per day", "90 days duration"],
+    "numericTarget": null,
+    "trackingNeeds": ["consistency", "daily streak"],
+    "needsDailyTasks": false,
+    "milestoneCadence": "unspecified"
+  },
+  "output": {
+    "title": "90-Day Daily Reading Habit",
+    "description": "Build a consistent daily reading habit of 30 minutes for 90 days.",
+    "category": "habit",
+    "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+    "durationWeeks": 13,
+    "modules": {
+      "plan": true,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "habit",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "reading_minutes",
+        "label": "Reading Minutes",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily Reading",
+        "description": "Read for 30 minutes every day.",
+        "scheduleType": "daily",
+        "weekdays": [],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["reading_minutes"],
+        "target": {
+          "metricKey": "reading_minutes",
+          "value": 30,
+          "period": "day"
+        }
+      }
+    ],
+    "sections": [
+      {
+        "tempId": "s1",
+        "title": "Building the Foundation",
+        "description": "Establish the initial daily reading routine and overcome early friction."
+      },
+      {
+        "tempId": "s2",
+        "title": "Consolidating Consistency",
+        "description": "Strengthen the habit and integrate reading seamlessly into your daily schedule."
+      },
+      {
+        "tempId": "s3",
+        "title": "Long-Term Integration",
+        "description": "Maintain momentum and complete the 90-day consistency challenge."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "s1",
+        "title": "Week 1 Consistency",
+        "description": "Complete the first week of daily reading.",
+        "endWeek": 1,
+        "completionCriteria": "Read for 30 minutes on at least 6 out of 7 days.",
+        "plannedTopics": ["Choose a book", "Set a daily reading time", "Log first sessions"],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "s1",
+        "title": "Week 2 Consistency",
+        "description": "Maintain the routine through the second week.",
+        "endWeek": 2,
+        "completionCriteria": "Consistent daily tracking for 14 cumulative days.",
+        "plannedTopics": ["Evaluate reading environment", "Adjust reading time if needed"],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "s1",
+        "title": "Week 3 Consistency",
+        "description": "Complete three weeks of the habit.",
+        "endWeek": 3,
+        "completionCriteria": "Consistent daily tracking for 21 cumulative days.",
+        "plannedTopics": ["Review reading speed and comprehension", "Stay accountable"],
+        "weight": 1
+      },
+      {
+        "tempId": "m4",
+        "sectionTempId": "s1",
+        "title": "Month 1 Milestone",
+        "description": "Complete the first 30 days of the reading challenge.",
+        "endWeek": 4,
+        "completionCriteria": "Hit 30 days of consistent tracking.",
+        "plannedTopics": ["Reflect on month 1 progress", "Select next book if applicable"],
+        "weight": 1
+      },
+      {
+        "tempId": "m5",
+        "sectionTempId": "s2",
+        "title": "Week 5 Consistency",
+        "description": "Start the second month with steady daily sessions.",
+        "endWeek": 5,
+        "completionCriteria": "Maintain daily 30-minute sessions.",
+        "plannedTopics": ["Overcoming distractions", "Maintaining streak"],
+        "weight": 1
+      },
+      {
+        "tempId": "m6",
+        "sectionTempId": "s2",
+        "title": "Week 6 Consistency",
+        "description": "Keep up the reading habit into week 6.",
+        "endWeek": 6,
+        "completionCriteria": "Log reading consistently.",
+        "plannedTopics": ["Diversifying reading material", "Maintaining routine"],
+        "weight": 1
+      },
+      {
+        "tempId": "m7",
+        "sectionTempId": "s2",
+        "title": "Week 7 Consistency",
+        "description": "Complete week 7 of the challenge.",
+        "endWeek": 7,
+        "completionCriteria": "Log reading consistently.",
+        "plannedTopics": ["Evaluating habit strength", "Adjusting time slots if necessary"],
+        "weight": 1
+      },
+      {
+        "tempId": "m8",
+        "sectionTempId": "s2",
+        "title": "Week 8 Consistency",
+        "description": "Complete week 8 of the challenge.",
+        "endWeek": 8,
+        "completionCriteria": "Log reading consistently.",
+        "plannedTopics": ["Mid-point review", "Sustaining motivation"],
+        "weight": 1
+      },
+      {
+        "tempId": "m9",
+        "sectionTempId": "s2",
+        "title": "Month 2 Milestone",
+        "description": "Complete 60 days of the reading habit.",
+        "endWeek": 9,
+        "completionCriteria": "Hit 60 days of consistent tracking.",
+        "plannedTopics": ["Reflect on month 2 progress", "Prepare for final stretch"],
+        "weight": 1
+      },
+      {
+        "tempId": "m10",
+        "sectionTempId": "s3",
+        "title": "Week 10 Consistency",
+        "description": "Enter the final month of the challenge.",
+        "endWeek": 10,
+        "completionCriteria": "Maintain daily reading sessions.",
+        "plannedTopics": ["Pushing through fatigue", "Keeping habits automatic"],
+        "weight": 1
+      },
+      {
+        "tempId": "m11",
+        "sectionTempId": "s3",
+        "title": "Week 11 Consistency",
+        "description": "Maintain consistency in week 11.",
+        "endWeek": 11,
+        "completionCriteria": "Log daily reading sessions.",
+        "plannedTopics": ["Final book transition", "Consolidating gains"],
+        "weight": 1
+      },
+      {
+        "tempId": "m12",
+        "sectionTempId": "s3",
+        "title": "Week 12 Consistency",
+        "description": "Almost at the 90-day finish line.",
+        "endWeek": 12,
+        "completionCriteria": "Log daily reading sessions.",
+        "plannedTopics": ["Reviewing overall streak", "Planning post-90-day reading habits"],
+        "weight": 1
+      },
+      {
+        "tempId": "m13",
+        "sectionTempId": "s3",
+        "title": "90-Day Completion",
+        "description": "Complete the full 90-day reading habit challenge.",
+        "endWeek": 13,
+        "completionCriteria": "Reach the 90-day mark with established consistency.",
+        "plannedTopics": ["Final review of the 90 days", "Celebrate consistency milestone"],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Attach your reading session to an existing daily trigger, such as right after morning coffee or right before bed.",
+      "Keep your book visible and easily accessible to reduce friction."
+    ],
+    "potentialDifficulties": [
+      "Losing motivation mid-way through the 90 days.",
+      "Skipping days due to unexpected schedule changes."
+    ]
+  }
+}

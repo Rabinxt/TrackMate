@@ -71,3 +71,46 @@ All of these passed validation; they are quality issues, not errors.
 
 * **Flash measurement is blocked by the free-tier quota (20 requests/day per Flash model).** Options: (a) rerun one pass after the daily reset, about 10–14 Flash calls, with no room for repeated runs; (b) a paid key, so the spike can do 3+ runs per model (a few US cents); (c) make Flash-Lite the default model for all steps during development, given today's results, and revisit Flash before real users.
 * Prompt v2 (findings above) plus a second measurement run, best done once (a) or (b) is settled.
+
+---
+
+# Prompt v2 (2026-12-22, after Phase 2 review)
+
+Changes: `outline-v2` and `intake-v2` (task batch unchanged). Development model: `gemini-3.5-flash-lite` for every step.
+
+| # | Rule | Prompt change | Semantic check (error → one repair) |
+|---|---|---|---|
+| 1 | No "daily study" habit when daily tasks cover it | Explicit rule for plans with `needsDailyTasks` | `REDUNDANT_STUDY_HABIT`: plan with daily tasks + habit on the same cadence named like a study/practice/dev session |
+| 2 | Milestone count scales with duration | `plan_facts` states the exact range: ⌈weeks/2⌉ to weeks (about one every 1-2 weeks) | `MILESTONES_TOO_SPARSE` below the range (milestone-progress plans); warnings `MILESTONE_GAP` (> 3 weeks) and `MILESTONES_TOO_DENSE` |
+| 2b | An explicit cadence wins | New brief field `milestoneCadence` (`weekly` / `every_2_weeks` / `monthly` / `unspecified`); "weekly" yields an exact count | Range follows the cadence (weekly = weeks-1 to weeks) |
+| 3 | Per-day/per-period targets ≠ totals | New `habit.target {metricKey, value, period: day/week}`; metric `targetValue` = stated cumulative totals only | `PER_PERIOD_AS_TOTAL` (total ≤ one week of the habit target, or ≤ 7 × minutes/day); `HABIT_TARGET_MISSING` (stated daily amount on a habit tracker without a per-day target); `HABIT_TARGET_METRIC` |
+
+Rule 2b was added during this pass. The first v2 run cut A from 26 weekly milestones to 13, because the brief never recorded that the user had asked for weekly milestones.
+
+Tests: 13 new unit tests (shared) and a **regression test on the real v1 outputs**. The checks flag exactly the known v1 problems (A/B/D redundant habit; B and D too sparse; C per-day stored as a total, with no per-day target) and nothing on E or F.
+
+## Results: A, C, D × 3 runs, plus a top-up of D × 2
+
+| Run | A Learning | C Habit | D Exam |
+|---|---|---|---|
+| 1 | ✅ 26 weekly milestones, 0 habits, 14 daily tasks · 31 s | ✅ daily habit, target 30 min/**day**, no metric total · 15 s | ❌ outline: 7 milestones (caught: `MILESTONES_TOO_SPARSE`), repair blocked by a 503 |
+| 2 | ❌ outline: 503 × 2 | ❌ intake: 503 × 2 | ✅ 9 milestones, 0 habits, 14 tasks · 16 s |
+| 3 | ✅ 26 milestones, 0 habits, 14 tasks · 22 s | ✅ target 30 min/day · 14 s | outline ✅ 9 milestones · tasks ❌ 503 × 2 |
+| top-up 1 / 2 | | | outline ✅ 10 / ✅ 9 milestones · tasks ❌ 503 × 2 both times |
+
+* **Validation failure rate: 1/22 model responses (4.5%)**: one D outline with 7 milestones, correctly rejected.
+* **Provider error rate: 13/35 calls (37%)**, all 503 "high demand". **Every failed step was a provider failure**; none was a validation failure that survived its repair.
+* Latency (successful calls): intake avg 4.5 s, outline avg 10.4 s (max 15.1), tasks avg 8.7 s. Outline input grew from ~830 to ~1,210 tokens because the v2 prompt is longer.
+
+| Fix | v1 | v2 (valid outputs) |
+|---|---|---|
+| 1. Redundant study habit | 3/3 plan outlines (A, B, D) | **0/6** (A × 2, D × 4) |
+| 2. Milestones, D (17 weeks) | 3 | **9, 9, 10, 9** (a 7 was rejected) |
+| 2b. A weekly milestones | 26 | **26, 26** |
+| 3. C "30 minutes a day" | metric total = 30 | **habit.target 30/day, no total** (2/2) |
+
+## Findings for review
+
+1. **Provider capacity is now the main failure source** (31-37% 503s on Flash-Lite today). With the current 2-call budget shared between one transient retry and one repair, about 10-14% of steps fail outright, so a 3-step generation fails about 1 time in 3. **Recommendation:** give transient retries (503/504/timeout) their own budget of up to 2, with exponential backoff. 503s return no tokens and cost nothing. Keep the single repair. This changes ARCHITECTURE §5.8 ("≤ 2 calls"), so it needs your OK.
+2. **Habit trackers still sometimes get a plan module**: C produced 13 and 10 milestones alongside the habit. This is harmless (progress uses the habit model), but the milestone range in `plan_facts` probably encourages it. Possible fix: give the range only when `needsDailyTasks` is true.
+3. D's v2 fixture has only the intake step: every D task-batch call in the last 5 attempts got 503s. D's task batch passed in run 2, so this is load, not the prompt.

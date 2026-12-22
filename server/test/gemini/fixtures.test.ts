@@ -1,6 +1,7 @@
 /**
- * Real Gemini outputs recorded by the Phase 2 spike (npm run ai:spike) must keep passing the
- * current schemas and semantic validators. Rejected attempts (invalid/) must keep failing.
+ * Real Gemini outputs recorded by the spike (npm run ai:spike) for the CURRENT prompt set must keep
+ * passing the current schemas and semantic validators. Rejected attempts (invalid/) must keep failing.
+ * Older prompt sets (e.g. v1) are covered by promptV2Regression.test.ts.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,32 +20,36 @@ import {
   type ValidationIssue,
 } from '@trackmate/shared';
 
-const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/ai');
+import { PROMPT_SET } from '../../src/services/gemini/planner.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/ai');
 const read = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
 const errorCodes = (issues: { severity: string; code: string }[]) =>
   issues.filter((i) => i.severity === 'error').map((i) => i.code);
 
-const models = existsSync(DIR)
-  ? readdirSync(DIR, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
+// <model>/<PROMPT_SET>/ folders that exist.
+const models = existsSync(ROOT)
+  ? readdirSync(ROOT, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(path.join(ROOT, d.name, PROMPT_SET)))
       .map((d) => d.name)
   : [];
+const DIR_OF = (model: string) => path.join(ROOT, model, PROMPT_SET);
 
 describe('recorded Gemini fixtures', () => {
   it('has fixtures for at least one model', () => {
-    expect(models.some((m) => existsSync(path.join(DIR, m, 'A', 'intake.json')))).toBe(true);
+    expect(models.some((m) => existsSync(path.join(DIR_OF(m), 'A', 'intake.json')))).toBe(true);
   });
 
   for (const model of models) {
-    const prompts = readdirSync(path.join(DIR, model), { withFileTypes: true })
+    const prompts = readdirSync(DIR_OF(model), { withFileTypes: true })
       .filter((d) => d.isDirectory() && d.name !== 'invalid')
       .map((d) => d.name);
     // A model folder may hold only a report (e.g. a run that failed on quota): nothing to test.
     if (prompts.length === 0) continue;
 
-    describe(model, () => {
+    describe(`${model}/${PROMPT_SET}`, () => {
       for (const id of prompts) {
-        const base = path.join(DIR, model, id);
+        const base = path.join(DIR_OF(model), id);
         it(`${id}: intake, outline and tasks pass validation`, () => {
           const intake = IntakeOutputSchema.parse(
             read<{ output: unknown }>(path.join(base, 'intake.json')).output,
@@ -76,7 +81,7 @@ describe('recorded Gemini fixtures', () => {
         });
       }
 
-      const invalidDir = path.join(DIR, model, 'invalid');
+      const invalidDir = path.join(DIR_OF(model), 'invalid');
       if (existsSync(invalidDir)) {
         for (const file of readdirSync(invalidDir)) {
           it(`invalid/${file} is still rejected`, () => {

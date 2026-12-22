@@ -1,0 +1,953 @@
+{
+  "meta": {
+    "date": "2026-12-22T09:06:41.515Z",
+    "models": {
+      "main": "gemini-3.5-flash-lite",
+      "light": "gemini-3.5-flash-lite"
+    },
+    "thinking": "low",
+    "temperature": 1,
+    "retryDelayMs": 10000,
+    "timeoutMs": 90000,
+    "runs": 3,
+    "startDate": "2027-01-04",
+    "promptSet": "v2",
+    "promptVersions": {
+      "intake": "intake-v2",
+      "outline": "outline-v2",
+      "task_batch": "task-batch-v1"
+    }
+  },
+  "records": [
+    {
+      "id": "A",
+      "name": "Learning (cybersecurity)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 7640,
+          "inputTokens": 584,
+          "outputTokens": 243,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 7640,
+              "usage": {
+                "inputTokens": 584,
+                "outputTokens": 243,
+                "thinkingTokens": 0,
+                "totalTokens": 827
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 15100,
+          "inputTokens": 1228,
+          "outputTokens": 3533,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 15100,
+              "usage": {
+                "inputTokens": 1228,
+                "outputTokens": 3533,
+                "thinkingTokens": 0,
+                "totalTokens": 4761
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 8507,
+          "inputTokens": 724,
+          "outputTokens": 2145,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 8507,
+              "usage": {
+                "inputTokens": 724,
+                "outputTokens": 2145,
+                "thinkingTokens": 0,
+                "totalTokens": 2869
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "learning",
+        "modules": {
+          "plan": true,
+          "habits": false,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 26,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 4,
+        "milestones": 26,
+        "habits": [],
+        "metrics": ["study_minutes:duration_minutes/sum"],
+        "tasks": 14,
+        "sampleTasks": [
+          {
+            "date": "2027-01-04",
+            "title": "Study the CIA Triad",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-05",
+            "title": "Explore Threat Actors",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-06",
+            "title": "Investigate Attack Vectors",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-07",
+            "title": "Master Basic Security Terminology",
+            "minutes": 60,
+            "milestone": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C",
+      "name": "Habit (reading)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 5734,
+          "inputTokens": 572,
+          "outputTokens": 201,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 5734,
+              "usage": {
+                "inputTokens": 572,
+                "outputTokens": 201,
+                "thinkingTokens": 0,
+                "totalTokens": 773
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 9602,
+          "inputTokens": 1203,
+          "outputTokens": 2049,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 9602,
+              "usage": {
+                "inputTokens": 1203,
+                "outputTokens": 2049,
+                "thinkingTokens": 0,
+                "totalTokens": 3252
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "habit",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "habit",
+        "durationWeeks": 13,
+        "minutesPerDay": 30,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 13,
+        "habits": ["Daily Reading (daily)"],
+        "metrics": ["reading_minutes:duration_minutes/sum"],
+        "tasks": 0
+      }
+    },
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 1,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 7064,
+          "inputTokens": 580,
+          "outputTokens": 210,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 7064,
+              "usage": {
+                "inputTokens": 580,
+                "outputTokens": 210,
+                "thinkingTokens": 0,
+                "totalTokens": 790
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 10216,
+          "inputTokens": 1216,
+          "outputTokens": 1482,
+          "thinkingTokens": 0,
+          "errorIssues": [
+            "#1 MILESTONES_TOO_SPARSE milestones: 7 milestones for 17 weeks; create between 9 and 17 (about one every 1-2 weeks)"
+          ],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "invalid",
+              "latencyMs": 10216,
+              "usage": {
+                "inputTokens": 1216,
+                "outputTokens": 1482,
+                "thinkingTokens": 0,
+                "totalTokens": 2698
+              },
+              "finishReason": "STOP",
+              "issues": [
+                {
+                  "severity": "error",
+                  "code": "MILESTONES_TOO_SPARSE",
+                  "path": "milestones",
+                  "message": "7 milestones for 17 weeks; create between 9 and 17 (about one every 1-2 weeks)"
+                }
+              ]
+            },
+            {
+              "kind": "repair",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category exam",
+        "all four skills",
+        "practice tests",
+        "revision milestones",
+        "daily activities"
+      ],
+      "summary": {}
+    },
+    {
+      "id": "A",
+      "name": "Learning (cybersecurity)",
+      "run": 2,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 5178,
+          "inputTokens": 584,
+          "outputTokens": 224,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 5178,
+              "usage": {
+                "inputTokens": 584,
+                "outputTokens": 224,
+                "thinkingTokens": 0,
+                "totalTokens": 808
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category learning",
+        "plan module",
+        "weekly milestones (~26), got undefined",
+        "daily tasks across the window",
+        "practical exercises"
+      ],
+      "summary": {}
+    },
+    {
+      "id": "C",
+      "name": "Habit (reading)",
+      "run": 2,
+      "status": "failed:intake",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {}
+    },
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 2,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 1482,
+          "inputTokens": 580,
+          "outputTokens": 138,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "valid",
+              "latencyMs": 1482,
+              "usage": {
+                "inputTokens": 580,
+                "outputTokens": 138,
+                "thinkingTokens": 0,
+                "totalTokens": 718
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 5872,
+          "inputTokens": 1222,
+          "outputTokens": 1611,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 5872,
+              "usage": {
+                "inputTokens": 1222,
+                "outputTokens": 1611,
+                "thinkingTokens": 0,
+                "totalTokens": 2833
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 8616,
+          "inputTokens": 616,
+          "outputTokens": 1293,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 8616,
+              "usage": {
+                "inputTokens": 616,
+                "outputTokens": 1293,
+                "thinkingTokens": 0,
+                "totalTokens": 1909
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "exam",
+        "modules": {
+          "plan": true,
+          "habits": false,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 17,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 2,
+        "milestones": 9,
+        "habits": [],
+        "metrics": ["study_minutes:duration_minutes/sum"],
+        "tasks": 14,
+        "sampleTasks": [
+          {
+            "date": "2027-01-04",
+            "title": "Understand the IELTS exam structure",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-05",
+            "title": "Explore reading question types",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-06",
+            "title": "Practice skimming techniques",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-07",
+            "title": "Practice scanning techniques",
+            "minutes": 60,
+            "milestone": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "A",
+      "name": "Learning (cybersecurity)",
+      "run": 3,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 1503,
+          "inputTokens": 584,
+          "outputTokens": 229,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 1503,
+              "usage": {
+                "inputTokens": 584,
+                "outputTokens": 229,
+                "thinkingTokens": 0,
+                "totalTokens": 813
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 11456,
+          "inputTokens": 1214,
+          "outputTokens": 3500,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 11456,
+              "usage": {
+                "inputTokens": 1214,
+                "outputTokens": 3500,
+                "thinkingTokens": 0,
+                "totalTokens": 4714
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 9071,
+          "inputTokens": 705,
+          "outputTokens": 1304,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 9071,
+              "usage": {
+                "inputTokens": 705,
+                "outputTokens": 1304,
+                "thinkingTokens": 0,
+                "totalTokens": 2009
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "learning",
+        "modules": {
+          "plan": true,
+          "habits": false,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 26,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 4,
+        "milestones": 26,
+        "habits": [],
+        "metrics": ["study_minutes:duration_minutes/sum"],
+        "tasks": 14,
+        "sampleTasks": [
+          {
+            "date": "2027-01-04",
+            "title": "Learn CIA Triad and Basic Security Roles",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-05",
+            "title": "Explore Security Terminology and Threat Landscape",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-06",
+            "title": "Review Week 1 Security Concepts",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-07",
+            "title": "Introduction to Threat Intelligence Basics",
+            "minutes": 60,
+            "milestone": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C",
+      "name": "Habit (reading)",
+      "run": 3,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 2389,
+          "inputTokens": 572,
+          "outputTokens": 196,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 2389,
+              "usage": {
+                "inputTokens": 572,
+                "outputTokens": 196,
+                "thinkingTokens": 0,
+                "totalTokens": 768
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 11603,
+          "inputTokens": 1195,
+          "outputTokens": 1776,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 11603,
+              "usage": {
+                "inputTokens": 1195,
+                "outputTokens": 1776,
+                "thinkingTokens": 0,
+                "totalTokens": 2971
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "habit",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "habit",
+        "durationWeeks": 13,
+        "minutesPerDay": 30,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 10,
+        "habits": ["Daily Reading (daily)"],
+        "metrics": ["reading_minutes:duration_minutes/sum"],
+        "tasks": 0
+      }
+    },
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 3,
+      "status": "failed:tasks",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 4996,
+          "inputTokens": 580,
+          "outputTokens": 176,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 4996,
+              "usage": {
+                "inputTokens": 580,
+                "outputTokens": 176,
+                "thinkingTokens": 0,
+                "totalTokens": 756
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 8774,
+          "inputTokens": 1221,
+          "outputTokens": 1676,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 8774,
+              "usage": {
+                "inputTokens": 1221,
+                "outputTokens": 1676,
+                "thinkingTokens": 0,
+                "totalTokens": 2897
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": ["daily activities"],
+      "summary": {
+        "category": "exam",
+        "modules": {
+          "plan": true,
+          "habits": false,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 17,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 9,
+        "habits": [],
+        "metrics": ["study_minutes:duration_minutes/sum"],
+        "tasks": 0
+      }
+    }
+  ]
+}

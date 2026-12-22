@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 2 (Gemini spike), pipeline built and measured on Flash-Lite, **Flash measurement blocked by free-tier quota**, **awaiting review**. Next: Phase 3 (vertical slice).
+**Current phase:** Phase 2 follow-up: **prompt v2** implemented, tested and measured on Flash-Lite, **awaiting review**. Next: Phase 3 (vertical slice).
 **Last updated:** 2026-12-22
 
 ---
@@ -16,7 +16,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 |---|---|---|---|---|
 | 0 | Architecture | ARCHITECTURE, DATABASE, API, DEVELOPMENT docs; this file; CLAUDE.md | Docs reviewed and open questions answered | ✅ |
 | 1 | Foundation | git init; npm workspaces (client/server/shared); TS, ESLint, Prettier, Vitest; Express app with env validation, logger, error envelope, helmet, `/api/health`(+ready); Mongoose connection (replica set); shared package with `CalendarDate`/`todayIn`; Vite + Tailwind + shadcn base; `/api` proxy; minimal app shell; `.env.example`, README | `npm run dev` serves the client, the client shows live `/api/health/ready`, and the tests pass on Windows | ✅ |
-| 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | 🟡 review (Flash run blocked, see B3) |
+| 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | ✅ (Phase 2 committed `dd0ce58`; prompt v2 🟡 review) |
 | 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ⚪ |
 | 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | ⚪ |
 | 5 | Engine breadth | Habits + check-ins + streaks (`habit` model); metrics + entries (`metric_target` model); notes (safe markdown); activity log; **next-batch generation** (preview → apply, staleness check); `/me/today` habits | Tests C, E and F usable day to day; a 6-month plan can be extended batch by batch | ⚪ |
@@ -39,17 +39,22 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **server**: Zod env validation (fails fast without leaking secrets; Gemini key required only when `AI_PROVIDER=gemini`); pino logging with redaction and request IDs; helmet; 100 kB JSON limit; uniform error envelope (no stack traces); JSON 404 for unknown `/api`; `GET /api/health` (liveness) and `GET /api/health/ready` (DB ping, replica-set flag, AI config); Mongoose with `strictQuery` + `sanitizeFilter`; **refuses to start on a non-replica-set DB**; graceful shutdown; single-service static serving of `client/dist` with SPA fallback and immutable hashed assets; `npm run db:memory`.
   * **client**: Vite 8 + React 19 + Tailwind 4 + shadcn-style tokens (light/dark following the system) + Button; React Router 7; TanStack Query; typed `apiRequest` client (envelope unwrapping, schema validation, `ApiError`, CSRF header); a minimal shell and a System status page showing live API, DB and AI status; 404 page; configurable branding (`config/brand.ts`).
   * README, `server/.env.example`.
-* **Phase 2** 🟡 (awaiting review). Full results: [docs/AI_SPIKE.md](docs/AI_SPIKE.md).
+* **Phase 2** ✅ (approved; committed `dd0ce58`). Full results: [docs/AI_SPIKE.md](docs/AI_SPIKE.md).
   * Atlas dev cluster verified: connects as a replica set (≈250 ms ping), readiness green through the Vite proxy.
   * Models: **`gemini-3.5-flash-lite` for every step during development** (review decision, option 3); `GEMINI_MODEL` stays configurable.
   * **shared**: model-form Zod schemas (intake brief, outline, task batch); week/session → calendar date mapping; first-batch window (D1); semantic validators (ids, references, ordering, ranges, modules ↔ content, progress model, habit schedules, dependencies + cycles, daily capacity, coverage).
   * **server**: `AiProvider` interface; `GeminiProvider` (`@google/genai` 3.12) with error classification; `FakeProvider`; pipeline (JSON → Zod → semantic → one repair, ≤2 calls, single transient retry); shape-only response schemas; prompts v1 (intake, outline, task batch); `Planner`; `npm run ai:spike`.
   * Spike on Flash-Lite: **16/16 steps valid, 0% validation failures, 0 repairs, all §21 expectations met**; 11% provider 503s (all recovered by the retry); intake ~4 s, outline ~10 s, tasks ~11 s.
   * Fixtures recorded in `server/test/fixtures/ai/gemini-3.5-flash-lite/` and tested offline.
+* **Prompt v2** 🟡 (awaiting review; not committed). Details: AI_SPIKE.md § Prompt v2.
+  * Rules: (1) no study habit duplicating daily tasks; (2) milestone count about one every 1-2 weeks (explicit range), plus a new brief field `milestoneCadence` so "weekly milestones" yields exactly one per week; (3) per-day/per-week amounts in a new `habit.target {metricKey, value, period}`, with metric `targetValue` for cumulative totals only.
+  * Semantic checks: `REDUNDANT_STUDY_HABIT`, `MILESTONES_TOO_SPARSE` (+ `MILESTONE_GAP`, `MILESTONES_TOO_DENSE` warnings), `PER_PERIOD_AS_TOTAL`, `HABIT_TARGET_MISSING`, `HABIT_TARGET_METRIC`. Unit tests, plus a regression test proving they flag exactly the known v1 problems.
+  * Rerun A/C/D (3 runs + 2 D top-ups): all three fixes hold in every valid output; validation failures 1/22 (4.5%, caught); provider 503s 13/35 (37%) caused every failed step.
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
-* Prompt v2 (quality findings in AI_SPIKE.md), then one more measured run, before Phase 4 relies on it.
+* **Decide: separate retry budget for provider 503s** (up to 2 transient retries with backoff, plus the 1 repair). Today ~1 in 3 generations would fail on 503s alone (AI_SPIKE.md § Prompt v2, finding 1).
+* Habit trackers sometimes still get a plan module (finding 2); revisit with the outline prompt in Phase 4.
 * Phase 3: vertical slice (auth → tracker → tasks → progress, with the milestone-cap tests).
 
 ## Blocked / awaiting decision
@@ -91,6 +96,7 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P2e | 2026-12-22 | Prompt v2: no redundant study habit; milestone density with explicit `milestoneCadence` override; `habit.target {value, period}` vs cumulative metric totals | Review |
 | P2d | 2026-12-22 | Development uses `gemini-3.5-flash-lite` for all steps; Flash benchmark (paid key, 3+ runs each) before real users | Review |
 | P2a | 2026-12-22 | Gemini response schemas are shape-only; limits enforced by Zod + semantic validators (fixes 400 "too many states") | Phase 2 |
 | P2b | 2026-12-22 | Thinking LOW, temperature 1.0; one transient retry; daily-quota 429s never retried | Phase 2 |
@@ -108,6 +114,13 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-22, Prompt v2
+* Development model set to `gemini-3.5-flash-lite` for every step; pending item added: benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users. Phase 2 committed as `dd0ce58`.
+* Files: `shared/src/ai/schemas.ts` (`habit.target`, `milestoneCadence`, metric target wording), `shared/src/constants/enums.ts` (`MILESTONE_CADENCES`), `shared/src/planning/validate.ts` (three v2 checks, `milestoneCountRange`), `server/src/services/gemini/prompts/{intake,outline}.ts` (v2), `planner.ts` (`PROMPT_SET`), `scripts/aiSpike.ts` (per-prompt-set folders, fixtures from first fully successful run, `--tag`); tests `shared/test/validate.test.ts` (+15), `server/test/gemini/promptV2Regression.test.ts` (new), `fixtures.test.ts` (current prompt set only).
+* Fixtures reorganised: `server/test/fixtures/ai/<model>/<v1|v2>/`.
+* Tests: **120 passing** (shared 63, server 48, client 9); typecheck, lint and format are clean.
+* Docs: AI_SPIKE.md (Prompt v2 section), DATABASE (`habits.target.period`), ARCHITECTURE §2.3.
+
 ### 2026-12-22, Phase 2 (Gemini spike)
 * First commit `d1a8c97` (Phase 0 docs + Phase 1), after confirming `.env` is ignored and the staged files contain no secrets. Added `.gitattributes` (LF line endings).
 * Verified Atlas: `npm run dev` connected as a replica set; readiness OK via the proxy.

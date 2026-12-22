@@ -33,6 +33,9 @@ export type Aggregation = (typeof AGGREGATIONS)[number];
 export const SCHEDULE_TYPES = ['daily', 'weekdays', 'times_per_week', 'every_n_days'] as const;
 export type ScheduleType = (typeof SCHEDULE_TYPES)[number];
 
+export const MILESTONE_CADENCES = ['weekly', 'every_2_weeks', 'monthly', 'unspecified'] as const;
+export type MilestoneCadence = (typeof MILESTONE_CADENCES)[number];
+
 export const SKILL_LEVELS = ['none', 'beginner', 'intermediate', 'advanced', 'unknown'] as const;
 
 export const TASK_KINDS = [

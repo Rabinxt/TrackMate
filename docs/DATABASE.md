@@ -192,7 +192,7 @@ Cross-tracker "due today" query: memberships → trackerIds → `{ trackerId: { 
 | `startDate` | CalendarDate | |
 | `endDate` | CalendarDate \| null | e.g. 90-day challenge |
 | `metricKeys` | string[] | which tracker metrics a check-in asks for (e.g. `minutes`) |
-| `target` | `{ metricKey, value }` \| null | e.g. 30 minutes counts as "done" if the user prefers auto-done |
+| `target` | `{ metricKey, value, period: 'day' \| 'week' }` \| null | per-day/per-week amount, e.g. "30 minutes a day" = `{ reading_minutes, 30, 'day' }`. Never stored as a metric total (prompt v2) |
 | `order` | int | |
 | `archivedAt` | Date \| null | |
 | `createdAt`, `updatedAt` | Date | |

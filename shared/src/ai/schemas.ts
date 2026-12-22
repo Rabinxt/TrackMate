@@ -16,6 +16,7 @@ import {
   SKILL_LEVELS,
   TASK_KINDS,
   TRACKER_CATEGORIES,
+  MILESTONE_CADENCES,
 } from '../constants/enums.js';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -70,6 +71,11 @@ export const AiBriefSchema = z.object({
   needsDailyTasks: z
     .boolean()
     .describe('True if the user needs a schedule of concrete tasks (learning, project, exam).'),
+  milestoneCadence: z
+    .enum(MILESTONE_CADENCES)
+    .describe(
+      'Milestone/checkpoint frequency the user EXPLICITLY asked for ("weekly milestones" = weekly). Otherwise "unspecified".',
+    ),
 });
 export type AiBrief = z.infer<typeof AiBriefSchema>;
 
@@ -100,7 +106,9 @@ export const OutlineMetricSchema = z.object({
   targetValue: z
     .number()
     .nullable()
-    .describe('Goal value in major units (e.g. 5000 for AUD 5,000). Null if none.'),
+    .describe(
+      'CUMULATIVE goal for the whole tracker only (e.g. 5000 for "save AUD 5,000", 12 for "read 12 books"). Never a per-day or per-week amount: those go in a habit target. Null if the user gave no total.',
+    ),
   targetDirection: z.enum(['increase', 'decrease']).nullable(),
   baseline: z.number().nullable(),
 });
@@ -114,6 +122,20 @@ export const OutlineHabitSchema = z.object({
   timesPerWeek: z.number().int().min(1).max(7).nullable(),
   intervalDays: z.number().int().min(2).max(30).nullable(),
   metricKeys: z.array(metricKey).max(6).describe('Metrics recorded with each check-in.'),
+  target: z
+    .object({
+      metricKey,
+      value: z.number().positive(),
+      period: z
+        .enum(['day', 'week'])
+        .describe(
+          '"day" = per scheduled day/check-in (e.g. 30 minutes a day); "week" = per week total.',
+        ),
+    })
+    .nullable()
+    .describe(
+      'Per-day or per-week amount the user wants to hit, e.g. 30 minutes a day. Null if none.',
+    ),
 });
 
 export const OutlineSectionSchema = z.object({

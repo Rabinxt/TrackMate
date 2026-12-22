@@ -198,7 +198,7 @@ The current progress is cached on `trackers.progressCache` for fast dashboard li
 
 ### 2.3 Habits and streaks
 
-A schedule rule (`daily`, `weekdays [1..7]`, `times_per_week n`, `every_n_days n` anchored to the start date) plus check-ins keyed by `(habitId, userId, date)`.
+A schedule rule (`daily`, `weekdays [1..7]`, `times_per_week n`, `every_n_days n` anchored to the start date) plus check-ins keyed by `(habitId, userId, date)`. A per-period amount ("30 minutes a day") is the habit's `target {metricKey, value, period: day|week}`. Metric `targetValue` is only for cumulative totals.
 
 `shared/src/schedule` provides `isScheduled(rule, date)`, `occurrences(rule, from, to)` and `streaks(rule, checkIns, today)`:
 * An unscheduled day never breaks a streak (spec §3.2).

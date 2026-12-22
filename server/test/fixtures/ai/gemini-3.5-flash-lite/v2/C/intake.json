@@ -1,0 +1,24 @@
+{
+  "promptVersion": "intake-v2",
+  "model": "gemini-3.5-flash-lite",
+  "prompt": "I want to read for 30 minutes every day and track my consistency for 90 days.",
+  "output": {
+    "status": "ready",
+    "questions": [],
+    "brief": {
+      "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+      "category": "habit",
+      "currentLevel": "unknown",
+      "targetOutcome": "Build a daily reading habit for 90 days",
+      "minutesPerDay": 30,
+      "studyDays": [1, 2, 3, 4, 5, 6, 7],
+      "durationWeeks": 13,
+      "focusTopics": ["reading"],
+      "constraints": ["30 minutes per day", "90 days duration"],
+      "numericTarget": null,
+      "trackingNeeds": ["consistency", "daily streak"],
+      "needsDailyTasks": false,
+      "milestoneCadence": "unspecified"
+    }
+  }
+}

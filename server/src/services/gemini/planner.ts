@@ -43,6 +43,9 @@ export interface PlannerConfig {
   retryDelayMs?: number;
 }
 
+/** Fixture folder name for the current prompt set (server/test/fixtures/ai/<model>/<set>). */
+export const PROMPT_SET = 'v2';
+
 export const PROMPT_VERSIONS = {
   intake: INTAKE_PROMPT_VERSION,
   outline: OUTLINE_PROMPT_VERSION,

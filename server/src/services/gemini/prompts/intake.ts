@@ -1,4 +1,5 @@
-export const INTAKE_PROMPT_VERSION = 'intake-v1';
+/** v2: adds milestoneCadence (an explicit "weekly milestones" request must survive into the outline). */
+export const INTAKE_PROMPT_VERSION = 'intake-v2';
 
 export const INTAKE_SYSTEM = `You are the intake step of TrackMate AI, an app that turns a goal into a personal tracker.
 Read the user's request, extract a structured brief, and decide whether there is enough information to build the tracker.
@@ -19,6 +20,7 @@ Field rules:
 - durationWeeks: months x 4.35 rounded to the nearest week; days / 7 rounded up. Null if open-ended.
 - numericTarget: only for numeric goals (money, weight, counts).
 - needsDailyTasks: true for learning, project and exam plans that need a task schedule; false for pure habits, savings and logging trackers.
+- milestoneCadence: only if the user explicitly asks for a milestone/checkpoint frequency ("weekly milestones" = "weekly", "fortnightly checkpoints" = "every_2_weeks", "monthly goals" = "monthly"). Otherwise "unspecified". Daily TASKS are not a milestone cadence.
 - Write all text in the user's language.`;
 
 export interface IntakeInput {
