@@ -17,7 +17,7 @@ import {
   type PlanCalendar,
   type TaskBatchOutput,
 } from '@trackmate/shared';
-import { runStructured, type PipelineResult } from './pipeline.js';
+import { runStructured, type AiLogger, type PipelineResult, type RetryPolicy } from './pipeline.js';
 import type { AiProvider, ThinkingLevel } from './provider.js';
 import {
   buildIntakeInput,
@@ -35,12 +35,14 @@ import {
 export interface PlannerConfig {
   model: string;
   modelLight: string;
+  /** Wall-clock budget per step, including retries (AI_TIMEOUT_MS, ~45 s). */
   timeoutMs: number;
   thinking: ThinkingLevel;
   temperature: number;
   batchWeeks: { min: number; max: number };
-  /** Wait before the single transient retry. */
-  retryDelayMs?: number;
+  /** Overrides for the transient-retry policy (defaults: 2 retries at ~1 s, ~3 s). */
+  retry?: Partial<RetryPolicy>;
+  logger?: AiLogger;
 }
 
 /** Fixture folder name for the current prompt set (server/test/fixtures/ai/<model>/<set>). */
@@ -60,7 +62,8 @@ export class Planner {
 
   intake(input: IntakeInput): Promise<PipelineResult<IntakeOutput>> {
     return runStructured({
-      retryDelayMs: this.config.retryDelayMs,
+      retry: { ...this.config.retry, stepDeadlineMs: this.config.timeoutMs },
+      logger: this.config.logger,
       provider: this.provider,
       schema: IntakeOutputSchema,
       semantic: validateIntake,
@@ -72,14 +75,14 @@ export class Planner {
         maxOutputTokens: 2048,
         temperature: this.config.temperature,
         thinking: 'low',
-        timeoutMs: this.config.timeoutMs,
       },
     });
   }
 
   outline(brief: AiBrief): Promise<PipelineResult<OutlineOutput>> {
     return runStructured({
-      retryDelayMs: this.config.retryDelayMs,
+      retry: { ...this.config.retry, stepDeadlineMs: this.config.timeoutMs },
+      logger: this.config.logger,
       provider: this.provider,
       schema: OutlineOutputSchema,
       semantic: (o) => validateOutline(o, brief),
@@ -91,7 +94,6 @@ export class Planner {
         maxOutputTokens: 16_384,
         temperature: this.config.temperature,
         thinking: this.config.thinking,
-        timeoutMs: this.config.timeoutMs,
       },
     });
   }
@@ -108,7 +110,8 @@ export class Planner {
     };
     const minutesPerDay = brief.minutesPerDay;
     const result = await runStructured({
-      retryDelayMs: this.config.retryDelayMs,
+      retry: { ...this.config.retry, stepDeadlineMs: this.config.timeoutMs },
+      logger: this.config.logger,
       provider: this.provider,
       schema: TaskBatchOutputSchema,
       semantic: (b) => validateTaskBatch(b, { outline, calendar, window, minutesPerDay }),
@@ -126,7 +129,6 @@ export class Planner {
         maxOutputTokens: 16_384,
         temperature: this.config.temperature,
         thinking: this.config.thinking,
-        timeoutMs: this.config.timeoutMs,
       },
     });
     return { ...result, window };

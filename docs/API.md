@@ -32,9 +32,9 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | 410 | `PROPOSAL_EXPIRED` | proposal expired, or is within 5 minutes of expiring (regenerate) |
 | 413 | `PAYLOAD_TOO_LARGE` | |
 | 422 | `INVALID_STATE` | e.g. dependency cycle, completing a blocked task's dependent |
-| 429 | `RATE_LIMITED` / `AI_QUOTA_EXCEEDED` | includes `retryAfterSeconds` |
+| 429 | `RATE_LIMITED` / `AI_QUOTA_EXCEEDED` | our rate limit, or the provider's **daily** AI quota (never retried); includes `retryAfterSeconds` when known |
 | 502 | `AI_INVALID_OUTPUT` | model output failed validation after the repair attempt |
-| 503 | `AI_UNAVAILABLE` | Gemini down, timeout or quota at the provider |
+| 503 | `AI_UNAVAILABLE` | Gemini busy (transient errors outlasted 2 retries or the ~45 s step deadline: "The AI is busy right now. Please try again in a moment.") or otherwise unavailable |
 | 500 | `INTERNAL` | never includes a stack |
 
 **Lists:** cursor pagination (`?limit=1..100&cursor=`), with `sort` and filters per endpoint. Small bounded lists (sections, milestones, habits, metrics) are returned whole.

@@ -43,17 +43,23 @@ export type AiErrorKind =
   | 'auth'
   | 'unknown';
 
+/**
+ * `rate_limited` = a short-window 429 (per minute), retryable.
+ * `quota` = a daily-quota 429, never retried (it won't clear within a request).
+ */
 export class AiProviderError extends Error {
   constructor(
     public readonly kind: AiErrorKind,
     message: string,
     public readonly status?: number,
+    /** Server-suggested wait before retrying (from "retry in Ns"), if any. */
+    public readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = 'AiProviderError';
   }
 
-  /** Transient errors get one retry; everything else fails immediately. */
+  /** Transient errors (503/504/5xx, timeouts, per-minute 429) may be retried with backoff. */
   get retryable(): boolean {
     return this.kind === 'timeout' || this.kind === 'rate_limited' || this.kind === 'unavailable';
   }

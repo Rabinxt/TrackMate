@@ -2,7 +2,7 @@
  * Phase 2 Gemini spike: runs the six PROJECT_PLAN §21 prompts through intake → outline → first batch
  * against the real Gemini API and records validation results, latency and token use.
  *
- *   npm run ai:spike -- [--runs 1] [--only A,C] [--thinking low|medium|high] [--model id] [--timeout ms] [--no-control] [--tag name]
+ *   npm run ai:spike -- [--runs 1] [--only A,C] [--thinking low|medium|high] [--model id] [--timeout ms (step deadline)] [--no-control] [--tag name]
  *
  * Writes server/test/fixtures/ai/<model>/<prompt set>/<id>/*.json (valid outputs from each prompt's
  * first fully successful run, used by offline tests), invalid/*.json (rejected attempts) and
@@ -22,6 +22,7 @@ import {
 } from '@trackmate/shared';
 import { GeminiProvider } from '../src/services/gemini/geminiProvider.js';
 import {
+  AiBusyError,
   AiCallError,
   AiInvalidOutputError,
   type AttemptRecord,
@@ -221,7 +222,9 @@ function stepFrom<T>(step: StepRecord['step'], res: PipelineResult<T>): StepReco
 
 function stepFromError(step: StepRecord['step'], err: unknown): StepRecord {
   const attempts =
-    err instanceof AiInvalidOutputError || err instanceof AiCallError ? err.attempts : [];
+    err instanceof AiInvalidOutputError || err instanceof AiCallError || err instanceof AiBusyError
+      ? err.attempts
+      : [];
   const sum = (k: 'inputTokens' | 'outputTokens' | 'thinkingTokens') =>
     attempts.reduce((s, a) => s + a.usage[k], 0);
   return {
@@ -238,9 +241,11 @@ function stepFromError(step: StepRecord['step'], err: unknown): StepRecord {
     failure:
       err instanceof AiCallError
         ? `provider:${err.providerError.kind} ${err.providerError.message.replace(/https?:\/\/\S+/g, '<url>').slice(0, 400)}`
-        : err instanceof AiInvalidOutputError
-          ? 'invalid output after repair'
-          : String(err),
+        : err instanceof AiBusyError
+          ? `busy:${err.reason} (last error: ${err.lastError?.kind ?? 'n/a'})`
+          : err instanceof AiInvalidOutputError
+            ? 'invalid output after repair'
+            : String(err),
     attempts: attempts.map(({ rawText: _r, ...a }) => a),
   };
 }
@@ -476,7 +481,6 @@ async function main() {
       'no-control': { type: 'boolean', default: false },
       model: { type: 'string' },
       timeout: { type: 'string' },
-      'retry-delay': { type: 'string', default: '10000' },
       pause: { type: 'string', default: '5000' },
       'report-only': { type: 'boolean', default: false },
       tag: { type: 'string' },
@@ -509,7 +513,6 @@ async function main() {
     thinking: values.thinking as ThinkingLevel,
     temperature: 1,
     batchWeeks: { min: 2, max: 4 },
-    retryDelayMs: Number(values['retry-delay']),
   });
 
   const only = values.only?.split(',').map((s) => s.trim().toUpperCase());
@@ -536,7 +539,7 @@ async function main() {
     models: { main, light },
     thinking: values.thinking,
     temperature: 1,
-    retryDelayMs: Number(values['retry-delay']),
+    retryPolicy: 'default (2 transient retries ~1s/~3s, 1 repair, step deadline = timeoutMs)',
     timeoutMs: Number(values.timeout ?? process.env.AI_TIMEOUT_MS ?? 45_000),
     runs,
     startDate: START_DATE,

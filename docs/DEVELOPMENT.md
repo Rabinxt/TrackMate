@@ -39,7 +39,7 @@ Open http://localhost:5173. The System status card should show API, Database (re
 | `GEMINI_API_KEY` | — | required when `AI_PROVIDER=gemini` |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` (dev) | outline, batches, modify, assist. Configurable; Flash to be benchmarked before real users (AI_SPIKE.md) |
 | `GEMINI_MODEL_LIGHT` | `gemini-3.5-flash-lite` | intake |
-| `AI_TIMEOUT_MS` | `45000` | |
+| `AI_TIMEOUT_MS` | `45000` | wall-clock budget per AI step, including transient retries (ARCHITECTURE §5.8) |
 | `AI_TASK_BATCH_WEEKS_MIN` / `_MAX` | `2` / `4` | D1 |
 | `AI_QUOTA_GENERATIONS` / `_BATCHES` / `_MODIFY` / `_ASSIST` | `10` / `20` / `30` / `50` | per user per 24 h |
 | `AI_PRICING_JSON` | unset | optional; enables cost estimates |

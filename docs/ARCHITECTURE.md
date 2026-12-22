@@ -323,7 +323,7 @@ interface AiProvider {
 2. **Zod parse** (strict: unknown keys stripped, lengths capped).
 3. **Semantic validation** (pure functions in `shared` and `server/services/gemini/validate`): unique temp IDs, every milestone/section/dependency reference resolves, no dependency cycles, offsets within the plan duration, milestone order consistent with offsets, task counts within limits, daily estimated minutes ≤ 1.5× the stated capacity, priorities and statuses valid.
 4. **Normalisation**: trim strings, dedupe, convert relative offsets → calendar dates (§5.4), clamp minutes.
-5. If 2–3 fail: **one controlled repair attempt** that sends the validation errors back to the model ("fix only these problems"). If that also fails, return `502 AI_INVALID_OUTPUT` with a friendly message. **Max 2 model calls per user action.** Nothing is saved.
+5. If 2–3 fail: **one controlled repair attempt** that sends the validation errors back to the model ("fix only these problems"). If that also fails, return `502 AI_INVALID_OUTPUT` with a friendly message. **At most 2 model responses per step** (initial + repair). Transient provider errors have their own retry budget (§5.8). Nothing is saved.
 
 ### 5.3 Prompt-to-tracker flow (D1)
 
@@ -375,8 +375,13 @@ Explain task, review questions, weekly review and next steps go through `POST /a
 
 ### 5.8 Reliability and cost
 
-* Timeout per call (`AI_TIMEOUT_MS`, default 45 s, kept under the proxy limit) via the SDK abort/timeout option.
-* Retry **once**, only for 429/5xx/timeouts, with jittered backoff, and never for validation failures (those get the one repair attempt instead). Total model calls per user action ≤ 2.
+* **Retry policy** (decided after Phase 2, when 31–37% of free-tier calls got 503s; `server/src/services/gemini/pipeline.ts`):
+  * **Transient** errors (503/504/other 5xx, timeouts, network errors, and **per-minute** 429s) get **up to 2 retries** with exponential backoff plus ±25% jitter: ~1 s, then ~3 s. If Google suggests a wait ("retry in Ns"), the delay is at least that long. 503s return no tokens, so retries cost only time.
+  * **Never retried:** **daily-quota** 429s (they won't clear within a request; `429 AI_QUOTA_EXCEEDED`), other 4xx (bad request, schema rejected, auth), and blocked prompts.
+  * This budget is **separate from the single repair** of invalid output. A step therefore makes at most 2 model *responses* and at most 2 transient retries.
+  * **Step deadline:** `AI_TIMEOUT_MS` (default 45 s) is the wall-clock budget for the whole step, retries included. Each call's timeout is the time remaining. If a retry plus a minimum 3 s call would not fit, the step stops with `AiBusyError` → `503 AI_UNAVAILABLE` "The AI is busy right now. Please try again in a moment."
+  * **Logging:** each retry logs a warning (`task`, `model`, `retry`, `delayMs`, `errorKind`, `status`), and each step logs a summary (`outcome`, `retries`, `repairs`, `responses`, `elapsedMs`). `aiUsage` records the same counts from Phase 4.
+  * Error mapping for the API: `server/src/services/gemini/errors.ts`.
 * Per-user quotas (counted from `aiUsage`, rolling 24 h): generation sessions, batches, modifications, assists, all configurable through env. Plus a burst rate limit per user.
 * Every call writes `aiUsage` (type, model, tokens from `usageMetadata`, latency, attempts, outcome, error code). Cost is estimated only if a pricing table is configured, never hardcoded.
 * Prompt templates are versioned files (`services/gemini/prompts/*.ts`), and `aiUsage.promptVersion` records which one was used.
