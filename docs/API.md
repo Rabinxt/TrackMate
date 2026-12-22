@@ -114,7 +114,7 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 | GET | `/api/tasks/:taskId` | full detail + dependency summaries + notes count | viewer | 3 |
 | PATCH | `/api/tasks/:taskId` | any editable field. A `status` change goes through the same service as complete/reopen | editor | 3 |
 | DELETE | `/api/tasks/:taskId` | soft delete | editor | 3 |
-| POST | `/api/tasks/:taskId/complete` | `{actualMinutes?, understanding?}` → task + updated tracker progress | editor | 3 |
+| POST | `/api/tasks/:taskId/complete` | `{actualMinutes?}` → `{task, progress}` (understanding rating comes with the task drawer, Phase 6) | editor | 3 |
 | POST | `/api/tasks/:taskId/reopen` | → task + progress | editor | 3 |
 | POST | `/api/trackers/:id/tasks/reorder` | `{milestoneId, ids[]}` | editor | 6 |
 

@@ -22,14 +22,14 @@
 }
 ```
 
-| Prompt | Run | Step | Result | Calls | Calls by outcome | Latency (s) | Input tok | Output tok | Thinking tok | Errors seen |
-|---|---|---|---|---|---|---|---|---|---|---|
-| D | 1 | intake | valid | 1 | valid | 9.8 | 580 | 242 | 0 | - |
-| D | 1 | outline | valid | 2 | error:unavailable → valid | 12.8 | 1222 | 1963 | 0 | - |
-| D | 1 | tasks | **provider:unavailable {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}** | 2 | error:unavailable → error:unavailable | 0.0 | 0 | 0 | 0 | - |
-| D | 2 | intake | valid | 1 | valid | 1.2 | 580 | 209 | 0 | - |
-| D | 2 | outline | valid | 1 | valid | 5.3 | 1215 | 1697 | 0 | - |
-| D | 2 | tasks | **provider:unavailable {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}** | 2 | error:unavailable → error:unavailable | 0.0 | 0 | 0 | 0 | - |
+| Prompt | Run | Step    | Result                                                                                                                                                                                               | Calls | Calls by outcome                      | Latency (s) | Input tok | Output tok | Thinking tok | Errors seen |
+| ------ | --- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------- | ----------- | --------- | ---------- | ------------ | ----------- |
+| D      | 1   | intake  | valid                                                                                                                                                                                                | 1     | valid                                 | 9.8         | 580       | 242        | 0            | -           |
+| D      | 1   | outline | valid                                                                                                                                                                                                | 2     | error:unavailable → valid             | 12.8        | 1222      | 1963       | 0            | -           |
+| D      | 1   | tasks   | **provider:unavailable {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}** | 2     | error:unavailable → error:unavailable | 0.0         | 0         | 0          | 0            | -           |
+| D      | 2   | intake  | valid                                                                                                                                                                                                | 1     | valid                                 | 1.2         | 580       | 209        | 0            | -           |
+| D      | 2   | outline | valid                                                                                                                                                                                                | 1     | valid                                 | 5.3         | 1215      | 1697       | 0            | -           |
+| D      | 2   | tasks   | **provider:unavailable {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}** | 2     | error:unavailable → error:unavailable | 0.0         | 0         | 0          | 0            | -           |
 
 ## Totals
 
@@ -47,66 +47,48 @@
 
 ## Warnings
 
-
 ## Summaries
 
 ### D run 1
+
 ```json
 {
- "category": "exam",
- "modules": {
-  "plan": true,
-  "habits": false,
-  "metrics": true
- },
- "progressModel": "milestones",
- "durationWeeks": 17,
- "minutesPerDay": 60,
- "studyDays": [
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7
- ],
- "sections": 3,
- "milestones": 10,
- "habits": [],
- "metrics": [
-  "study_minutes:duration_minutes/sum"
- ],
- "tasks": 0
+  "category": "exam",
+  "modules": {
+    "plan": true,
+    "habits": false,
+    "metrics": true
+  },
+  "progressModel": "milestones",
+  "durationWeeks": 17,
+  "minutesPerDay": 60,
+  "studyDays": [1, 2, 3, 4, 5, 6, 7],
+  "sections": 3,
+  "milestones": 10,
+  "habits": [],
+  "metrics": ["study_minutes:duration_minutes/sum"],
+  "tasks": 0
 }
 ```
+
 ### D run 2
+
 ```json
 {
- "category": "exam",
- "modules": {
-  "plan": true,
-  "habits": false,
-  "metrics": true
- },
- "progressModel": "milestones",
- "durationWeeks": 17,
- "minutesPerDay": 60,
- "studyDays": [
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7
- ],
- "sections": 3,
- "milestones": 9,
- "habits": [],
- "metrics": [
-  "study_minutes:duration_minutes/sum"
- ],
- "tasks": 0
+  "category": "exam",
+  "modules": {
+    "plan": true,
+    "habits": false,
+    "metrics": true
+  },
+  "progressModel": "milestones",
+  "durationWeeks": 17,
+  "minutesPerDay": 60,
+  "studyDays": [1, 2, 3, 4, 5, 6, 7],
+  "sections": 3,
+  "milestones": 9,
+  "habits": [],
+  "metrics": ["study_minutes:duration_minutes/sum"],
+  "tasks": 0
 }
 ```

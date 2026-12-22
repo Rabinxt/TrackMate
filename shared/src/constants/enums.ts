@@ -47,3 +47,29 @@ export const TASK_KINDS = [
   'admin',
   'other',
 ] as const;
+
+export const TRACKER_STATUSES = ['active', 'paused', 'completed', 'archived'] as const;
+export type TrackerStatus = (typeof TRACKER_STATUSES)[number];
+
+export const TASK_STATUSES = [
+  'not_started',
+  'in_progress',
+  'completed',
+  'skipped',
+  'blocked',
+] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export const MILESTONE_STATUSES = ['not_started', 'in_progress', 'completed'] as const;
+export type MilestoneStatus = (typeof MILESTONE_STATUSES)[number];
+
+export const ROLES = ['viewer', 'editor', 'owner'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** True if `role` is at least `min` (viewer < editor < owner). */
+export function roleAtLeast(role: Role, min: Role): boolean {
+  return ROLES.indexOf(role) >= ROLES.indexOf(min);
+}
+
+export const SKIPPED_HANDLING = ['incomplete', 'excluded'] as const;
+export type SkippedHandling = (typeof SKIPPED_HANDLING)[number];

@@ -1,9 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
-import { createQueryClient } from '@/app/queryClient';
-import { routes } from '@/app/router';
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { json, mockApi, renderAt } from './utils';
 
 const health = {
   status: 'ok',
@@ -16,32 +13,17 @@ const ready = {
   db: { ok: true, replicaSet: true, latencyMs: 3 },
   ai: { provider: 'fake', configured: true },
 };
+const signedOut = () =>
+  json(401, { error: { code: 'UNAUTHENTICATED', message: 'Please log in.' } });
 
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-}
-
-describe('SystemStatusPage', () => {
+describe('SystemStatusPage (/status)', () => {
   it('shows live API, database and AI status', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) =>
-        Promise.resolve(json(200, { data: url.endsWith('/ready') ? ready : health })),
-      ),
-    );
-    renderAt('/');
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/health/ready': () => json(200, { data: ready }),
+      'GET /api/health': () => json(200, { data: health }),
+    });
+    renderAt('/status');
     expect(
       await within(screen.getByTestId('status-API')).findByText(/v0\.1\.0/),
     ).toBeInTheDocument();
@@ -52,22 +34,18 @@ describe('SystemStatusPage', () => {
   });
 
   it('shows the server message when the database is unavailable', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) =>
-        Promise.resolve(
-          url.endsWith('/ready')
-            ? json(503, {
-                error: {
-                  code: 'SERVICE_UNAVAILABLE',
-                  message: 'The database is temporarily unavailable.',
-                },
-              })
-            : json(200, { data: health }),
-        ),
-      ),
-    );
-    renderAt('/');
+    mockApi({
+      'GET /api/auth/me': signedOut,
+      'GET /api/health/ready': () =>
+        json(503, {
+          error: {
+            code: 'SERVICE_UNAVAILABLE',
+            message: 'The database is temporarily unavailable.',
+          },
+        }),
+      'GET /api/health': () => json(200, { data: health }),
+    });
+    renderAt('/status');
     expect(
       await within(screen.getByTestId('status-Database')).findByText(
         'The database is temporarily unavailable.',
@@ -76,10 +54,7 @@ describe('SystemStatusPage', () => {
   });
 
   it('renders a 404 page for unknown routes', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(json(200, { data: health }))),
-    );
+    mockApi({ 'GET /api/auth/me': signedOut });
     renderAt('/does-not-exist');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });

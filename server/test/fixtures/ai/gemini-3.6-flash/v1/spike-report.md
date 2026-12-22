@@ -21,19 +21,19 @@
 }
 ```
 
-| Prompt | Run | Step | Result | Calls | Calls by outcome | Latency (s) | Input tok | Output tok | Thinking tok | Errors seen |
-|---|---|---|---|---|---|---|---|---|---|---|
-| A | 1 | intake | valid | 1 | valid | 1.8 | 522 | 215 | 0 | - |
-| A | 1 | outline | **provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f** | 1 | error:quota | 0.0 | 0 | 0 | 0 | - |
-| B | 1 | intake | **provider:unavailable {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}** | 2 | error:unavailable → error:unavailable | 0.0 | 0 | 0 | 0 | - |
-| C | 1 | intake | valid | 1 | valid | 8.2 | 510 | 189 | 0 | - |
-| C | 1 | outline | **provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f** | 1 | error:quota | 0.0 | 0 | 0 | 0 | - |
-| D | 1 | intake | valid | 1 | valid | 3.3 | 518 | 205 | 0 | - |
-| D | 1 | outline | **provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f** | 1 | error:quota | 0.0 | 0 | 0 | 0 | - |
-| E | 1 | intake | valid | 1 | valid | 6.2 | 511 | 111 | 0 | - |
-| E | 1 | outline | **provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f** | 1 | error:quota | 0.0 | 0 | 0 | 0 | - |
-| F | 1 | intake | valid | 1 | valid | 14.4 | 518 | 123 | 0 | - |
-| F | 1 | outline | **provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f** | 1 | error:quota | 0.0 | 0 | 0 | 0 | - |
+| Prompt | Run | Step    | Result                                                                                                                                                                                                                                                | Calls | Calls by outcome                      | Latency (s) | Input tok | Output tok | Thinking tok | Errors seen |
+| ------ | --- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------- | ----------- | --------- | ---------- | ------------ | ----------- |
+| A      | 1   | intake  | valid                                                                                                                                                                                                                                                 | 1     | valid                                 | 1.8         | 522       | 215        | 0            | -           |
+| A      | 1   | outline | _*provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f_* | 1     | error:quota                           | 0.0         | 0         | 0          | 0            | -           |
+| B      | 1   | intake  | **provider:unavailable {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}**                                                  | 2     | error:unavailable → error:unavailable | 0.0         | 0         | 0          | 0            | -           |
+| C      | 1   | intake  | valid                                                                                                                                                                                                                                                 | 1     | valid                                 | 8.2         | 510       | 189        | 0            | -           |
+| C      | 1   | outline | _*provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f_* | 1     | error:quota                           | 0.0         | 0         | 0          | 0            | -           |
+| D      | 1   | intake  | valid                                                                                                                                                                                                                                                 | 1     | valid                                 | 3.3         | 518       | 205        | 0            | -           |
+| D      | 1   | outline | _*provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f_* | 1     | error:quota                           | 0.0         | 0         | 0          | 0            | -           |
+| E      | 1   | intake  | valid                                                                                                                                                                                                                                                 | 1     | valid                                 | 6.2         | 511       | 111        | 0            | -           |
+| E      | 1   | outline | _*provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f_* | 1     | error:quota                           | 0.0         | 0         | 0          | 0            | -           |
+| F      | 1   | intake  | valid                                                                                                                                                                                                                                                 | 1     | valid                                 | 14.4        | 518       | 123        | 0            | -           |
+| F      | 1   | outline | _*provider:quota {"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \n* Quota exceeded f_* | 1     | error:quota                           | 0.0         | 0         | 0          | 0            | -           |
 
 ## Totals
 
@@ -54,30 +54,40 @@
 
 ## Warnings
 
-
 ## Summaries
 
 ### A run 1
+
 ```json
 {}
 ```
+
 ### B run 1
+
 ```json
 {}
 ```
+
 ### C run 1
+
 ```json
 {}
 ```
+
 ### D run 1
+
 ```json
 {}
 ```
+
 ### E run 1
+
 ```json
 {}
 ```
+
 ### F run 1
+
 ```json
 {}
 ```

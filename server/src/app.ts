@@ -5,12 +5,46 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { Logger } from 'pino';
+import type { AuthConfig } from './middleware/auth.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
+import {
+  csrfProtection,
+  DEFAULT_RATE_LIMITS,
+  globalLimiter,
+  type RateLimits,
+} from './middleware/security.js';
+import { authRouter, meRouter, usersRouter } from './routes/auth.js';
 import { healthRouter, type HealthDeps } from './routes/health.js';
+import { itemsRouter, trackersRouter } from './routes/trackers.js';
+
+export interface ApiConfig {
+  /** Browser-facing origin; state-changing requests must come from it (CSRF check). */
+  appOrigin: string;
+  auth: AuthConfig;
+  limits: RateLimits;
+  /** Injectable clock (tests pin "today"). */
+  now: () => Date;
+}
+
+export function defaultApiConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
+  return {
+    appOrigin: 'http://localhost:5173',
+    auth: {
+      cookieName: 'tm_session',
+      cookieSecure: false,
+      ttlDays: 30,
+      touchIntervalMs: 60 * 60_000,
+    },
+    limits: DEFAULT_RATE_LIMITS,
+    now: () => new Date(),
+    ...overrides,
+  };
+}
 
 export interface AppDeps {
   logger: Logger;
   health: HealthDeps;
+  api?: ApiConfig;
   /** Absolute path to client/dist. When set, Express serves the SPA (single-service deploy). */
   clientDist?: string | undefined;
 }
@@ -20,7 +54,7 @@ export function createApp(deps: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // behind Render's proxy: real client IP for rate limits (Phase 3)
+  app.set('trust proxy', 1); // behind Render's proxy: real client IP for rate limits
   app.set('query parser', 'simple');
 
   app.use(
@@ -37,9 +71,18 @@ export function createApp(deps: AppDeps): Express {
   );
   app.use(helmet());
 
+  const cfg = deps.api ?? defaultApiConfig();
+  const routeDeps = { auth: cfg.auth, limits: cfg.limits, now: cfg.now };
   const api = express.Router();
+  api.use(globalLimiter(cfg.limits.global));
   api.use(express.json({ limit: '100kb' }));
+  api.use(csrfProtection(cfg.appOrigin));
   api.use('/health', healthRouter(deps.health));
+  api.use('/auth', authRouter(routeDeps));
+  api.use('/me', meRouter(routeDeps));
+  api.use('/users', usersRouter(routeDeps));
+  api.use('/trackers', trackersRouter(routeDeps));
+  api.use('/', itemsRouter(routeDeps));
   api.use(apiNotFound);
   app.use('/api', api);
 

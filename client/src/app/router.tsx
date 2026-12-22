@@ -1,7 +1,11 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { PublicOnly, RequireAuth } from '@/components/auth/RequireAuth';
 import { AppShell } from '@/components/layout/AppShell';
+import { LoginPage, RegisterPage } from '@/pages/AuthPages';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { SystemStatusPage } from '@/pages/SystemStatusPage';
+import { TrackerPage } from '@/pages/TrackerPage';
+import { TrackersPage } from '@/pages/TrackersPage';
 
 export const routes = [
   {
@@ -11,7 +15,41 @@ export const routes = [
       </AppShell>
     ),
     children: [
-      { path: '/', element: <SystemStatusPage /> },
+      // The landing page arrives in Phase 6; until then "/" goes to the app (or login).
+      { path: '/', element: <Navigate to="/app" replace /> },
+      { path: '/status', element: <SystemStatusPage /> },
+      {
+        path: '/login',
+        element: (
+          <PublicOnly>
+            <LoginPage />
+          </PublicOnly>
+        ),
+      },
+      {
+        path: '/register',
+        element: (
+          <PublicOnly>
+            <RegisterPage />
+          </PublicOnly>
+        ),
+      },
+      {
+        path: '/app',
+        element: (
+          <RequireAuth>
+            <TrackersPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/app/trackers/:id',
+        element: (
+          <RequireAuth>
+            <TrackerPage />
+          </RequireAuth>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

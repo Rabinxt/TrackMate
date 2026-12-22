@@ -113,7 +113,7 @@ This keeps the spec's §10 structure. The additions are `shared/src/{dates,sched
 
 `route → middleware (auth, validate, role) → controller → service → model`
 
-* **Controllers** parse validated input, call one service function and shape the response envelope.
+* **Controllers** parse validated input, call one service function and shape the response envelope. They live as thin handler functions inside the route modules (`server/src/routes/*.ts`) rather than in a separate `controllers/` folder, because a second file per route added no value (Phase 3).
 * **Services** hold business rules and transactions. They take an explicit `actor` (`{ userId, timezone }`) so authorization and "today" never come from globals.
 * **Models** are Mongoose schemas. There is no generic repository layer: services call models directly, and a query helper only appears where a query is reused. (The spec says "where it improves maintainability"; at this scale a repository layer would mostly add indirection.)
 * **Pure logic** (dates, schedule, progress, plan validation) lives in `shared` and has no Mongo or Express imports, so it can be unit-tested exhaustively.
@@ -123,7 +123,7 @@ This keeps the spec's §10 structure. The additions are `shared/src/{dates,sched
 | Concern | Choice | Note |
 |---|---|---|
 | HTTP | Express 5 | native async error propagation |
-| DB | Mongoose (current major) | `strict`, `strictQuery`, `sanitizeFilter` on |
+| DB | Mongoose (current major) | `strict`, `strictQuery` on; `sanitizeFilter` deliberately off (see §6) |
 | Validation | Zod 4 | `z.toJSONSchema()` feeds Gemini's response schema (one source of truth) |
 | Password hashing | `argon2` (argon2id) | prebuilt binaries cover Windows/Linux |
 | Security headers | `helmet` | |
@@ -402,7 +402,7 @@ User text goes inside clearly delimited blocks and is described to the model as 
 | Sessions | Opaque 256-bit random token in cookie `__Host-tm_session` (`HttpOnly; Secure; SameSite=Lax; Path=/`). Only its **SHA-256 hash** is stored in `sessions`. 30-day rolling expiry with a TTL index. Logout deletes the session; "log out everywhere" and password reset delete them all. No tokens in localStorage. |
 | CSRF | SameSite=Lax **plus** an origin check on every non-GET (`Origin`/`Referer` must equal the app origin), plus a required `X-Requested-With` header and a JSON-only body parser. |
 | Authorization | `requireAuth` on all `/api` except public auth and health. `requireTrackerRole('viewer'|'editor'|'owner')` resolves the tracker from the route (directly, or via the task/milestone/note's `trackerId`) and checks `trackerMembers`. Every query is then scoped by `trackerId`. Inaccessible trackers return **404**, not 403, so their existence doesn't leak. Role matrix in DATABASE.md §4. Frontend button-hiding is cosmetic only. |
-| Input | Every body, param and query is parsed by Zod (`.strict()` on bodies). ObjectIds validated. Mongoose `sanitizeFilter` + `strictQuery`. Zod strict typing blocks `$`-operator injection (no `express-mongo-sanitize`, which conflicts with Express 5's read-only `req.query`). Body limit 100 kB (1 MB for draft PATCH). Lists capped (`limit ≤ 100`). |
+| Input | **All request input goes through `validated({ body, query, params }, handler)`** (`server/src/utils/request.ts`). Every route declares strict Zod schemas for all three, and undeclared parts default to a strict empty object, so unknown query keys like `?email[$ne]=x` or body fields like `{"$set":…}` get 400. Route registration throws if a schema isn't strict, so building the app proves it. Handlers only see parsed values. An ESLint rule plus a source-scan test forbid raw `req.body/query/params` anywhere else. Express uses the `simple` query parser, so no nested objects. Malformed ObjectIds return 404. All Mongo filters are built server-side from those validated primitives, so `$`-operator injection can't reach a query. Mongoose `strictQuery` is on. Global `sanitizeFilter` is **off**: it rewrote our own server-built operators (`$gt`, `$in`) into literals and broke session lookup (Phase 3). `express-mongo-sanitize` is also not used (it conflicts with Express 5's read-only `req.query`). Body limit 100 kB. Lists capped (`limit ≤ 100`, tasks ≤ 500). |
 | Output / XSS | React escaping. Markdown rendered without raw HTML. Resource URLs restricted to `http(s):`, rendered with `rel="noopener noreferrer"`. `helmet` CSP (`default-src 'self'`, no inline scripts). |
 | Rate limits | Login: 10 per 15 min per IP+email. Register: 5/h per IP. Forgot-password: 3/h per email. AI: per-user burst + daily quotas. Global per-IP backstop. |
 | Enumeration | Login and forgot-password return the same generic responses and timing regardless of whether the account exists. |

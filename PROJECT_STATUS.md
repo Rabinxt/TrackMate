@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 3 (vertical slice), in progress. Prompt v2 (`3f9fbba`) and the AI retry policy are committed.
+**Current phase:** Phase 4 (AI tracker generation), in progress. Phase 3 committed.
 **Last updated:** 2026-12-22
 
 ---
@@ -17,7 +17,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 0 | Architecture | ARCHITECTURE, DATABASE, API, DEVELOPMENT docs; this file; CLAUDE.md | Docs reviewed and open questions answered | ✅ |
 | 1 | Foundation | git init; npm workspaces (client/server/shared); TS, ESLint, Prettier, Vitest; Express app with env validation, logger, error envelope, helmet, `/api/health`(+ready); Mongoose connection (replica set); shared package with `CalendarDate`/`todayIn`; Vite + Tailwind + shadcn base; `/api` proxy; minimal app shell; `.env.example`, README | `npm run dev` serves the client, the client shows live `/api/health/ready`, and the tests pass on Windows | ✅ |
 | 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | ✅ (Phase 2 committed `dd0ce58`; prompt v2 🟡 review) |
-| 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ⚪ |
+| 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ✅ |
 | 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down; **outline prompt: give the milestone range only for plans with daily tasks (`needsDailyTasks`), so habit trackers stop getting a plan module (AI_SPIKE.md § Prompt v2, finding 2)** | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | ⚪ |
 | 5 | Engine breadth | Habits + check-ins + streaks (`habit` model); metrics + entries (`metric_target` model); notes (safe markdown); activity log; **next-batch generation** (preview → apply, staleness check); `/me/today` habits | Tests C, E and F usable day to day; a 6-month plan can be extended batch by batch | ⚪ |
 | 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages | Every visible control works; mobile + desktop pass a manual check | ⚪ |
@@ -50,6 +50,14 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * Rules: (1) no study habit duplicating daily tasks; (2) milestone count about one every 1-2 weeks (explicit range), plus a new brief field `milestoneCadence` so "weekly milestones" yields exactly one per week; (3) per-day/per-week amounts in a new `habit.target {metricKey, value, period}`, with metric `targetValue` for cumulative totals only.
   * Semantic checks: `REDUNDANT_STUDY_HABIT`, `MILESTONES_TOO_SPARSE` (+ `MILESTONE_GAP`, `MILESTONES_TOO_DENSE` warnings), `PER_PERIOD_AS_TOTAL`, `HABIT_TARGET_MISSING`, `HABIT_TARGET_METRIC`. Unit tests, plus a regression test proving they flag exactly the known v1 problems.
   * Rerun A/C/D (3 runs + 2 D top-ups): all three fixes hold in every valid output; validation failures 1/22 (4.5%, caught); provider 503s 13/35 (37%) caused every failed step.
+* **Phase 3** ✅ (approved; committed). Exit criteria verified in the browser against the Atlas dev DB and by 266 automated tests.
+  * **Auth:** register / login / logout / logout-all / me; argon2id; DB sessions (SHA-256 token hash, 30-day rolling expiry, TTL index); `tm_session` cookie (HttpOnly, SameSite=Lax; `__Host-` + Secure in production); generic login errors with equalised timing; CSRF (Origin/Referer + `X-Requested-With`); rate limits (global, login per IP+email, register per IP); `PATCH /users/me`.
+  * **Trackers:** manual create from category preset (owner membership, in a transaction), list (scope/status/category/search/sort/cursor), detail (sections + milestones with live progress), update (editor fields; owner-only status and progress settings), delete (cascade, in a transaction, audit tombstone).
+  * **Plan:** sections and milestones (create/update/delete, manual complete/reopen); tasks (create/update/soft delete, complete/reopen, dependency validation incl. cycles, http(s)-only resources). Each status change updates completion fields (`completedOn` in the completer's timezone), activity history, progress cache and the daily snapshot in one transaction.
+  * **Progress engine** (`shared/src/progress`): `tasks` and `milestones` models, weights, skipped handling, empty state, clamping, expected-by-today, and the **99% milestone cap** with all required cases tested.
+  * **`/me/today`:** due today + overdue across active trackers, in the user's timezone.
+  * **Access control:** `requireTrackerRole` on every tracker-scoped route; matrix tests: non-member 404 ×22 routes, viewer read-only (403 on 16 writes), editor vs owner-only, anonymous 401.
+  * **UI (plain but real):** login, register (browser timezone), tracker list + today + create form, tracker page (progress with expected marker, milestones, tasks grouped by milestone, optimistic complete/reopen, add/delete task, add milestone, delete tracker with confirm), logout, auth guard with return path, `/status` page.
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
@@ -94,6 +102,10 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P3d | 2026-12-22 | All request input through `validated()` with strict schemas (body, query, params); raw `req.*` banned by lint and test | Review |
+| P3a | 2026-12-22 | Global Mongoose `sanitizeFilter` off: it broke server-built operators; injection is prevented by strict Zod parsing + server-built filters | Phase 3 |
+| P3b | 2026-12-22 | Manual trackers default to the `tasks` progress model for every category until habits/metrics exist (Phase 5); AI plans will use `milestones` | Phase 3 |
+| P3c | 2026-12-22 | Phase 3 forms use plain controlled/uncontrolled inputs validated with the shared Zod schemas; React Hook Form arrives with the design system (Phase 6) | Phase 3 |
 | P2f | 2026-12-22 | AI retry policy: transient errors (503/504/5xx, timeouts, per-minute 429) get up to 2 retries with exponential backoff + jitter (~1 s, ~3 s), separate from the single repair; daily-quota 429 and other 4xx never retried; 45 s step deadline → "AI is busy, try again"; retry counts logged | Review (ARCHITECTURE §5.8) |
 | P2e | 2026-12-22 | Prompt v2: no redundant study habit; milestone density with explicit `milestoneCadence` override; `habit.target {value, period}` vs cumulative metric totals | Review |
 | P2d | 2026-12-22 | Development uses `gemini-3.5-flash-lite` for all steps; Flash benchmark (paid key, 3+ runs each) before real users | Review |
@@ -103,7 +115,9 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | R3 | 2026-12-22 | `aiProposals.expiresAt` exists only while unapplied; apply atomically claims the proposal and unsets it (5-min margin), so the TTL can never delete an applied proposal | Review |
 
 ## Known issues / notes
-* Phase 2 work is **not committed yet**.
+* Test accounts `phase3.tester@example.com` and `phase3.other@example.com` (and one tracker) were created on the **Atlas dev DB** during the browser check. Safe to keep or delete.
+* UI polish for Phase 6: after completing a task, tracker progress updates instantly but the milestone percentage follows ~1 s later (after the refetch); the task form's milestone dropdown doesn't preselect a milestone added in the same session until reload.
+* Task dependencies are informational in Phase 3: completing a task with unfinished dependencies is allowed.
 * Atlas ping is ≈250 ms (the cluster region is probably far from Sydney). Worth checking the region before Phase 3 adds real queries.
 * Gemini latency on the free tier is high and variable (outline up to 18 s on Flash-Lite; 20–38 s for trivial calls on overloaded Flash models). The UI must show progress per step (planned in ARCHITECTURE §4.3).
 * Dev machine runs Node 22.17.1, so TypeScript 6.0, React Router 7 and jsdom 29 are pinned (DEVELOPMENT §8). Upgrading to Node 24 LTS is recommended but not required.
@@ -113,6 +127,22 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-22, Input-validation hardening (before the Phase 3 commit)
+* `server/src/utils/request.ts`: `validated()` parses body, query and params with strict Zod schemas (undeclared = strict empty), throws at definition for non-strict schemas, maps bad params to 404; `bodyStringField` for the login rate-limit key. All routes (auth, me, users, trackers, items, health) converted; `TrackerListQuerySchema`, `TaskListQuerySchema` and the milestone-delete query made strict.
+* ESLint `no-restricted-syntax` rule bans raw `req.body/query/params` in `server/src` outside `utils/request.ts`.
+* `server/test/api/inputValidation.test.ts` (44 tests): every request schema strict; non-strict schemas refused; source scan; lint rule fires; `{"email":{"$gt":""}}`, `?email[$ne]=x` and similar → 400 on login, register and the tracker list (no cookie, no records created), plus operator/unknown-key rejection on task, tracker and today routes, and operator-shaped ids → 404.
+* Tests: **310 passing** (shared 84, server 209, client 17).
+
+### 2026-12-22, Phase 3 (vertical slice)
+* Dependencies: `argon2` (password hashing, planned), `express-rate-limit` (planned).
+* Server: `models/index.ts` (9 Phase 3 collections + `ensureModels`); `services/auth/authService.ts`; `services/tracker/{access,activity,trackerService,planService,taskService,todayService}.ts`; `services/progress/progressService.ts`; `middleware/{auth,security}.ts`; `routes/{auth,trackers}.ts`; `utils/{dto,ids,cookies,transaction,pagination}.ts`; `types/express.d.ts`; `app.ts` (`ApiConfig`, injectable clock); `server.ts`; `config/db.ts` (no global `sanitizeFilter`).
+* Shared: `schemas/{auth,tracker}.ts`, `progress/engine.ts`, `constants/presets.ts`, new enums (`TASK_STATUSES`, `ROLES`, `roleAtLeast`, …), error codes `EMAIL_TAKEN` / `USERNAME_TAKEN`.
+* Client: `services/api/{auth,trackers}.ts`, `hooks/{useAuth,useTrackers}.ts`, `pages/{AuthPages,TrackersPage,TrackerPage}.tsx`, `components/{auth/RequireAuth,trackers/ProgressBar,ui/field}.tsx`, `lib/errors.ts`, router and shell updates; query client handles a mid-session 401.
+* Database: the 9 Phase 3 collections and their indexes (created on startup). API: as in API.md, Phase 3 rows.
+* Tests: **266 passing**: shared 84 (incl. 25 progress-engine tests), server 165 (auth 14, trackers/tasks/milestones/today 15, authorization matrix 62, plus earlier suites), client 17 (auth pages, tracker page incl. viewer read-only, status page). Typecheck, lint and format are clean.
+* Manual (browser, Atlas): register → create tracker → milestone → 2 tasks → complete one → 50% (tracker and milestone) → logout → protected URL redirects to login → login returns to the tracker with data intact → second user sees "Tracker not found" (API 404). Console shows only the expected 401/404 resource errors.
+* Docs: ARCHITECTURE §1.2 (controllers inside route modules), §1.3/§6 (`sanitizeFilter` off, reason); DATABASE conventions + §2.18; API complete body; DEVELOPMENT (`TEST_LOG`).
+
 ### 2026-12-22, AI retry policy
 * `pipeline.ts`: separate transient-retry budget (2 retries, ~1 s/~3 s ± 25% jitter, honours "retry in Ns"), single repair kept, 45 s step deadline with per-call remaining-time timeouts, `AiBusyError`, structured retry/summary logging; injectable clock/random/logger.
 * `geminiProvider.ts`: injectable client; daily vs per-minute 429 classification; all 4xx non-retryable; `parseRetryAfterMs`.

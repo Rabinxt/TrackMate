@@ -48,6 +48,8 @@ export async function apiRequest<T extends z.ZodType>(
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection.');
   }
 
+  if (res.status === 204) return schema.parse(undefined);
+
   const json: unknown = await res.json().catch(() => undefined);
 
   if (!res.ok) {

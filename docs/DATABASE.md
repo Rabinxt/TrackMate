@@ -16,7 +16,7 @@ See also: [ARCHITECTURE.md](ARCHITECTURE.md) · [API.md](API.md)
 * **Soft delete:** `deletedAt: Date | null` on tasks (history matters). Other entities are hard-deleted, or archived where noted.
 * **Ownership:** every tracker-scoped document carries `trackerId`, and every query filters by it after the authorization check.
 * **Derived data** (`progressCache`, `progressSnapshots`) can be rebuilt from source records and is never the source of truth.
-* Mongoose global options: `strict: true`, `strictQuery: true`, `sanitizeFilter: true`, `toJSON` transform `_id → id`, `__v` removed.
+* Mongoose global options: `strict: true`, `strictQuery: true` (not `sanitizeFilter`; see ARCHITECTURE §6). API shapes come from explicit DTO mappers (`server/src/utils/dto.ts`), not `toJSON` transforms, so no field leaks by accident.
 
 ### Enums (`shared/constants`)
 
@@ -291,7 +291,7 @@ Indexes: `{ pairKey: 1 }` unique, `{ addresseeId: 1, status: 1 }`, `{ requesterI
 | Phase | Collections |
 |---|---|
 | 1 Foundation | none (connection + health ping only) |
-| 3 Vertical slice | `users`, `sessions`, `trackers`, `trackerMembers` (owner rows), `sections`, `milestones`, `tasks`, `activityLogs`, `progressSnapshots` |
+| 3 Vertical slice ✅ | `users`, `sessions`, `trackers`, `trackerMembers` (owner rows), `sections`, `milestones`, `tasks`, `activityLogs`, `progressSnapshots` (created with indexes at startup by `ensureModels()`). `trackers.planning` holds only `{ generatedThrough, batchWeeks }` until Phase 4 adds `brief` |
 | 4 AI generation | `aiProposals`, `aiUsage` |
 | 5 Engine breadth | `habits`, `entries`, `notes` |
 | 9 Sharing | `invitations`, `friendships`, `authTokens` (`email_verify`) |

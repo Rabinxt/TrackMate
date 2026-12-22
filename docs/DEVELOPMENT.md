@@ -56,7 +56,7 @@ The client has no secrets. Its only env is `VITE_APP_NAME` (branding), and the A
 | `npm run dev` | server via `tsx watch` + client via Vite (proxy `/api` → `:5000`), using `concurrently` | ✅ |
 | `npm run build` | `shared` (tsc → `dist`) → `server` (tsc → `dist`) → `client` (typecheck + `vite build`) | ✅ |
 | `npm start` | runs the built server; with `NODE_ENV=production` it also serves `client/dist` (single service, Q1) | ✅ |
-| `npm test` | Vitest in each workspace (server tests use an in-memory replica set) | ✅ |
+| `npm test` | Vitest in each workspace. Server API tests use an in-memory replica set and a pinned clock (`server/test/helpers/api.ts`). Set `TEST_LOG=error` to see server logs from failing API tests | ✅ |
 | `npm run typecheck` / `lint` / `format` / `format:check` | `tsc --noEmit` per workspace, ESLint, Prettier | ✅ |
 | `npm run db:memory` | in-memory replica set for offline dev | ✅ |
 | `npm run test:e2e` | Playwright against `AI_PROVIDER=fake` + an in-memory replica set | Phase 3+ |
@@ -68,7 +68,7 @@ The client has no secrets. Its only env is `VITE_APP_NAME` (branding), and the A
 ## 4. Conventions
 
 * **TypeScript strict**, `noUncheckedIndexedAccess`. No `any` (use `unknown` and narrow). ESLint `no-explicit-any` set to error.
-* **Validation at the edges:** every request is parsed with a shared Zod schema by the `validate()` middleware. Every AI response goes through the ARCHITECTURE §5.2 pipeline.
+* **Validation at the edges:** every route wraps its handler in `validated({ body, query, params }, …)` with **strict** schemas (shared ones from `@trackmate/shared`). Never read `req.body`, `req.query` or `req.params` directly: lint fails, and `test/api/inputValidation.test.ts` fails. Every AI response goes through the ARCHITECTURE §5.2 pipeline.
 * **Dates:** use `CalendarDate` strings for days and `Date` for instants. Never use `new Date('YYYY-MM-DD')` for calendar logic (it parses as UTC midnight); use the `shared/dates` helpers. "Today" always comes from `todayIn(actor.timezone)`.
 * **Authorization:** every tracker-scoped route uses `requireTrackerRole(...)`, and every service query includes `trackerId`. A PR that adds a route without an authorization test is incomplete.
 * **Business logic:** in `shared` (pure) or server services. React components call hooks; hooks call `services/api`.

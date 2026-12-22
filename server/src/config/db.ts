@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 
 mongoose.set('strictQuery', true);
-mongoose.set('sanitizeFilter', true);
+// Not `sanitizeFilter`: it rewrites our own server-built operators ($gt, $in, ...) into literals.
+// Injection is prevented upstream: every filter is built from Zod-validated primitives (ARCHITECTURE §6).
 
 export interface DbStatus {
   replicaSet: boolean;
