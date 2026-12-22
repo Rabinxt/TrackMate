@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackMate: Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Overpass:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Direction B: Line. Every goal is a line you ride; milestones are stations; today is the departures board. */
+:root {
+  --bg: #F5F6F8; --surface: #FFFFFF; --ink: #19202A; --muted: #556070;
+  --line: #77839A;   /* meaningful strokes, 3:1+ */
+  --rule: #DDE1E7;   /* decorative */
+  --blue: #0057A8;   /* line colour: Learn Linux */
+  --green: #00754A;  /* line colour: Cybersecurity Mastery Roadmap */
+  --red: #BE1230;    /* overdue, missed */
+  --yellow: #FFC72C; /* fills only, always with ink text */
+  --board: #19202A; --board-ink: #F5F6F8; --board-hi: #FFC72C; --board-rule: #343D4B; --board-muted: #B7C0CC;
+  --on-line: #FFFFFF; --focus: #0057A8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1625; --surface: #13213A; --ink: #E9EEF5; --muted: #A3AFC2; --line: #6479A0; --rule: #22324D;
+    --blue: #63AEFF; --green: #45CF91; --red: #FF7A8A;
+    --board: #060E1A; --board-ink: #E9EEF5; --board-hi: #FFB547; --board-rule: #1C2A40; --board-muted: #A3AFC2;
+    --on-line: #0C1625; --focus: #FFB547; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1625; --surface: #13213A; --ink: #E9EEF5; --muted: #A3AFC2; --line: #6479A0; --rule: #22324D;
+  --blue: #63AEFF; --green: #45CF91; --red: #FF7A8A;
+  --board: #060E1A; --board-ink: #E9EEF5; --board-hi: #FFB547; --board-rule: #1C2A40; --board-muted: #A3AFC2;
+  --on-line: #0C1625; --focus: #FFB547; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.55 'Atkinson Hyperlegible', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+h1, h2, h3, .disp { font-family: 'Overpass', system-ui, sans-serif; margin: 0; line-height: 1.1; }
+h1 { font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem); font-weight: 800; letter-spacing: -0.015em; }
+h2 { font-size: 1.25rem; font-weight: 800; }
+h3 { font-size: 1.0625rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--blue); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.muted { color: var(--muted); }
+.mock-note { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px; font-size: 0.875rem; color: var(--muted); max-width: 80rem; margin: 0 auto; }
+.screen-label { font-size: 0.875rem; color: var(--muted); padding: 20px 16px 8px; max-width: 80rem; margin: 0 auto; border-top: 1px solid var(--rule); }
+.btn { font: 700 0.9375rem/1 'Overpass', sans-serif; padding: 11px 16px 9px; border-radius: 6px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+.btn.go { background: var(--yellow); border-color: var(--yellow); color: #19202A; }
+.btn.small { padding: 8px 12px 6px; font-size: 0.875rem; }
+
+/* App frame: a rail on the left, like the line legend on a station wall */
+.app { max-width: 80rem; margin: 0 auto 56px; display: grid; }
+@media (min-width: 900px) { .app { grid-template-columns: 15rem minmax(0, 1fr); } }
+.rail { padding: 16px; display: grid; gap: 18px; align-content: start; }
+@media (min-width: 900px) { .rail { position: sticky; top: 0; height: max-content; padding: 24px 16px; } }
+.brand { font: 800 1.25rem/1 'Overpass', sans-serif; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.brand svg { width: 26px; height: 26px; }
+.rail nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+@media (min-width: 900px) { .rail nav ul { flex-direction: column; gap: 2px; } }
+.rail nav a { display: block; padding: 8px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 700; }
+.rail nav a[aria-current="page"] { background: var(--surface); box-shadow: inset 4px 0 0 var(--ink); }
+.rail .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.9375rem; }
+.rail .lines li { display: flex; gap: 10px; align-items: center; }
+.rail h2 { font-size: 0.9375rem; color: var(--muted); font-weight: 700; }
+.bullet { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font: 800 0.875rem/1 'Overpass', sans-serif; color: var(--on-line); padding-top: 2px; }
+.bullet.L { background: var(--blue); } .bullet.C { background: var(--green); }
+.main { padding: 16px; min-width: 0; }
+@media (min-width: 900px) { .main { padding: 24px 32px; } }
+
+/* Signature: the departures board */
+.board { background: var(--board); color: var(--board-ink); border-radius: 10px; padding: 8px 0; margin: 20px 0 32px; }
+.board-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 20px 10px; gap: 12px; flex-wrap: wrap; }
+.board-head h2 { color: var(--board-hi); font-size: 1.375rem; }
+.board-head span { color: var(--board-muted); font-size: 0.9375rem; }
+.board table { width: 100%; border-collapse: collapse; }
+.board th { text-align: left; font: 700 0.8125rem/1 'Overpass', sans-serif; color: var(--board-muted); padding: 8px 20px; border-bottom: 1px solid var(--board-rule); }
+.board td { padding: 14px 20px; border-bottom: 1px solid var(--board-rule); vertical-align: middle; }
+.board tr:last-child td { border-bottom: 0; }
+.board .what { font: 700 1.125rem/1.25 'Overpass', sans-serif; color: var(--board-ink); }
+.board .on { font-size: 0.875rem; color: var(--board-muted); }
+.board .status { color: var(--board-hi); font-weight: 700; white-space: nowrap; }
+.board .act { text-align: right; white-space: nowrap; }
+.board .btn { border-color: var(--board-ink); color: var(--board-ink); }
+.board .btn.go { color: #19202A; border-color: var(--board-hi); background: var(--board-hi); }
+@media (max-width: 640px) {
+  .board thead { display: none; }
+  .board tr { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid var(--board-rule); }
+  .board td { padding: 0; border: 0; }
+  .board td.b { grid-row: span 3; }
+  .board .act { text-align: left; }
+}
+.notice { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border: 2px solid var(--ink); border-radius: 8px; padding: 12px 16px; margin-bottom: 32px; }
+.notice svg { width: 22px; height: 22px; flex: none; }
+.notice p { flex: 1; min-width: 14rem; }
+
+/* Line diagrams */
+.network { display: grid; gap: 34px; margin-top: 16px; }
+.lineblock { display: grid; gap: 8px; }
+.lineblock .head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.lineblock .head a { color: var(--ink); text-decoration: none; }
+.lineblock .head a:hover { text-decoration: underline; }
+.lineblock .head .muted { margin-left: auto; }
+.ldiag { width: 100%; height: auto; display: block; overflow: visible; }
+.ldiag .track { stroke-width: 10; stroke-linecap: round; }
+.ldiag .hollow { stroke: var(--bg); stroke-width: 4; stroke-linecap: round; }
+.ldiag .ridden { stroke-width: 10; stroke-linecap: round; }
+.ldiag .st { fill: var(--bg); stroke-width: 4; }
+.ldiag .st.passed { fill: var(--ink); stroke: var(--ink); }
+.ldiag .train { fill: var(--ink); }
+.ldiag .pace { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 3; }
+.ldiag text { font: 700 13px 'Overpass', sans-serif; fill: var(--ink); }
+.ldiag text.m { font-weight: 500; fill: var(--muted); }
+.lineblock .say { font-weight: 700; }
+/* On a phone the diagram's labels would be too small; the sentence below carries them. */
+@media (max-width: 640px) { .ldiag text { display: none; } }
+.key { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.875rem; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Tracker page */
+.t-head { display: grid; gap: 10px; padding-top: 8px; }
+.t-head .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.t-head .bullet { width: 44px; height: 44px; font-size: 1.25rem; }
+.tabs { margin: 24px 0; border-bottom: 2px solid var(--rule); overflow-x: auto; }
+.tabs ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; }
+.tabs a { display: block; padding: 10px 0; white-space: nowrap; color: var(--muted); text-decoration: none; font-weight: 700; }
+.tabs a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -4px 0 var(--blue); }
+.t-grid { display: grid; gap: 36px; }
+@media (min-width: 1100px) { .t-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: 48px; } }
+/* The vertical line with stations; tasks hang off their station */
+.vline { list-style: none; margin: 0; padding: 0; position: relative; }
+.vline::before { content: ''; position: absolute; left: 13px; top: 14px; bottom: 14px; width: 10px; border-radius: 5px; border: 3px solid var(--blue); background: var(--bg); box-sizing: border-box; }
+.vline .ridden { position: absolute; left: 13px; top: 14px; width: 10px; height: 31%; border-radius: 5px; background: var(--blue); }
+.vline > li { position: relative; padding: 0 0 26px 52px; }
+.vline > li::before { content: ''; position: absolute; left: 6px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 4px solid var(--blue); box-sizing: border-box; }
+.vline > li.passed::before { background: var(--ink); border-color: var(--ink); }
+.vline > li.you { padding-bottom: 22px; }
+.vline > li.you::before { width: 30px; height: 18px; left: 3px; top: 4px; border-radius: 6px; background: var(--ink); border: 0; }
+.vline .st-name { font: 800 1.125rem/1.2 'Overpass', sans-serif; }
+.vline .st-meta { color: var(--muted); font-size: 0.9375rem; }
+.stops { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 0; background: var(--surface); border-radius: 8px; }
+.stops li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--rule); }
+.stops li:first-child { border-top: 0; }
+.stops input { width: 20px; height: 20px; accent-color: var(--blue); flex: none; margin: 0; }
+.stops .t { flex: 1; }
+.stops .done .t { text-decoration: line-through; color: var(--muted); }
+.stops .when { font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
+.stops .when.today { color: var(--ink); font-weight: 700; background: var(--yellow); color: #19202A; padding: 2px 8px; border-radius: 4px; }
+.side { display: grid; gap: 28px; align-content: start; }
+.tt { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.875rem; }
+.tt th { font-weight: 700; color: var(--muted); padding: 4px 0; }
+.tt td { text-align: center; padding: 6px 0; }
+.dot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); vertical-align: middle; }
+.dot.done { background: var(--blue); border-color: var(--blue); }
+.dot.missed { border-color: var(--red); position: relative; }
+.dot.missed::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; background: var(--red); transform: rotate(45deg); }
+.dot.today { border-color: var(--ink); }
+.meter { height: 10px; border-radius: 5px; border: 2px solid var(--line); margin: 10px 0 6px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--blue); }
+.crew { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.crew li { display: flex; justify-content: space-between; gap: 10px; }
+.note { background: var(--surface); border-radius: 8px; padding: 14px 16px; border-left: 6px solid var(--blue); }
+.note code { font-size: 0.9em; background: var(--bg); padding: 1px 5px; border-radius: 3px; }
+.note ul { margin: 6px 0 0; padding-left: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .board tbody tr { animation: flap 0.5s ease-out both; }
+  .board tbody tr:nth-child(2) { animation-delay: 0.08s; } .board tbody tr:nth-child(3) { animation-delay: 0.16s; }
+  @keyframes flap { from { opacity: 0; transform: rotateX(70deg); } }
+}
+</style>
+</head>
+<body>
+<div class="mock-note"><span>Direction B: Line. Mockup with the e2e seed data (Tuesday 22 December 2026).</span><button class="btn small" id="theme" type="button" aria-pressed="false">Dark theme</button></div>
+
+<!-- ============================ SCREEN 1: OVERVIEW ============================ -->
+<p class="screen-label" id="s1">Screen 1 of 2: Overview</p>
+<section class="app" aria-labelledby="s1">
+  <div class="rail">
+    <a class="brand" href="#s1"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 20h8a4 4 0 0 0 4-4V9a4 4 0 0 1 4-4h4" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/><circle cx="3.5" cy="20" r="3" fill="var(--ink)"/><circle cx="22.5" cy="5" r="3" fill="var(--ink)"/></svg>TrackMate</a>
+    <nav aria-label="Main"><ul>
+      <li><a href="#s1" aria-current="page">Overview</a></li><li><a href="#s1">Trackers</a></li><li><a href="#s1">Shared with me</a></li><li><a href="#s1">Calendar</a></li><li><a href="#s1">Notes</a></li><li><a href="#s1">Analytics</a></li><li><a href="#s1">Activity</a></li>
+    </ul></nav>
+    <div><h2>Your lines</h2>
+      <ul class="lines" style="margin-top:8px"><li><span class="bullet L" aria-hidden="true">L</span>Learn Linux</li><li><span class="bullet C" aria-hidden="true">C</span>Cybersecurity Mastery Roadmap</li></ul>
+    </div>
+    <a class="btn go" href="#s1">New tracker</a>
+  </div>
+
+  <div class="main">
+    <h1>Good morning, Eve</h1>
+    <p class="muted" style="margin-top:6px;font-size:1.0625rem">Tuesday 22 December. Two tasks and one habit leave today.</p>
+
+    <section class="board" aria-labelledby="dep">
+      <div class="board-head"><h2 id="dep">Today</h2><span>Due today or overdue</span></div>
+      <table>
+        <thead><tr><th scope="col"><span class="visually-hidden" style="position:absolute;clip:rect(0 0 0 0)">Line</span></th><th scope="col">Task or habit</th><th scope="col">Time</th><th scope="col">Status</th><th scope="col"><span style="position:absolute;clip:rect(0 0 0 0)">Action</span></th></tr></thead>
+        <tbody>
+          <tr><td class="b"><span class="bullet C" role="img" aria-label="Cybersecurity Mastery Roadmap">C</span></td><td><div class="what">Study the CIA Triad</div><div class="on">Cybersecurity Mastery Roadmap, high priority</div></td><td>60 min</td><td class="status">Due today</td><td class="act"><button class="btn small" type="button">Complete</button></td></tr>
+          <tr><td class="b"><span class="bullet L" role="img" aria-label="Learn Linux">L</span></td><td><div class="what">Learn cd and ls</div><div class="on">Learn Linux, at Week 1: Shell basics</div></td><td>No estimate</td><td class="status">Due today</td><td class="act"><button class="btn small" type="button">Complete</button></td></tr>
+          <tr><td class="b"><span class="bullet L" role="img" aria-label="Learn Linux">L</span></td><td><div class="what">Terminal practice</div><div class="on">Daily habit, streak 1 day</div></td><td>20 min goal</td><td class="status">Not yet</td><td class="act"><button class="btn small go" type="button">Log practice</button></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="notice" role="region" aria-label="Invitation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <p><strong>Fran Friend</strong> invited you to view <strong>Book club</strong>.</p>
+      <button class="btn small go" type="button">Accept</button><button class="btn small" type="button">Decline</button>
+    </div>
+
+    <h2>Where your lines are</h2>
+    <div class="key" aria-hidden="true" style="margin-top:8px"><span><svg width="26" height="12"><rect x="1" y="1" width="24" height="10" rx="4" fill="var(--ink)"/></svg>You</span><span><svg width="12" height="16"><line x1="6" y1="0" x2="6" y2="16" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3"/></svg>Pace for today</span><span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--muted)" stroke-width="3"/></svg>Milestone station</span></div>
+    <div class="network">
+      <article class="lineblock">
+        <div class="head"><span class="bullet L" aria-hidden="true">L</span><h3><a href="#s2">Learn Linux</a></h3><span class="muted">15 Dec to 20 Feb</span></div>
+        <svg class="ldiag" viewBox="0 0 800 74" role="img" aria-label="Learn Linux line: 33% along, pace for today 10%. Station Week 1: Shell basics, 29 December." data-c="var(--blue)" data-done="33.3" data-pace="10.4" data-st="20.9" data-names="Week 1: Shell basics"></svg>
+        <p class="say">33% along, ahead of today's pace (10%). Next station: Week 1: Shell basics, 29 Dec.</p>
+      </article>
+      <article class="lineblock">
+        <div class="head"><span class="bullet C" aria-hidden="true">C</span><h3><a href="#s1">Cybersecurity Mastery Roadmap</a></h3><span class="muted">22 Dec to 21 Jun</span></div>
+        <svg class="ldiag" viewBox="0 0 800 74" role="img" aria-label="Cybersecurity line: leaves today, 26 weekly stations, first Introduction to IT and Cybersecurity on 28 December." data-c="var(--green)" data-done="0" data-pace="0" data-st="3.3,7.2,11.1,15,18.9,22.8,26.7,30.6,34.4,38.3,42.2,46.1,50,53.9,57.8,61.7,65.6,69.4,73.3,77.2,81.1,85,88.9,92.8,96.7,100" data-names="Introduction to IT and Cybersecurity"></svg>
+        <p class="say">Leaves today. 26 stations; tasks are timetabled through 4 Jan.</p>
+      </article>
+    </div>
+    <p class="muted" style="margin-top:28px">Unsaved plan: <a href="#s1">Daily Reading Habit</a>.</p>
+  </div>
+</section>
+
+<!-- ============================ SCREEN 2: TRACKER ============================ -->
+<p class="screen-label" id="s2">Screen 2 of 2: Tracker page, Learn Linux</p>
+<section class="app" aria-labelledby="s2">
+  <div class="rail">
+    <a class="brand" href="#s1"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 20h8a4 4 0 0 0 4-4V9a4 4 0 0 1 4-4h4" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/><circle cx="3.5" cy="20" r="3" fill="var(--ink)"/><circle cx="22.5" cy="5" r="3" fill="var(--ink)"/></svg>TrackMate</a>
+    <nav aria-label="Main"><ul>
+      <li><a href="#s1">Overview</a></li><li><a href="#s2" aria-current="page">Trackers</a></li><li><a href="#s1">Shared with me</a></li><li><a href="#s1">Calendar</a></li><li><a href="#s1">Notes</a></li><li><a href="#s1">Analytics</a></li><li><a href="#s1">Activity</a></li>
+    </ul></nav>
+    <a class="btn go" href="#s1">New tracker</a>
+  </div>
+
+  <div class="main">
+    <div class="t-head">
+      <div class="row"><span class="bullet L" aria-hidden="true">L</span><h1>Learn Linux</h1></div>
+      <p class="muted" style="font-size:1.0625rem">Comfortable on the command line. 15 December to 20 February.</p>
+      <p style="font-size:1.125rem"><strong>33% along</strong> (1 of 3 tasks). Pace for today is 10%, so you're ahead.</p>
+    </div>
+
+    <nav class="tabs" aria-label="Tracker sections"><ul>
+      <li><a href="#s2" aria-current="page">Overview</a></li><li><a href="#s2">Tasks</a></li><li><a href="#s2">Milestones</a></li><li><a href="#s2">Habits &amp; metrics</a></li><li><a href="#s2">Calendar</a></li><li><a href="#s2">Notes</a></li><li><a href="#s2">Analytics</a></li><li><a href="#s2">Activity</a></li><li><a href="#s2">Members</a></li><li><a href="#s2">AI assistant</a></li><li><a href="#s2">Settings</a></li>
+    </ul></nav>
+
+    <div class="t-grid">
+      <ol class="vline" aria-label="Learn Linux line, from start to target">
+        <li class="passed"><p class="st-name">Start</p><p class="st-meta">15 December</p></li>
+        <li class="you"><p class="st-name">Today, 22 December</p><p class="st-meta">33% done; pace for today is 10%. Due before the next station:</p>
+          <ul class="stops" aria-label="Due before Week 1: Shell basics, no station">
+            <li><input type="checkbox" aria-label="Complete Practise grep"><span class="t">Practise grep</span><span class="when">Fri 25 Dec</span></li>
+          </ul>
+        </li>
+        <li><p class="st-name">Week 1: Shell basics</p><p class="st-meta">29 December, 1 of 2 done</p>
+          <ul class="stops" aria-label="Tasks at Week 1: Shell basics">
+            <li class="done"><input type="checkbox" checked aria-label="Reopen Install a distro"><span class="t">Install a distro</span><span class="when">Done, was due 20 Dec</span></li>
+            <li><input type="checkbox" aria-label="Complete Learn cd and ls"><span class="t">Learn cd and ls</span><span class="when today">Today</span></li>
+          </ul>
+        </li>
+        <li><p class="st-name">Target</p><p class="st-meta">20 February</p></li>
+        <span class="ridden" aria-hidden="true"></span>
+      </ol>
+
+      <aside class="side" aria-label="Habit, metric, crew and notes">
+        <div>
+          <h3>Terminal practice</h3>
+          <p class="muted">Runs daily. At least 20 minutes.</p>
+          <table class="tt"><caption style="position:absolute;clip:rect(0 0 0 0)">Check-ins, 15 to 22 December</caption>
+            <tr><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th><th>21</th><th>22</th></tr>
+            <tr><td><span class="dot missed" role="img" aria-label="15 Dec missed"></span></td><td><span class="dot missed" role="img" aria-label="16 Dec missed"></span></td><td><span class="dot missed" role="img" aria-label="17 Dec missed"></span></td><td><span class="dot missed" role="img" aria-label="18 Dec missed"></span></td><td><span class="dot missed" role="img" aria-label="19 Dec missed"></span></td><td><span class="dot missed" role="img" aria-label="20 Dec missed"></span></td><td><span class="dot done" role="img" aria-label="21 Dec done, 25 minutes"></span></td><td><span class="dot today" role="img" aria-label="Today, not yet"></span></td></tr>
+          </table>
+          <p style="margin-top:8px">Streak 1 day. Ran 1 of the last 7 days.</p>
+        </div>
+        <div>
+          <h3>Practice time</h3>
+          <div class="meter" role="img" aria-label="25 of 600 minutes"><i style="width:4.2%"></i></div>
+          <p>25 of 600 minutes</p>
+        </div>
+        <div>
+          <h3>Crew</h3>
+          <ul class="crew"><li><span>Eve Tester (you)</span><span class="muted">Owner</span></li><li><span>Fran Friend</span><span class="muted">Editor</span></li></ul>
+        </div>
+        <div class="note">
+          <h3>Useful commands</h3>
+          <p style="margin-top:6px"><strong>Grep.</strong> Use <code>grep -rn</code> to search <strong>recursively</strong>.</p>
+          <ul><li>one</li><li>two</li></ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+const btn = document.getElementById('theme');
+const dark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const sync = () => { btn.textContent = dark() ? 'Light theme' : 'Dark theme'; btn.setAttribute('aria-pressed', String(dark())); };
+btn.addEventListener('click', () => { document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; sync(); });
+sync();
+
+// Draw each line: track, ridden part, stations, pace tick and the "you" marker.
+const NS = 'http://www.w3.org/2000/svg';
+for (const svg of document.querySelectorAll('svg.ldiag')) {
+  const x0 = 14, x1 = 786, y = 30, c = svg.dataset.c;
+  const X = (pct) => x0 + ((x1 - x0) * pct) / 100;
+  const add = (tag, attrs, text) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); if (text) el.textContent = text; svg.appendChild(el); return el; };
+  const done = Number(svg.dataset.done), pace = Number(svg.dataset.pace);
+  // Upcoming track: an outline in the line colour (full contrast), filled with the background.
+  add('line', { x1: x0, y1: y, x2: x1, y2: y, class: 'track', stroke: c });
+  add('line', { x1: x0, y1: y, x2: x1, y2: y, class: 'hollow' });
+  if (done > 0) add('line', { x1: x0, y1: y, x2: X(done), y2: y, class: 'ridden', stroke: c });
+  const st = svg.dataset.st.split(',').map(Number);
+  const r = st.length > 10 ? 4.5 : 8;
+  add('circle', { cx: x0, cy: y, r: 8, class: 'st passed' });
+  // Stations look passed only when the milestone is complete (none are yet in the seed).
+  const passed = (svg.dataset.passed || '').split(',').filter(Boolean).map(Number);
+  st.forEach((s) => add('circle', { cx: X(s), cy: y, r, class: 'st' + (passed.includes(s) ? ' passed' : ''), stroke: c }));
+  add('text', { x: X(st[0]), y: y + 32, 'text-anchor': st[0] < 10 ? 'start' : 'middle' }, svg.dataset.names);
+  add('text', { x: x0, y: 12, class: 'm' }, 'Start');
+  add('text', { x: x1, y: 12, class: 'm', 'text-anchor': 'end' }, 'Target');
+  if (pace > 0) add('line', { x1: X(pace), y1: y - 16, x2: X(pace), y2: y + 16, class: 'pace' });
+  add('rect', { x: X(done) - 15, y: y - 9, width: 30, height: 18, rx: 6, class: 'train' });
+}
+</script>
+</body>
+</html>
