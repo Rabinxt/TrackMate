@@ -1,0 +1,180 @@
+{
+  "promptVersion": "outline-v1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Build a 3D open-world game in Unreal Engine over six months working 2 hours per day alone.",
+    "category": "project",
+    "currentLevel": "unknown",
+    "targetOutcome": "A completed 3D open-world game prototype in Unreal Engine",
+    "minutesPerDay": 120,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 26,
+    "focusTopics": [
+      "Unreal Engine",
+      "3D open-world game development",
+      "level design",
+      "game mechanics"
+    ],
+    "constraints": ["Working alone", "2 hours per day", "6 month timeline"],
+    "numericTarget": null,
+    "trackingNeeds": ["daily development time", "task completion", "streak"],
+    "needsDailyTasks": true
+  },
+  "output": {
+    "title": "Build a 3D Open-World Game in Unreal Engine",
+    "description": "A 26-week solo project to develop a 3D open-world game prototype in Unreal Engine, dedicating 2 hours daily.",
+    "category": "project",
+    "goal": "Build a 3D open-world game in Unreal Engine over six months working 2 hours per day alone.",
+    "durationWeeks": 26,
+    "modules": {
+      "plan": true,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "milestones",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "dev_minutes",
+        "label": "Daily Development Time",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": null,
+        "baseline": null
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily Game Dev Session",
+        "description": "Work on the Unreal Engine project for at least 2 hours.",
+        "scheduleType": "daily",
+        "weekdays": [],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["dev_minutes"]
+      }
+    ],
+    "sections": [
+      {
+        "tempId": "s1",
+        "title": "Phase 1: Foundations & Environment",
+        "description": "Learn Unreal Engine basics and block out the open world landscape and navigation."
+      },
+      {
+        "tempId": "s2",
+        "title": "Phase 2: Core Mechanics & Systems",
+        "description": "Implement player movement, combat, inventory, and interaction systems."
+      },
+      {
+        "tempId": "s3",
+        "title": "Phase 3: Content Creation & Polish",
+        "description": "Populate the world, add quests, UI, and perform optimization and bug fixing."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "s1",
+        "title": "Unreal Engine Basics & Setup",
+        "description": "Familiarize with the editor, blueprint visual scripting, and project structure.",
+        "endWeek": 4,
+        "completionCriteria": "Completed basic tutorial projects and understood Blueprints fundamentals.",
+        "plannedTopics": [
+          "Editor interface",
+          "Blueprint scripting basics",
+          "Asset management",
+          "Level creation basics"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "s1",
+        "title": "Landscape & World Blocking",
+        "description": "Create the terrain, landscape materials, and block out the open-world map layout.",
+        "endWeek": 9,
+        "completionCriteria": "Terrain sculpted with a rough blockout of key locations and navigation mesh generated.",
+        "plannedTopics": [
+          "Landscape tools",
+          "Material layering",
+          "Blocking out points of interest",
+          "Navigation mesh setup"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "s2",
+        "title": "Core Player Mechanics",
+        "description": "Develop character movement, camera controls, and basic interaction loops.",
+        "endWeek": 14,
+        "completionCriteria": "Player can move, jump, interact with objects, and navigate the world smoothly.",
+        "plannedTopics": [
+          "Character movement component",
+          "Camera systems",
+          "Interaction interfaces",
+          "Animation blueprints"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m4",
+        "sectionTempId": "s2",
+        "title": "Gameplay Systems & Inventory",
+        "description": "Implement combat, items, and inventory management systems.",
+        "endWeek": 19,
+        "completionCriteria": "Functional inventory system and basic combat/interaction loops working.",
+        "plannedTopics": [
+          "Inventory data structures",
+          "UI widget creation",
+          "Combat mechanics",
+          "Save and load systems"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m5",
+        "sectionTempId": "s3",
+        "title": "World Population & Quests",
+        "description": "Add quests, AI characters, and foliage to bring the world to life.",
+        "endWeek": 23,
+        "completionCriteria": "Basic AI wandering/combat and at least one functional quest line implemented.",
+        "plannedTopics": [
+          "Behavior trees for AI",
+          "Quest tracking systems",
+          "Foliage and lighting setup",
+          "Audio integration"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m6",
+        "sectionTempId": "s3",
+        "title": "Polish, Optimization & Prototype Wrap-Up",
+        "description": "Optimize performance, fix bugs, and package the final game prototype.",
+        "endWeek": 26,
+        "completionCriteria": "A playable, packaged build of the open-world prototype with acceptable performance.",
+        "plannedTopics": [
+          "Profiling and performance optimization",
+          "Bug fixing",
+          "UI polish",
+          "Packaging the build"
+        ],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Commit to working in small, manageable increments rather than trying to build everything at once.",
+      "Use asset store placeholders early on to test mechanics before investing time in custom art.",
+      "Regularly back up your project files to avoid losing progress."
+    ],
+    "potentialDifficulties": [
+      "Scope creep can easily overwhelm a solo developer; keep the game design focused.",
+      "Debugging complex Blueprints can be time-consuming; learn to use the debugger effectively.",
+      "Maintaining daily consistency over six months requires strong self-discipline."
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "promptVersion": "outline-v1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Save AUD 5,000 in ten months while tracking contributions and remaining target.",
+    "category": "finance",
+    "currentLevel": "unknown",
+    "targetOutcome": "Save AUD 5,000",
+    "minutesPerDay": null,
+    "studyDays": [],
+    "durationWeeks": 44,
+    "focusTopics": ["savings", "budgeting"],
+    "constraints": ["10-month timeline", "Target amount AUD 5,000"],
+    "numericTarget": {
+      "value": 5000,
+      "unit": "AUD"
+    },
+    "trackingNeeds": ["contributions", "remaining target"],
+    "needsDailyTasks": false
+  },
+  "output": {
+    "title": "Save AUD 5,000",
+    "description": "A 44-week savings plan to reach a target of AUD 5,000 by tracking contributions and remaining amounts.",
+    "category": "finance",
+    "goal": "Save AUD 5,000 in ten months while tracking contributions and remaining target.",
+    "durationWeeks": 44,
+    "modules": {
+      "plan": true,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "metric_target",
+    "progressMetricKey": "amount_saved",
+    "metrics": [
+      {
+        "key": "amount_saved",
+        "label": "Amount Saved",
+        "kind": "currency",
+        "unit": "AUD",
+        "aggregation": "sum",
+        "targetValue": 5000,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Weekly Budget Review",
+        "description": "Review expenses and log savings contributions once a week.",
+        "scheduleType": "times_per_week",
+        "weekdays": [],
+        "timesPerWeek": 1,
+        "intervalDays": null,
+        "metricKeys": ["amount_saved"]
+      }
+    ],
+    "sections": [
+      {
+        "tempId": "s1",
+        "title": "Foundation and Initial Savings",
+        "description": "Establish the budget and build initial savings momentum over the first half of the timeline."
+      },
+      {
+        "tempId": "s2",
+        "title": "Acceleration and Goal Completion",
+        "description": "Maintain consistency and finalize the remaining target amount to reach AUD 5,000."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "s1",
+        "title": "Setup Budget and First Deposit",
+        "description": "Create a monthly budget and make the initial contribution.",
+        "endWeek": 11,
+        "completionCriteria": "Budget is documented and first contribution is logged.",
+        "plannedTopics": ["Expense tracking", "Budget creation", "Initial savings deposit"],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "s1",
+        "title": "Mid-Point Milestone",
+        "description": "Evaluate savings progress halfway through the initial phase.",
+        "endWeek": 22,
+        "completionCriteria": "Verify accumulated savings against the proportional target.",
+        "plannedTopics": ["Mid-term review", "Spending adjustments", "Second-quarter deposits"],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "s2",
+        "title": "Final Push and Target Finalization",
+        "description": "Intensify contributions to close the gap toward the final amount.",
+        "endWeek": 44,
+        "completionCriteria": "Total savings reach or exceed AUD 5,000.",
+        "plannedTopics": ["Surplus allocation", "Final contribution", "Target verification"],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Automate transfers to your savings account right after payday.",
+      "Review minor expenses weekly to find extra savings opportunities."
+    ],
+    "potentialDifficulties": [
+      "Unexpected expenses might temporarily disrupt monthly contributions.",
+      "Loss of motivation during long stretches between milestones."
+    ]
+  }
+}

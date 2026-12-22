@@ -1,0 +1,434 @@
+{
+  "meta": {
+    "date": "2026-12-22T07:17:05.387Z",
+    "models": {
+      "main": "gemini-3.6-flash",
+      "light": "gemini-3.5-flash-lite"
+    },
+    "thinking": "low",
+    "temperature": 1,
+    "retryDelayMs": 20000,
+    "timeoutMs": 90000,
+    "runs": 1,
+    "startDate": "2027-01-04",
+    "promptVersions": {
+      "intake": "intake-v1",
+      "outline": "outline-v1",
+      "task_batch": "task-batch-v1"
+    }
+  },
+  "records": [
+    {
+      "id": "A",
+      "name": "Learning (cybersecurity)",
+      "run": 1,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 1754,
+          "inputTokens": 522,
+          "outputTokens": 215,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 1754,
+              "usage": {
+                "inputTokens": 522,
+                "outputTokens": 215,
+                "thinkingTokens": 0,
+                "totalTokens": 737
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 1,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:quota {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \\n* Quota exceeded f",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "quota",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category learning",
+        "plan module",
+        "weekly milestones (~26), got undefined",
+        "daily tasks across the window",
+        "practical exercises"
+      ],
+      "summary": {}
+    },
+    {
+      "id": "B",
+      "name": "Project (Unreal open-world game)",
+      "run": 1,
+      "status": "failed:intake",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": false,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:unavailable {\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {}
+    },
+    {
+      "id": "C",
+      "name": "Habit (reading)",
+      "run": 1,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 8205,
+          "inputTokens": 510,
+          "outputTokens": 189,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 8205,
+              "usage": {
+                "inputTokens": 510,
+                "outputTokens": 189,
+                "thinkingTokens": 0,
+                "totalTokens": 699
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 1,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:quota {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \\n* Quota exceeded f",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "quota",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category habit",
+        "habit progress model",
+        "daily habit schedule",
+        "90 days ≈ 13 weeks, got undefined"
+      ],
+      "summary": {}
+    },
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 1,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 3261,
+          "inputTokens": 518,
+          "outputTokens": 205,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 3261,
+              "usage": {
+                "inputTokens": 518,
+                "outputTokens": 205,
+                "thinkingTokens": 0,
+                "totalTokens": 723
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 1,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:quota {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \\n* Quota exceeded f",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "quota",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category exam",
+        "all four skills",
+        "practice tests",
+        "revision milestones",
+        "daily activities"
+      ],
+      "summary": {}
+    },
+    {
+      "id": "E",
+      "name": "Finance (save AUD 5,000)",
+      "run": 1,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 6189,
+          "inputTokens": 511,
+          "outputTokens": 111,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 6189,
+              "usage": {
+                "inputTokens": 511,
+                "outputTokens": 111,
+                "thinkingTokens": 0,
+                "totalTokens": 622
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 1,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:quota {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \\n* Quota exceeded f",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "quota",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category finance",
+        "metric_target progress",
+        "target 5000, got undefined",
+        "currency metric summed (contributions)",
+        "10 months ≈ 43-44 weeks, got undefined"
+      ],
+      "summary": {}
+    },
+    {
+      "id": "F",
+      "name": "Custom (game dev log)",
+      "run": 1,
+      "status": "failed:outline",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 14357,
+          "inputTokens": 518,
+          "outputTokens": 123,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 14357,
+              "usage": {
+                "inputTokens": 518,
+                "outputTokens": 123,
+                "thinkingTokens": 0,
+                "totalTokens": 641
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": false,
+          "calls": 1,
+          "firstAttemptValid": false,
+          "latencyMs": 0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "failure": "provider:quota {\"error\":{\"code\":429,\"message\":\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: <url> To monitor your current usage, head to: <url> \\n* Quota exceeded f",
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "quota",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [
+        "category custom, got undefined",
+        "hours metric",
+        "features metric",
+        "bugs metric",
+        "text metric for tomorrow plan",
+        "daily records"
+      ],
+      "summary": {}
+    }
+  ]
+}

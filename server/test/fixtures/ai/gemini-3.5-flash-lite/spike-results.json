@@ -1,0 +1,761 @@
+{
+  "meta": {
+    "date": "2026-12-22T07:10:08.364Z",
+    "models": {
+      "main": "gemini-3.5-flash-lite",
+      "light": "gemini-3.5-flash-lite"
+    },
+    "thinking": "low",
+    "temperature": 1,
+    "retryDelayMs": 10000,
+    "timeoutMs": 90000,
+    "runs": 1,
+    "startDate": "2027-01-04",
+    "promptVersions": {
+      "intake": "intake-v1",
+      "outline": "outline-v1",
+      "task_batch": "task-batch-v1"
+    }
+  },
+  "records": [
+    {
+      "id": "A",
+      "name": "Learning (cybersecurity)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 2072,
+          "inputTokens": 522,
+          "outputTokens": 200,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 2072,
+              "usage": {
+                "inputTokens": 522,
+                "outputTokens": 200,
+                "thinkingTokens": 0,
+                "totalTokens": 722
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 9812,
+          "inputTokens": 842,
+          "outputTokens": 4254,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 9812,
+              "usage": {
+                "inputTokens": 842,
+                "outputTokens": 4254,
+                "thinkingTokens": 0,
+                "totalTokens": 5096
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 6857,
+          "inputTokens": 733,
+          "outputTokens": 1998,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 6857,
+              "usage": {
+                "inputTokens": 733,
+                "outputTokens": 1998,
+                "thinkingTokens": 0,
+                "totalTokens": 2731
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "learning",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 26,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 4,
+        "milestones": 26,
+        "habits": ["Daily Cybersecurity Study (daily)"],
+        "metrics": ["study_minutes:duration_minutes/sum target 10920"],
+        "tasks": 14,
+        "sampleTasks": [
+          {
+            "date": "2027-01-04",
+            "title": "Study OSI and TCP/IP models",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-05",
+            "title": "Practice IP addressing and subnetting",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-06",
+            "title": "Learn common ports and protocols",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-07",
+            "title": "Introduction to Wireshark",
+            "minutes": 60,
+            "milestone": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "B",
+      "name": "Project (Unreal open-world game)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 3586,
+          "inputTokens": 526,
+          "outputTokens": 224,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 3586,
+              "usage": {
+                "inputTokens": 526,
+                "outputTokens": 224,
+                "thinkingTokens": 0,
+                "totalTokens": 750
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 8060,
+          "inputTokens": 864,
+          "outputTokens": 1454,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 8060,
+              "usage": {
+                "inputTokens": 864,
+                "outputTokens": 1454,
+                "thinkingTokens": 0,
+                "totalTokens": 2318
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 17774,
+          "inputTokens": 644,
+          "outputTokens": 2258,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 17774,
+              "usage": {
+                "inputTokens": 644,
+                "outputTokens": 2258,
+                "thinkingTokens": 0,
+                "totalTokens": 2902
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "project",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 26,
+        "minutesPerDay": 120,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 6,
+        "habits": ["Daily Game Dev Session (daily)"],
+        "metrics": ["dev_minutes:duration_minutes/sum"],
+        "tasks": 14,
+        "sampleTasks": [
+          {
+            "date": "2027-01-04",
+            "title": "Explore Unreal Engine Editor Interface",
+            "minutes": 120,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-05",
+            "title": "Learn Blueprint Scripting Basics",
+            "minutes": 120,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-06",
+            "title": "Practice Blueprint Functions and Conditionals",
+            "minutes": 120,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-07",
+            "title": "Understand Asset Management",
+            "minutes": 120,
+            "milestone": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C",
+      "name": "Habit (reading)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 4053,
+          "inputTokens": 510,
+          "outputTokens": 182,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 4053,
+              "usage": {
+                "inputTokens": 510,
+                "outputTokens": 182,
+                "thinkingTokens": 0,
+                "totalTokens": 692
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 6967,
+          "inputTokens": 810,
+          "outputTokens": 1005,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 6967,
+              "usage": {
+                "inputTokens": 810,
+                "outputTokens": 1005,
+                "thinkingTokens": 0,
+                "totalTokens": 1815
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "habit",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "habit",
+        "durationWeeks": 13,
+        "minutesPerDay": 30,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 3,
+        "habits": ["Daily Reading (daily)"],
+        "metrics": ["reading_minutes:duration_minutes/sum target 30"],
+        "tasks": 0
+      }
+    },
+    {
+      "id": "D",
+      "name": "Exam (IELTS)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 5431,
+          "inputTokens": 518,
+          "outputTokens": 224,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 5431,
+              "usage": {
+                "inputTokens": 518,
+                "outputTokens": 224,
+                "thinkingTokens": 0,
+                "totalTokens": 742
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 5287,
+          "inputTokens": 832,
+          "outputTokens": 975,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "valid",
+              "latencyMs": 5287,
+              "usage": {
+                "inputTokens": 832,
+                "outputTokens": 975,
+                "thinkingTokens": 0,
+                "totalTokens": 1807
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "tasks",
+          "ok": true,
+          "calls": 2,
+          "firstAttemptValid": false,
+          "latencyMs": 8779,
+          "inputTokens": 636,
+          "outputTokens": 1980,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "provider_error",
+              "latencyMs": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "thinkingTokens": 0,
+                "totalTokens": 0
+              },
+              "errorKind": "unavailable",
+              "issues": []
+            },
+            {
+              "kind": "retry",
+              "outcome": "valid",
+              "latencyMs": 8779,
+              "usage": {
+                "inputTokens": 636,
+                "outputTokens": 1980,
+                "thinkingTokens": 0,
+                "totalTokens": 2616
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "exam",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "milestones",
+        "durationWeeks": 17,
+        "minutesPerDay": 60,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 3,
+        "milestones": 3,
+        "habits": ["Daily IELTS Study (daily)"],
+        "metrics": ["study_minutes:duration_minutes/sum target 7140"],
+        "tasks": 14,
+        "sampleTasks": [
+          {
+            "date": "2027-01-04",
+            "title": "Review reading format",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-05",
+            "title": "Practice reading skimming techniques",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-06",
+            "title": "Review listening format",
+            "minutes": 60,
+            "milestone": "m1"
+          },
+          {
+            "date": "2027-01-07",
+            "title": "Practice listening section 1",
+            "minutes": 60,
+            "milestone": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "E",
+      "name": "Finance (save AUD 5,000)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 4758,
+          "inputTokens": 511,
+          "outputTokens": 196,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 4758,
+              "usage": {
+                "inputTokens": 511,
+                "outputTokens": 196,
+                "thinkingTokens": 0,
+                "totalTokens": 707
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 18263,
+          "inputTokens": 818,
+          "outputTokens": 894,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 18263,
+              "usage": {
+                "inputTokens": 818,
+                "outputTokens": 894,
+                "thinkingTokens": 0,
+                "totalTokens": 1712
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "finance",
+        "modules": {
+          "plan": true,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "metric_target",
+        "durationWeeks": 44,
+        "minutesPerDay": null,
+        "studyDays": [],
+        "sections": 2,
+        "milestones": 3,
+        "habits": ["Weekly Budget Review (times_per_week)"],
+        "metrics": ["amount_saved:currency/sum target 5000"],
+        "tasks": 0
+      }
+    },
+    {
+      "id": "F",
+      "name": "Custom (game dev log)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 5425,
+          "inputTokens": 518,
+          "outputTokens": 225,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [
+            "READY_WITHOUT_TIME brief.minutesPerDay: plan needs tasks but time per day is unknown"
+          ],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 5425,
+              "usage": {
+                "inputTokens": 518,
+                "outputTokens": 225,
+                "thinkingTokens": 0,
+                "totalTokens": 743
+              },
+              "finishReason": "STOP",
+              "issues": [
+                {
+                  "severity": "warning",
+                  "code": "READY_WITHOUT_TIME",
+                  "path": "brief.minutesPerDay",
+                  "message": "plan needs tasks but time per day is unknown"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": "outline",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 11267,
+          "inputTokens": 836,
+          "outputTokens": 628,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 11267,
+              "usage": {
+                "inputTokens": 836,
+                "outputTokens": 628,
+                "thinkingTokens": 0,
+                "totalTokens": 1464
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "category": "project",
+        "modules": {
+          "plan": false,
+          "habits": true,
+          "metrics": true
+        },
+        "progressModel": "habit",
+        "durationWeeks": null,
+        "minutesPerDay": null,
+        "studyDays": [1, 2, 3, 4, 5, 6, 7],
+        "sections": 0,
+        "milestones": 0,
+        "habits": ["Daily Game Dev Log (daily)"],
+        "metrics": [
+          "development_hours:number/sum",
+          "features_completed:count/sum",
+          "bugs_fixed:count/sum",
+          "tomorrows_plan:text/none"
+        ],
+        "tasks": 0
+      }
+    },
+    {
+      "id": "X",
+      "name": "Control: under-specified (should clarify)",
+      "run": 1,
+      "status": "ok",
+      "clarificationQuestions": [
+        "How much time can you spend per day?",
+        "What is the overall duration or deadline for your learning?"
+      ],
+      "steps": [
+        {
+          "step": "intake",
+          "ok": true,
+          "calls": 1,
+          "firstAttemptValid": true,
+          "latencyMs": 3518,
+          "inputTokens": 495,
+          "outputTokens": 317,
+          "thinkingTokens": 0,
+          "errorIssues": [],
+          "warnings": [],
+          "attempts": [
+            {
+              "kind": "initial",
+              "outcome": "valid",
+              "latencyMs": 3518,
+              "usage": {
+                "inputTokens": 495,
+                "outputTokens": 317,
+                "thinkingTokens": 0,
+                "totalTokens": 812
+              },
+              "finishReason": "STOP",
+              "issues": []
+            }
+          ]
+        }
+      ],
+      "expectationsFailed": [],
+      "summary": {
+        "questions": [
+          {
+            "id": "q1",
+            "text": "How much time can you spend per day?",
+            "suggestions": ["30 minutes", "1 hour", "2 hours"]
+          },
+          {
+            "id": "q2",
+            "text": "What is the overall duration or deadline for your learning?",
+            "suggestions": ["1 month", "3 months", "6 months"]
+          }
+        ]
+      }
+    }
+  ]
+}

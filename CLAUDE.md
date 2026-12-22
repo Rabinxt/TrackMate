@@ -2,7 +2,7 @@
 
 Read [PROJECT_STATUS.md](PROJECT_STATUS.md) first: it holds the current phase, the roadmap, open questions, decisions and the change log.
 
-Docs: [PROJECT_PLAN.md](PROJECT_PLAN.md) (product spec) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATABASE.md](docs/DATABASE.md) · [docs/API.md](docs/API.md) · [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+Docs: [PROJECT_PLAN.md](PROJECT_PLAN.md) (product spec) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/AI_SPIKE.md](docs/AI_SPIKE.md) · [docs/DATABASE.md](docs/DATABASE.md) · [docs/API.md](docs/API.md) · [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## Standing rules
 1. **Never edit PROJECT_PLAN.md.** Where the spec says to update it, update PROJECT_STATUS.md (roadmap, completed/pending/blocked, decisions, change log) instead.

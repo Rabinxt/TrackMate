@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:memory": "npm run db:memory -w @trackmate/server"
+    "db:memory": "npm run db:memory -w @trackmate/server",
+    "ai:spike": "npm run ai:spike -w @trackmate/server --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

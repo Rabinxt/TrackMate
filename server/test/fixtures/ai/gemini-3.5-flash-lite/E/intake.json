@@ -1,0 +1,26 @@
+{
+  "promptVersion": "intake-v1",
+  "model": "gemini-3.5-flash-lite",
+  "prompt": "I want to save AUD 5,000 in ten months. Track my contributions and remaining target.",
+  "output": {
+    "status": "ready",
+    "questions": [],
+    "brief": {
+      "goal": "Save AUD 5,000 in ten months while tracking contributions and remaining target.",
+      "category": "finance",
+      "currentLevel": "unknown",
+      "targetOutcome": "Save AUD 5,000",
+      "minutesPerDay": null,
+      "studyDays": [],
+      "durationWeeks": 44,
+      "focusTopics": ["savings", "budgeting"],
+      "constraints": ["10-month timeline", "Target amount AUD 5,000"],
+      "numericTarget": {
+        "value": 5000,
+        "unit": "AUD"
+      },
+      "trackingNeeds": ["contributions", "remaining target"],
+      "needsDailyTasks": false
+    }
+  }
+}

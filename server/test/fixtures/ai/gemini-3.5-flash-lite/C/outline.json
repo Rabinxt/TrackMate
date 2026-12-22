@@ -1,0 +1,128 @@
+{
+  "promptVersion": "outline-v1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+    "category": "habit",
+    "currentLevel": "unknown",
+    "targetOutcome": "Build a daily reading habit for 90 days",
+    "minutesPerDay": 30,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 13,
+    "focusTopics": ["reading"],
+    "constraints": ["30 minutes per day"],
+    "numericTarget": null,
+    "trackingNeeds": ["consistency", "daily completion"],
+    "needsDailyTasks": false
+  },
+  "output": {
+    "title": "Daily Reading Habit Tracker",
+    "description": "Build a consistent daily reading habit of 30 minutes for 13 weeks.",
+    "category": "habit",
+    "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+    "durationWeeks": 13,
+    "modules": {
+      "plan": true,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "habit",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "reading_minutes",
+        "label": "Reading Minutes",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": 30,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily Reading",
+        "description": "Read for 30 minutes every day.",
+        "scheduleType": "daily",
+        "weekdays": [1, 2, 3, 4, 5, 6, 7],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["reading_minutes"]
+      }
+    ],
+    "sections": [
+      {
+        "tempId": "s1",
+        "title": "Establishing the Routine",
+        "description": "Focus on showing up every day and building the initial habit loop."
+      },
+      {
+        "tempId": "s2",
+        "title": "Consistency and Momentum",
+        "description": "Maintain the daily streak and overcome resistance."
+      },
+      {
+        "tempId": "s3",
+        "title": "Locking in the Habit",
+        "description": "Solidify the reading routine as a permanent lifestyle change."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "s1",
+        "title": "Weeks 1-4: Building the Foundation",
+        "description": "Establish the daily trigger and read for 30 minutes consistently for the first month.",
+        "endWeek": 4,
+        "completionCriteria": "Complete at least 25 days of reading within the first 4 weeks.",
+        "plannedTopics": [
+          "Select initial books",
+          "Set up a dedicated reading space",
+          "Establish a daily reading time",
+          "Track first 4 weeks consistency"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "s2",
+        "title": "Weeks 5-9: Maintaining Momentum",
+        "description": "Push through mid-term fatigue and maintain the daily streak.",
+        "endWeek": 9,
+        "completionCriteria": "Achieve a high completion rate across weeks 5 through 9.",
+        "plannedTopics": [
+          "Evaluate reading speed and comprehension",
+          "Introduce variety if needed",
+          "Overcome procrastination triggers",
+          "Mid-point consistency review"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "s3",
+        "title": "Weeks 10-13: Finalizing the Routine",
+        "description": "Complete the 90-day challenge and solidify the habit for the long term.",
+        "endWeek": 13,
+        "completionCriteria": "Successfully reach the end of the 13-week period with robust daily habits.",
+        "plannedTopics": [
+          "Reflect on books read",
+          "Plan post-challenge reading goals",
+          "Final consistency check",
+          "Celebrate habit formation"
+        ],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Read at the exact same time every day to anchor the habit.",
+      "Keep your current book visible and easily accessible."
+    ],
+    "potentialDifficulties": [
+      "Losing motivation mid-way through the 90 days.",
+      "Unforeseen schedule changes disrupting the daily routine."
+    ]
+  }
+}

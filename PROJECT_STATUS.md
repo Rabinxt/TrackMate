@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 1 (Foundation), implemented and tested, **awaiting review**. Next: Phase 2 (Gemini spike).
+**Current phase:** Phase 2 (Gemini spike), pipeline built and measured on Flash-Lite, **Flash measurement blocked by free-tier quota**, **awaiting review**. Next: Phase 3 (vertical slice).
 **Last updated:** 2026-12-22
 
 ---
@@ -15,8 +15,8 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | # | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|---|
 | 0 | Architecture | ARCHITECTURE, DATABASE, API, DEVELOPMENT docs; this file; CLAUDE.md | Docs reviewed and open questions answered | ✅ |
-| 1 | Foundation | git init; npm workspaces (client/server/shared); TS, ESLint, Prettier, Vitest; Express app with env validation, logger, error envelope, helmet, `/api/health`(+ready); Mongoose connection (replica set); shared package with `CalendarDate`/`todayIn`; Vite + Tailwind + shadcn base; `/api` proxy; minimal app shell; `.env.example`, README | `npm run dev` serves the client, the client shows live `/api/health/ready`, and the tests pass on Windows | 🟡 review |
-| 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | ⚪ |
+| 1 | Foundation | git init; npm workspaces (client/server/shared); TS, ESLint, Prettier, Vitest; Express app with env validation, logger, error envelope, helmet, `/api/health`(+ready); Mongoose connection (replica set); shared package with `CalendarDate`/`todayIn`; Vite + Tailwind + shadcn base; `/api` proxy; minimal app shell; `.env.example`, README | `npm run dev` serves the client, the client shows live `/api/health/ready`, and the tests pass on Windows | ✅ |
+| 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | 🟡 review (Flash run blocked, see B3) |
 | 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ⚪ |
 | 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | ⚪ |
 | 5 | Engine breadth | Habits + check-ins + streaks (`habit` model); metrics + entries (`metric_target` model); notes (safe markdown); activity log; **next-batch generation** (preview → apply, staleness check); `/me/today` habits | Tests C, E and F usable day to day; a 6-month plan can be extended batch by batch | ⚪ |
@@ -33,23 +33,31 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 
 ## Completed
 * **Phase 0** ✅ (approved 2026-12-22, with review changes R1–R3): architecture, database, API and development docs; this file; CLAUDE.md.
-* **Phase 1** 🟡 (awaiting review):
+* **Phase 1** ✅ (approved 2026-12-22; first commit `d1a8c97`):
   * `git init` (branch `main`, no commits yet); npm workspaces `shared`, `server`, `client`; strict TS 6.0 base config; ESLint 10 flat config; Prettier.
   * **shared**: calendar-date helpers (`isCalendarDate`, `addDays`, `diffDays`, `isoWeekday`, `calendarDateIn`, `todayIn`, `isValidTimeZone`); Zod `CalendarDateSchema`, `TimeZoneSchema`, `ObjectIdStringSchema`, error codes and envelope; health/readiness schemas. Consumed as TS source in dev through a `source` export condition, and as `dist` in production.
   * **server**: Zod env validation (fails fast without leaking secrets; Gemini key required only when `AI_PROVIDER=gemini`); pino logging with redaction and request IDs; helmet; 100 kB JSON limit; uniform error envelope (no stack traces); JSON 404 for unknown `/api`; `GET /api/health` (liveness) and `GET /api/health/ready` (DB ping, replica-set flag, AI config); Mongoose with `strictQuery` + `sanitizeFilter`; **refuses to start on a non-replica-set DB**; graceful shutdown; single-service static serving of `client/dist` with SPA fallback and immutable hashed assets; `npm run db:memory`.
   * **client**: Vite 8 + React 19 + Tailwind 4 + shadcn-style tokens (light/dark following the system) + Button; React Router 7; TanStack Query; typed `apiRequest` client (envelope unwrapping, schema validation, `ApiError`, CSRF header); a minimal shell and a System status page showing live API, DB and AI status; 404 page; configurable branding (`config/brand.ts`).
   * README, `server/.env.example`.
+* **Phase 2** 🟡 (awaiting review). Full results: [docs/AI_SPIKE.md](docs/AI_SPIKE.md).
+  * Atlas dev cluster verified: connects as a replica set (≈250 ms ping), readiness green through the Vite proxy.
+  * Models: **`gemini-3.5-flash-lite` for every step during development** (review decision, option 3); `GEMINI_MODEL` stays configurable.
+  * **shared**: model-form Zod schemas (intake brief, outline, task batch); week/session → calendar date mapping; first-batch window (D1); semantic validators (ids, references, ordering, ranges, modules ↔ content, progress model, habit schedules, dependencies + cycles, daily capacity, coverage).
+  * **server**: `AiProvider` interface; `GeminiProvider` (`@google/genai` 3.12) with error classification; `FakeProvider`; pipeline (JSON → Zod → semantic → one repair, ≤2 calls, single transient retry); shape-only response schemas; prompts v1 (intake, outline, task batch); `Planner`; `npm run ai:spike`.
+  * Spike on Flash-Lite: **16/16 steps valid, 0% validation failures, 0 repairs, all §21 expectations met**; 11% provider 503s (all recovered by the retry); intake ~4 s, outline ~10 s, tasks ~11 s.
+  * Fixtures recorded in `server/test/fixtures/ai/gemini-3.5-flash-lite/` and tested offline.
 
 ## Pending (next up)
-* Review of Phase 1.
-* **Before Phase 2:** an Atlas connection string in `server/.env` (dev DB), and a Gemini API key + model IDs (free tier is fine for solo dev).
-* Phase 2: Gemini spike with the six §21 prompts.
+* **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
+* Prompt v2 (quality findings in AI_SPIKE.md), then one more measured run, before Phase 4 relies on it.
+* Phase 3: vertical slice (auth → tracker → tasks → progress, with the milestone-cap tests).
 
 ## Blocked / awaiting decision
 | ID | Item | Blocks |
 |---|---|---|
 | B1 | Email provider still to be chosen (console mail until then) | Before Phase 11 deploy |
 | B2 | Paid Gemini key needed before any real users | Before Phase 11 / first friend sign-ups |
+| B3 | Flash benchmark needs a paid key (free tier: 20 requests/day per Flash model; 3.8 Flash overloaded). Development uses Flash-Lite meanwhile | Before real users (with B2) |
 
 ## Resolved questions (2026-12-22 review)
 | ID | Question | Answer |
@@ -83,19 +91,33 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P2d | 2026-12-22 | Development uses `gemini-3.5-flash-lite` for all steps; Flash benchmark (paid key, 3+ runs each) before real users | Review |
+| P2a | 2026-12-22 | Gemini response schemas are shape-only; limits enforced by Zod + semantic validators (fixes 400 "too many states") | Phase 2 |
+| P2b | 2026-12-22 | Thinking LOW, temperature 1.0; one transient retry; daily-quota 429s never retried | Phase 2 |
+| P2c | 2026-12-22 | Model output uses week + session (not dates); task resources are names only (no URLs, to avoid invented links) | Phase 2 |
 | R3 | 2026-12-22 | `aiProposals.expiresAt` exists only while unapplied; apply atomically claims the proposal and unsets it (5-min margin), so the TTL can never delete an applied proposal | Review |
 
 ## Known issues / notes
-* **Not yet verified against Atlas**: no Atlas URI is configured. Live runs used the in-memory replica set (`npm run db:memory`). Connecting to Atlas is the first thing to check once the URI is in `server/.env`.
-* No commits yet. Waiting for your OK to make the first commit (Phase 0 docs + Phase 1).
+* Phase 2 work is **not committed yet**.
+* Atlas ping is ≈250 ms (the cluster region is probably far from Sydney). Worth checking the region before Phase 3 adds real queries.
+* Gemini latency on the free tier is high and variable (outline up to 18 s on Flash-Lite; 20–38 s for trivial calls on overloaded Flash models). The UI must show progress per step (planned in ARCHITECTURE §4.3).
 * Dev machine runs Node 22.17.1, so TypeScript 6.0, React Router 7 and jsdom 29 are pinned (DEVELOPMENT §8). Upgrading to Node 24 LTS is recommended but not required.
 * `npm run dev` needs `C:\Windows\System32` on PATH (`concurrently` spawns `cmd.exe`). It was missing in the agent sandbox only.
 * The milestone-cap and proposal-TTL tests are specified (ARCHITECTURE §2.2, DATABASE §2.14) but not written yet: the code they test belongs to Phases 3 and 4/5.
-* Gemini SDK config field names (`responseJsonSchema` etc.) and current model IDs must be confirmed against the live docs in Phase 2.
 
 ---
 
 ## Change log
+### 2026-12-22, Phase 2 (Gemini spike)
+* First commit `d1a8c97` (Phase 0 docs + Phase 1), after confirming `.env` is ignored and the staged files contain no secrets. Added `.gitattributes` (LF line endings).
+* Verified Atlas: `npm run dev` connected as a replica set; readiness OK via the proxy.
+* Models chosen from the live model list (`GET /v1beta/models`) and Google's model pages: 3.5 Flash-Lite (light), 3.6 Flash (main). Reasons and evidence are in AI_SPIKE.md.
+* Files: `shared/src/{constants/enums.ts, ai/schemas.ts, planning/dates.ts, planning/validate.ts}`; `server/src/services/gemini/{provider,geminiProvider,fakeProvider,pipeline,jsonSchema,planner}.ts` and `prompts/{intake,outline,taskBatch}.ts`; `server/scripts/aiSpike.ts`; tests `shared/test/{planningDates,validate}.test.ts`, `server/test/gemini/{pipeline,jsonSchema,fixtures}.test.ts`; fixtures `server/test/fixtures/ai/`; `docs/AI_SPIKE.md`.
+* Dependency added: `@google/genai` ^3.12 (the spec's AI SDK).
+* Database: none. API: none (endpoints come in Phase 4).
+* Tests: **104 passing** (shared 49, server 46, client 9); typecheck, lint and format are clean.
+* Docs: ARCHITECTURE §5.1 (provider config, shape-only schema), DEVELOPMENT (models, `ai:spike`), AI_SPIKE.md (new).
+
 ### 2026-12-22, Phase 1 (Foundation)
 * Files: root `package.json`, `package-lock.json`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, `README.md`; `shared/**`; `server/**` (src: `app.ts`, `server.ts`, `config/{env,db,logger}.ts`, `middleware/errors.ts`, `routes/health.ts`, `utils/{appError,version}.ts`; `scripts/memoryDb.ts`; `.env.example`); `client/**` (Vite config, `index.html`, `src/{main.tsx, app/*, components/{ui/button,layout/AppShell}.tsx, pages/{SystemStatusPage,NotFoundPage}.tsx, services/api/{client,health}.ts, hooks/useSystemStatus.ts, config/brand.ts, lib/utils.ts, styles/index.css}`).
 * Database: no collections; connection + `hello` ping only.

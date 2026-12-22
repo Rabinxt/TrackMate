@@ -37,8 +37,8 @@ Open http://localhost:5173. The System status card should show API, Database (re
 | `SESSION_TTL_DAYS` | `30` | replaces the spec's `JWT_SECRET` (opaque sessions; see PROJECT_STATUS Q2) |
 | `AI_PROVIDER` | `gemini` \| `fake` | `fake` replays fixtures |
 | `GEMINI_API_KEY` | — | required when `AI_PROVIDER=gemini` |
-| `GEMINI_MODEL` | current Flash-class model id | outline, batches, modify, assist |
-| `GEMINI_MODEL_LIGHT` | current Flash-Lite-class model id | intake |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` (dev) | outline, batches, modify, assist. Configurable; Flash to be benchmarked before real users (AI_SPIKE.md) |
+| `GEMINI_MODEL_LIGHT` | `gemini-3.5-flash-lite` | intake |
 | `AI_TIMEOUT_MS` | `45000` | |
 | `AI_TASK_BATCH_WEEKS_MIN` / `_MAX` | `2` / `4` | D1 |
 | `AI_QUOTA_GENERATIONS` / `_BATCHES` / `_MODIFY` / `_ASSIST` | `10` / `20` / `30` / `50` | per user per 24 h |
@@ -60,7 +60,7 @@ The client has no secrets. Its only env is `VITE_APP_NAME` (branding), and the A
 | `npm run typecheck` / `lint` / `format` / `format:check` | `tsc --noEmit` per workspace, ESLint, Prettier | ✅ |
 | `npm run db:memory` | in-memory replica set for offline dev | ✅ |
 | `npm run test:e2e` | Playwright against `AI_PROVIDER=fake` + an in-memory replica set | Phase 3+ |
-| `npm run ai:spike` | runs the six §21 prompts against real Gemini; writes fixtures + a report | Phase 2 |
+| `npm run ai:spike -- [--model id] [--runs n] [--only A,C] [--thinking low] [--timeout ms] [--retry-delay ms] [--report-only]` | runs the six §21 prompts (+ a control) against real Gemini; writes `server/test/fixtures/ai/<model>/` fixtures, `spike-results.json` and `spike-report.md`. Uses real quota (free tier: 20 requests/day per Flash model) | ✅ |
 | `npm run db:recompute-progress` | rebuilds `progressCache` and snapshots | Phase 3+ |
 
 **How `@trackmate/shared` resolves.** Its `package.json` export has a custom `source` condition that points at `src/index.ts`. Vite, Vitest and `tsx --conditions=source` use the TypeScript source directly, so dev needs no shared build step. TypeScript uses `customConditions: ["source"]` for typechecking. The production server build (`tsconfig.build.json`) clears that condition and resolves `shared/dist`, which `npm run build` builds first.

@@ -312,10 +312,10 @@ interface AiProvider {
 }
 ```
 
-* `GeminiProvider` wraps `@google/genai` `models.generateContent` with `responseMimeType: 'application/json'` and a JSON response schema generated from the Zod schema, plus `systemInstruction`, a low temperature and `maxOutputTokens`. Exact config field names are confirmed against the current docs in the Phase 2 spike.
+* `GeminiProvider` (`server/src/services/gemini/geminiProvider.ts`) wraps `@google/genai` 3.x `models.generateContent` with `responseMimeType: 'application/json'`, `responseJsonSchema` (from the Zod schema), `systemInstruction`, `maxOutputTokens`, temperature 1.0 (Gemini 3 default), `thinkingConfig.thinkingLevel: LOW`, and an abort signal plus `httpOptions.timeout`. Verified in the Phase 2 spike ([AI_SPIKE.md](AI_SPIKE.md)).
 * `FakeProvider` returns recorded fixtures (from the spike) keyed by task. It is used by unit, API and E2E tests and by `AI_PROVIDER=fake` local runs, so tests never hit the network or quota.
-* Models are configurable per task: `GEMINI_MODEL` (default, a current Flash-class model) and `GEMINI_MODEL_LIGHT` (intake/classification, a Flash-Lite-class model). Pricing is never hardcoded (§14).
-* The Gemini response schema only uses the subset Gemini supports: objects, arrays, enums, primitives, no recursion, few unions. Rich constraints (cross-references, date ranges) are enforced afterwards in Zod and in semantic validation.
+* Models are configurable per task: `GEMINI_MODEL` (outline, batches; `gemini-3.5-flash-lite` during development, a Flash model to be benchmarked before real users) and `GEMINI_MODEL_LIGHT` (intake; currently `gemini-3.5-flash-lite`). Pricing is never hardcoded (§14).
+* **The Gemini response schema is shape-only** (`toGeminiSchema`): types, properties, required, enums, nullable `anyOf`, items and descriptions. Patterns, length limits, numeric bounds and `maxItems` are stripped, because they made Gemini reject the outline schema with 400 "too many states for serving" (Phase 2). Zod and the semantic validators enforce all of them locally, followed by the one repair attempt.
 
 ### 5.2 Validation pipeline (every structured call)
 

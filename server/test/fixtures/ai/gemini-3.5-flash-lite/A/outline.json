@@ -1,0 +1,480 @@
+{
+  "promptVersion": "outline-v1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Learn cybersecurity from zero with a six-month roadmap including practical exercises, weekly milestones, and daily tasks.",
+    "category": "learning",
+    "currentLevel": "none",
+    "targetOutcome": "Foundational cybersecurity skills",
+    "minutesPerDay": 60,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 26,
+    "focusTopics": ["cybersecurity", "practical exercises", "weekly milestones"],
+    "constraints": ["Assumed 60 minutes per day", "Assumed 7 days a week"],
+    "numericTarget": null,
+    "trackingNeeds": ["daily tasks", "practical exercises", "weekly milestones"],
+    "needsDailyTasks": true
+  },
+  "output": {
+    "title": "Cybersecurity Fundamentals Roadmap",
+    "description": "A 26-week comprehensive learning plan to master cybersecurity from scratch, featuring daily practice and weekly milestones.",
+    "category": "learning",
+    "goal": "Learn cybersecurity from zero with a six-month roadmap including practical exercises, weekly milestones, and daily tasks.",
+    "durationWeeks": 26,
+    "modules": {
+      "plan": true,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "milestones",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "study_minutes",
+        "label": "Study Minutes",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": 10920,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily Cybersecurity Study",
+        "description": "Dedicate 60 minutes to studying cybersecurity concepts or doing practical exercises.",
+        "scheduleType": "daily",
+        "weekdays": [],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["study_minutes"]
+      }
+    ],
+    "sections": [
+      {
+        "tempId": "s1",
+        "title": "Networking and OS Fundamentals",
+        "description": "Build a solid foundation in how networks and operating systems work."
+      },
+      {
+        "tempId": "s2",
+        "title": "Core Security Concepts",
+        "description": "Learn the pillars of information security, cryptography, and risk management."
+      },
+      {
+        "tempId": "s3",
+        "title": "Defensive Security and Operations",
+        "description": "Understand firewalls, SIEMs, incident response, and hardening systems."
+      },
+      {
+        "tempId": "s4",
+        "title": "Offensive Security and Applied Practice",
+        "description": "Explore ethical hacking, penetration testing methodologies, and capture-the-flag exercises."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "s1",
+        "title": "Networking Basics",
+        "description": "Understand OSI model, TCP/IP, and IP addressing.",
+        "endWeek": 1,
+        "completionCriteria": "Explain the OSI model and subnetting principles.",
+        "plannedTopics": [
+          "OSI and TCP/IP models",
+          "IP addressing and subnetting",
+          "Ports and protocols",
+          "Wireshark packet analysis basics"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "s1",
+        "title": "Operating Systems and CLI",
+        "description": "Master Linux and Windows command-line navigation.",
+        "endWeek": 2,
+        "completionCriteria": "Perform file manipulation and permissions management in Linux.",
+        "plannedTopics": [
+          "Linux file system hierarchy",
+          "Bash scripting basics",
+          "Windows command prompt and PowerShell",
+          "User and group management"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "s1",
+        "title": "Network Services and Routing",
+        "description": "Study common network services like DNS, DHCP, and HTTP.",
+        "endWeek": 3,
+        "completionCriteria": "Configure and troubleshoot a basic local network setup.",
+        "plannedTopics": [
+          "DNS resolution process",
+          "DHCP mechanics",
+          "HTTP and HTTPS protocols",
+          "Basic routing and switching concepts"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m4",
+        "sectionTempId": "s1",
+        "title": "Virtualization and Labs",
+        "description": "Set up a safe home lab environment for security testing.",
+        "endWeek": 4,
+        "completionCriteria": "Successfully spin up a Kali Linux VM and connect it to a virtual network.",
+        "plannedTopics": [
+          "VirtualBox and VMware usage",
+          "Kali Linux introduction",
+          "Setting up vulnerable VMs",
+          "Snapshotting and isolation"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m5",
+        "sectionTempId": "s2",
+        "title": "Information Security Triad",
+        "description": "Learn CIA triad and foundational security terminology.",
+        "endWeek": 5,
+        "completionCriteria": "Identify CIA triad violations in case studies.",
+        "plannedTopics": [
+          "Confidentiality, Integrity, Availability",
+          "Threats, vulnerabilities, and risks",
+          "Access control models",
+          "Authentication vs. Authorization"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m6",
+        "sectionTempId": "s2",
+        "title": "Cryptography Basics",
+        "description": "Explore encryption, hashing, and certificates.",
+        "endWeek": 6,
+        "completionCriteria": "Differentiate between symmetric and asymmetric encryption use cases.",
+        "plannedTopics": [
+          "Symmetric vs Asymmetric encryption",
+          "Hashing algorithms (SHA, MD5)",
+          "Public Key Infrastructure (PKI)",
+          "Digital signatures and certificates"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m7",
+        "sectionTempId": "s2",
+        "title": "Web Application Architecture",
+        "description": "Understand how web applications work behind the scenes.",
+        "endWeek": 7,
+        "completionCriteria": "Analyze an HTTP request and response payload.",
+        "plannedTopics": [
+          "Client-server communication",
+          "Cookies and sessions",
+          "APIs and JSON basics",
+          "Web servers (Apache, Nginx)"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m8",
+        "sectionTempId": "s2",
+        "title": "Risk Management Frameworks",
+        "description": "Study compliance and standard risk assessment methods.",
+        "endWeek": 8,
+        "completionCriteria": "Draft a basic risk assessment matrix.",
+        "plannedTopics": [
+          "Risk identification and mitigation",
+          "Compliance frameworks (NIST, ISO 27001)",
+          "Security policies and procedures",
+          "Security awareness training"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m9",
+        "sectionTempId": "s3",
+        "title": "Endpoint Security",
+        "description": "Learn how to secure workstations and servers.",
+        "endWeek": 9,
+        "completionCriteria": "Configure basic antivirus and host-based firewall rules.",
+        "plannedTopics": [
+          "Antivirus and EDR solutions",
+          "Host-based firewalls (iptables, Windows Defender Firewall)",
+          "Endpoint hardening checklists",
+          "Patch management"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m10",
+        "sectionTempId": "s3",
+        "title": "Network Defense Fundamentals",
+        "description": "Implement network-level security controls.",
+        "endWeek": 10,
+        "completionCriteria": "Set up a basic network firewall rule set.",
+        "plannedTopics": [
+          "Firewalls and DMZs",
+          "IDS/IPS systems (Snort/Suricata)",
+          "VPNs and secure tunnels",
+          "Network segmentation"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m11",
+        "sectionTempId": "s3",
+        "title": "Security Information and Event Management",
+        "description": "Analyze logs and detect anomalies.",
+        "endWeek": 11,
+        "completionCriteria": "Write a basic SIEM log query to detect failed logins.",
+        "plannedTopics": [
+          "Log aggregation and analysis",
+          "SIEM tools introduction (Splunk/ELK)",
+          "Alert triage basics",
+          "Indicator of Compromise (IoC) tracking"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m12",
+        "sectionTempId": "s3",
+        "title": "Incident Response Life Cycle",
+        "description": "Learn how organizations respond to security breaches.",
+        "endWeek": 12,
+        "completionCriteria": "Outline the steps of the NIST incident response lifecycle.",
+        "plannedTopics": [
+          "Preparation and detection",
+          "Containment, eradication, and recovery",
+          "Post-incident analysis",
+          "Chain of custody basics"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m13",
+        "sectionTempId": "s3",
+        "title": "Cloud Security Basics",
+        "description": "Understand shared responsibility model in cloud environments.",
+        "endWeek": 13,
+        "completionCriteria": "Identify misconfigurations in a simulated cloud storage bucket.",
+        "plannedTopics": [
+          "Cloud service models (IaaS, PaaS, SaaS)",
+          "Shared responsibility model",
+          "Identity and Access Management (IAM) in cloud",
+          "Cloud storage security"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m14",
+        "sectionTempId": "s4",
+        "title": "Introduction to Ethical Hacking",
+        "description": "Learn the phases of penetration testing and reconnaissance.",
+        "endWeek": 14,
+        "completionCriteria": "Perform passive reconnaissance on a target domain.",
+        "plannedTopics": [
+          "Penetration testing methodology",
+          "OSINT techniques",
+          "Scanning with Nmap",
+          "Enumeration basics"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m15",
+        "sectionTempId": "s4",
+        "title": "Vulnerability Assessment",
+        "description": "Identify and evaluate software and system flaws.",
+        "endWeek": 15,
+        "completionCriteria": "Run an OpenVAS or Nessus scan and interpret the report.",
+        "plannedTopics": [
+          "Vulnerability scanners overview",
+          "Common Vulnerabilities and Exposures (CVE)",
+          "CVSS scoring system",
+          "False positives analysis"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m16",
+        "sectionTempId": "s4",
+        "title": "System Hacking and Exploitation",
+        "description": "Learn how exploits work against unpatched systems.",
+        "endWeek": 16,
+        "completionCriteria": "Successfully exploit a deliberately vulnerable service using Metasploit.",
+        "plannedTopics": [
+          "Metasploit framework basics",
+          "Exploits and payloads",
+          "Password cracking techniques (John the Ripper, Hashcat)",
+          "Privilege escalation concepts"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m17",
+        "sectionTempId": "s4",
+        "title": "Web Vulnerabilities: OWASP Top 10 (Part 1)",
+        "description": "Study injection attacks and broken authentication.",
+        "endWeek": 17,
+        "completionCriteria": "Exploit a basic SQL injection vulnerability in a lab environment.",
+        "plannedTopics": [
+          "OWASP Top 10 overview",
+          "SQL Injection (SQLi)",
+          "Broken Authentication",
+          "Using Burp Suite proxy"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m18",
+        "sectionTempId": "s4",
+        "title": "Web Vulnerabilities: OWASP Top 10 (Part 2)",
+        "description": "Explore XSS, CSRF, and security misconfigurations.",
+        "endWeek": 18,
+        "completionCriteria": "Execute a stored Cross-Site Scripting (XSS) attack in a lab.",
+        "plannedTopics": [
+          "Cross-Site Scripting (Stored, Reflected, DOM-based)",
+          "Cross-Site Request Forgery (CSRF)",
+          "Insecure Direct Object References (IDOR)",
+          "Security misconfigurations"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m19",
+        "sectionTempId": "s4",
+        "title": "Wireless Network Security",
+        "description": "Analyze Wi-Fi protocols and common vulnerabilities.",
+        "endWeek": 19,
+        "completionCriteria": "Explain WPA2/WPA3 handshake capture mechanics.",
+        "plannedTopics": [
+          "Wi-Fi encryption protocols (WEP, WPA, WPA2/3)",
+          "Handshake capture basics",
+          "Rogue access points",
+          "Wireless hardening"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m20",
+        "sectionTempId": "s4",
+        "title": "Malware Analysis Fundamentals",
+        "description": "Introduction to reverse engineering and static/dynamic malware analysis.",
+        "endWeek": 20,
+        "completionCriteria": "Perform static analysis on a harmless sample file.",
+        "plannedTopics": [
+          "Types of malware (trojans, ransomware, spyware)",
+          "Static analysis techniques",
+          "Basic dynamic analysis in sandboxes",
+          "YARA rules introduction"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m21",
+        "sectionTempId": "s4",
+        "title": "Digital Forensics Basics",
+        "description": "Learn how to preserve and analyze digital evidence.",
+        "endWeek": 21,
+        "completionCriteria": "Extract artifacts from a basic disk image.",
+        "plannedTopics": [
+          "Forensic acquisition principles",
+          "File systems forensics",
+          "Memory analysis basics (Volatility)",
+          "Log artifact examination"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m22",
+        "sectionTempId": "s4",
+        "title": "Scripting for Security Automation",
+        "description": "Automate security tasks using Python.",
+        "endWeek": 22,
+        "completionCriteria": "Write a Python script to scan open ports or parse logs.",
+        "plannedTopics": [
+          "Python for security",
+          "Network scripting with sockets",
+          "Parsing logs with regex",
+          "API interaction scripts"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m23",
+        "sectionTempId": "s4",
+        "title": "Capture The Flag (CTF) Practice",
+        "description": "Apply cumulative skills to solve beginner CTF challenges.",
+        "endWeek": 23,
+        "completionCriteria": "Solve at least three beginner rooms on TryHackMe or HackTheBox.",
+        "plannedTopics": [
+          "CTF platform navigation",
+          "Enumeration and exploitation practice",
+          "Privilege escalation challenges",
+          "Write-up documentation"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m24",
+        "sectionTempId": "s4",
+        "title": "Security Operations Center (SOC) Simulation",
+        "description": "Simulate real-world alert monitoring and triage.",
+        "endWeek": 24,
+        "completionCriteria": "Investigate and document a simulated phishing attack alert.",
+        "plannedTopics": [
+          "SOC workflows",
+          "Phishing email analysis",
+          "Endpoint alert triage",
+          "Incident ticketing basics"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m25",
+        "sectionTempId": "s4",
+        "title": "Capstone Project: Vulnerable Lab Assessment",
+        "description": "Conduct a mock assessment on a small network architecture.",
+        "endWeek": 25,
+        "completionCriteria": "Produce a structured penetration test report with findings and remediation.",
+        "plannedTopics": [
+          "Scoping and rules of engagement",
+          "Executing the assessment",
+          "Documenting findings",
+          "Writing remediation recommendations"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m26",
+        "sectionTempId": "s4",
+        "title": "Review and Career Preparation",
+        "description": "Consolidate learning and plan next steps for certifications and career entry.",
+        "endWeek": 26,
+        "completionCriteria": "Complete a comprehensive self-assessment exam and update resume/portfolio.",
+        "plannedTopics": [
+          "Comprehensive review of core domains",
+          "Certification paths (CompTIA Security+, CEH)",
+          "Resume and portfolio building",
+          "Interview preparation for entry-level roles"
+        ],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Stick to the daily 60-minute habit to build consistent muscle memory in using command lines and tools.",
+      "Document your practical exercises in a dedicated notebook or personal wiki for quick review.",
+      "Don't rush through the networking fundamentals in the first month; they are critical for everything else."
+    ],
+    "potentialDifficulties": [
+      "Feeling overwhelmed by the vast amount of terminology and acronyms early on.",
+      "Troubleshooting environment setup issues (like VM networking) can stall initial momentum.",
+      "Hitting roadblocks during practical exploit labs without knowing how to debug."
+    ]
+  }
+}

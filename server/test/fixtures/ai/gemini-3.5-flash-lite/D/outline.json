@@ -1,0 +1,131 @@
+{
+  "promptVersion": "outline-v1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Prepare for the IELTS exam across reading, listening, speaking, and writing over four months with one hour of daily study.",
+    "category": "exam",
+    "currentLevel": "unknown",
+    "targetOutcome": "IELTS preparation completed across all four sections",
+    "minutesPerDay": 60,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 17,
+    "focusTopics": ["reading", "listening", "speaking", "writing"],
+    "constraints": ["Assumed daily study schedule"],
+    "numericTarget": null,
+    "trackingNeeds": ["daily study time", "section progress"],
+    "needsDailyTasks": true
+  },
+  "output": {
+    "title": "IELTS Exam Preparation",
+    "description": "Comprehensive four-month preparation plan covering reading, listening, speaking, and writing with daily one-hour study sessions.",
+    "category": "exam",
+    "goal": "Prepare for the IELTS exam across reading, listening, speaking, and writing over four months with one hour of daily study.",
+    "durationWeeks": 17,
+    "modules": {
+      "plan": true,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "milestones",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "study_minutes",
+        "label": "Study Time",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": 7140,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily IELTS Study",
+        "description": "Complete 60 minutes of focused IELTS preparation.",
+        "scheduleType": "daily",
+        "weekdays": [],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["study_minutes"]
+      }
+    ],
+    "sections": [
+      {
+        "tempId": "s1",
+        "title": "Fundamentals & Assessment",
+        "description": "Understand exam formats and baseline skills across all four sections."
+      },
+      {
+        "tempId": "s2",
+        "title": "Skill Development",
+        "description": "Deep dive into strategies for reading, listening, speaking, and writing."
+      },
+      {
+        "tempId": "s3",
+        "title": "Mock Tests & Refinement",
+        "description": "Practice with timed tests and refine weak areas."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "s1",
+        "title": "Diagnostic Test and Format Overview",
+        "description": "Familiarize with IELTS test structure and take a baseline diagnostic test.",
+        "endWeek": 4,
+        "completionCriteria": "Completed diagnostic test for all four sections and reviewed scoring criteria.",
+        "plannedTopics": [
+          "Reading format overview",
+          "Listening format overview",
+          "Speaking rubric review",
+          "Writing task 1 and 2 introduction",
+          "Baseline diagnostic test"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "s2",
+        "title": "Core Skills Deep Dive",
+        "description": "Practice specific question types and strategies for reading, listening, speaking, and writing.",
+        "endWeek": 11,
+        "completionCriteria": "Finished practice modules for reading skimmig, listening note-taking, speaking fluency, and essay structuring.",
+        "plannedTopics": [
+          "Reading skimming and scanning",
+          "Listening specific details",
+          "Speaking part 1 and 2",
+          "Writing task 1 graphs and letters",
+          "Writing task 2 argumentative essays"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "s3",
+        "title": "Full Mock Exams and Final Review",
+        "description": "Execute full-length timed mock exams and polish weak spots.",
+        "endWeek": 17,
+        "completionCriteria": "Completed at least three full-length timed practice exams and reviewed all mistakes.",
+        "plannedTopics": [
+          "Timed reading tests",
+          "Timed listening tests",
+          "Mock speaking interviews",
+          "Full writing practice",
+          "Final error review and time management"
+        ],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Stick to the daily one-hour commitment to build consistent habits.",
+      "Record your speaking sessions to self-assess pronunciation and fluency."
+    ],
+    "potentialDifficulties": [
+      "Burnout from daily studying; ensure you take short breaks during your sessions.",
+      "Neglecting weaker sections; balance your time across all four skills."
+    ]
+  }
+}
