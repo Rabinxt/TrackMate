@@ -1,18 +1,24 @@
 /** Test harness: in-memory replica set, app with a controllable clock, CSRF-correct agents. */
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
-import { pino } from 'pino';
 import request from 'supertest';
 import type { Test } from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { createApp, defaultApiConfig, type ApiConfig } from '../../src/app.js';
+import { createLogger } from '../../src/config/logger.js';
 import { checkDb, connectDb, disconnectDb } from '../../src/config/db.js';
 import { ensureModels } from '../../src/models/index.js';
 import { DEFAULT_RATE_LIMITS } from '../../src/middleware/security.js';
 
 export const ORIGIN = 'http://localhost:5173';
 
-export async function startDb(name: string): Promise<() => Promise<void>> {
-  const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+export async function startDb(
+  name: string,
+  mongodArgs: string[] = [],
+): Promise<() => Promise<void>> {
+  const replSet = await MongoMemoryReplSet.create({
+    replSet: { count: 1 },
+    ...(mongodArgs.length ? { instanceOpts: [{ args: mongodArgs }] } : {}),
+  });
   await connectDb(replSet.getUri(name), { requireReplicaSet: true, autoIndex: true });
   await ensureModels();
   return async () => {
@@ -38,7 +44,8 @@ export function testClock(start = '2027-01-06T10:00:00.000Z') {
 export function makeApp(overrides: Partial<ApiConfig> = {}) {
   const generous = { windowMs: 60_000, limit: 10_000 };
   return createApp({
-    logger: pino({ level: process.env.TEST_LOG ?? 'silent' }),
+    // Same redacting logger as production, so test output never shows cookies or passwords.
+    logger: createLogger(process.env.TEST_LOG ?? 'silent'),
     health: { checkDb, ai: { provider: 'fake', configured: true } },
     api: defaultApiConfig({
       appOrigin: ORIGIN,

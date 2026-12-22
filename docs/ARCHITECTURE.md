@@ -285,8 +285,8 @@ Pages are code-split with lazy routes. The sidebar groups match spec §9, but a 
 `PromptComposer` (large textarea, example chips, optional "duration / time per day / days" disclosure) → `ClarifyStep` (one or two questions with suggested answers as chips) → `GenerationProgress`. The outline appears first: phases and milestones render as soon as step 2 returns, then the tasks fill in (§5.3). Then `DraftEditor`:
 * Inline edits for title, description, dates, sections, milestones, tasks, priorities and durations.
 * Changing the start date shifts all dates by the same delta (shared helper).
-* "Regenerate this milestone" and "Ask AI to improve" call the revise endpoint and show a `ProposalDiff` before replacing anything.
-* Draft state lives in `useGenerationDraft` (a `useReducer` over the pure ops in `utils/draft/`), autosaved to the server proposal (debounced) so a refresh doesn't lose work.
+* "Regenerate this milestone" and "Ask AI to improve" ask for confirmation, then replace the affected part of the draft with the server's regenerated version. A per-operation diff view (`ProposalDiff`) arrives with modification proposals in Phase 7, where completed work makes diffs essential.
+* Draft state lives in a `useReducer` over the pure ops in `client/src/utils/draft.ts` (unit-tested), autosaved to the server proposal (debounced) so a refresh doesn't lose work.
 * Footer: **Save Tracker** (server re-validates everything) and **Ask AI to Improve**.
 
 ### 4.4 Design system
@@ -335,7 +335,7 @@ Each step is one short request, so every call stays well inside the proxy and ti
 | 2 Outline | `POST /api/ai/proposals/:id/outline` | default | Tracker meta, modules, metrics, habits, **all sections and milestones** (each with `endWeek`, completion criteria and a short `plannedTopics` list), progress model, recommendations. |
 | 3 First batch | `POST /api/ai/proposals/:id/tasks` | default | Tasks for the first 2–4 weeks (14–28 days, capped ~40 tasks), each linked to a milestone temp ID. |
 | Preview/edit | `PATCH /api/ai/proposals/:id` | — | User edits are autosaved and re-validated. |
-| Revise | `POST /api/ai/proposals/:id/revise` | default | Regenerates one milestone's tasks or the whole outline from an instruction. Completed work doesn't exist yet in a draft, so this is safe. |
+| Improve / regenerate | `POST /api/ai/proposals/:id/outline` with `{instruction}` (whole plan), `POST /api/ai/proposals/:id/milestones/:ref/regenerate` (one milestone's tasks) | default | The user's request is passed as delimited data (`<user_change_request>`). Regeneration uses the *edited* draft (`draftToOutline`), not the original outline. Safe because nothing is saved yet. |
 | Save | `POST /api/trackers/from-proposal` | — | Full re-validation, then a transaction creates the tracker, owner membership, sections, milestones, tasks, habits and metrics with **server-generated ObjectIds**. Temp IDs are mapped and dependencies rewritten. |
 
 Batch window: 2 weeks by default for daily plans and 4 weeks when there are ≤3 study days a week (`AI_TASK_BATCH_WEEKS_MIN/MAX`). `trackers.planning.generatedThrough` records the last date covered.

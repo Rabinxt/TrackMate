@@ -153,10 +153,44 @@ export const MilestoneSchema = z.object({
 });
 export type Milestone = z.infer<typeof MilestoneSchema>;
 
+export const HabitSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  schedule: z.object({
+    type: z.enum(['daily', 'weekdays', 'times_per_week', 'every_n_days']),
+    weekdays: z.array(z.number()),
+    timesPerWeek: z.number().nullable(),
+    intervalDays: z.number().nullable(),
+  }),
+  metricKeys: z.array(z.string()),
+  target: z
+    .object({ metricKey: z.string(), value: z.number(), period: z.enum(['day', 'week']) })
+    .nullable(),
+});
+export type Habit = z.infer<typeof HabitSchema>;
+
+export const MetricSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  kind: z.string(),
+  unit: z.string().nullable(),
+  currency: z.string().nullable(),
+  aggregation: z.string(),
+  /** Target in display units (currency converted back from minor units). */
+  target: z.object({ value: z.number(), direction: z.enum(['increase', 'decrease']) }).nullable(),
+});
+export type Metric = z.infer<typeof MetricSchema>;
+
 export const TrackerDetailSchema = z.object({
   tracker: TrackerSchema,
   sections: z.array(SectionSchema),
   milestones: z.array(MilestoneSchema),
+  habits: z.array(HabitSchema),
+  metrics: z.array(MetricSchema),
+  /** AI-planned trackers: last date covered by generated tasks (later batches: Phase 5). */
+  plannedThrough: z.string().nullable(),
+  source: z.enum(['manual', 'ai']),
 });
 export type TrackerDetail = z.infer<typeof TrackerDetailSchema>;
 

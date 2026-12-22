@@ -1,5 +1,7 @@
 /** Maps documents to the API shapes defined in @trackmate/shared (explicit, so nothing leaks). */
 import type {
+  Habit,
+  Metric,
   Milestone,
   MilestoneProgress,
   ProgressSummary,
@@ -9,7 +11,15 @@ import type {
   Tracker,
   User,
 } from '@trackmate/shared';
-import type { MilestoneDoc, SectionDoc, TaskDoc, TrackerDoc, UserDoc } from '../models/index.js';
+import type {
+  HabitDoc,
+  MilestoneDoc,
+  SectionDoc,
+  TaskDoc,
+  TrackerDoc,
+  TrackerMetric,
+  UserDoc,
+} from '../models/index.js';
 import { idStr } from './ids.js';
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -116,5 +126,40 @@ export function toTaskDto(t: TaskDoc, liveTaskIds?: Set<string>): Task {
     completedOn: t.completedOn ?? null,
     createdAt: t.createdAt.toISOString(),
     updatedAt: t.updatedAt.toISOString(),
+  };
+}
+
+export function toHabitDto(h: HabitDoc): Habit {
+  return {
+    id: h._id.toHexString(),
+    title: h.title,
+    description: h.description,
+    schedule: {
+      type: h.schedule!.type,
+      weekdays: h.schedule!.weekdays,
+      timesPerWeek: h.schedule!.timesPerWeek ?? null,
+      intervalDays: h.schedule!.intervalDays ?? null,
+    },
+    metricKeys: h.metricKeys,
+    target: h.target
+      ? {
+          metricKey: h.target.metricKey ?? '',
+          value: h.target.value ?? 0,
+          period: h.target.period ?? 'day',
+        }
+      : null,
+  };
+}
+
+export function toMetricDto(m: TrackerMetric): Metric {
+  const scale = m.kind === 'currency' ? 100 : 1; // money is stored in minor units
+  return {
+    key: m.key,
+    label: m.label,
+    kind: m.kind,
+    unit: m.unit,
+    currency: m.currency,
+    aggregation: m.aggregation,
+    target: m.target ? { value: m.target.value / scale, direction: m.target.direction } : null,
   };
 }

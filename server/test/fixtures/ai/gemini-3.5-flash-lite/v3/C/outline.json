@@ -1,0 +1,72 @@
+{
+  "promptVersion": "outline-v3",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+    "category": "habit",
+    "currentLevel": "unknown",
+    "targetOutcome": "Build a daily reading habit for 90 days",
+    "minutesPerDay": 30,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 13,
+    "focusTopics": ["reading"],
+    "constraints": ["30 minutes per day", "90 days duration"],
+    "numericTarget": null,
+    "trackingNeeds": ["daily consistency", "streak"],
+    "needsDailyTasks": false,
+    "milestoneCadence": "unspecified"
+  },
+  "output": {
+    "title": "Daily Reading Habit",
+    "description": "Build a consistent daily reading habit of 30 minutes for 90 days.",
+    "category": "habit",
+    "goal": "Read for 30 minutes every day and track consistency for 90 days.",
+    "durationWeeks": 13,
+    "modules": {
+      "plan": false,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "habit",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "reading_minutes",
+        "label": "Reading Time",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily Reading",
+        "description": "Read for 30 minutes every day.",
+        "scheduleType": "daily",
+        "weekdays": [],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["reading_minutes"],
+        "target": {
+          "metricKey": "reading_minutes",
+          "value": 30,
+          "period": "day"
+        }
+      }
+    ],
+    "sections": [],
+    "milestones": [],
+    "recommendations": [
+      "Keep your current book accessible to reduce friction.",
+      "Read at the same time each day to build a strong cue."
+    ],
+    "potentialDifficulties": [
+      "Missing a day and losing momentum; simply restart the next day without guilt.",
+      "Choosing books that are too dense; pick engaging material to maintain the habit."
+    ]
+  }
+}

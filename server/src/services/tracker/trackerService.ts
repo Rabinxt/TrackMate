@@ -10,18 +10,26 @@ import {
 } from '@trackmate/shared';
 import {
   ActivityLog,
+  Habit,
   Milestone,
   ProgressSnapshot,
   Section,
   Task,
   Tracker,
   TrackerMember,
+  type HabitDoc,
   type SectionDoc,
   type TrackerDoc,
 } from '../../models/index.js';
 import type { Actor } from '../../types/express.js';
 import { AppError } from '../../utils/appError.js';
-import { toMilestoneDto, toSectionDto, toTrackerDto } from '../../utils/dto.js';
+import {
+  toHabitDto,
+  toMetricDto,
+  toMilestoneDto,
+  toSectionDto,
+  toTrackerDto,
+} from '../../utils/dto.js';
 import { decodeCursor, page } from '../../utils/pagination.js';
 import { withTransaction } from '../../utils/transaction.js';
 import { computeProgress, refreshProgress, summary } from '../progress/progressService.js';
@@ -114,15 +122,20 @@ export async function getTrackerDetail(
   now: Date,
 ): Promise<TrackerDetail> {
   const { tracker, role } = await requireTrackerRole(actor, trackerId, 'viewer');
-  const [{ progress, milestones }, sections] = await Promise.all([
+  const [{ progress, milestones }, sections, habits] = await Promise.all([
     computeProgress(tracker, now),
     Section.find({ trackerId }).sort({ order: 1, createdAt: 1 }).lean<SectionDoc[]>(),
+    Habit.find({ trackerId, archivedAt: null }).sort({ order: 1 }).lean<HabitDoc[]>(),
   ]);
   const byId = new Map(progress.milestones.map((p) => [p.id, p]));
   return {
     tracker: toTrackerDto(tracker, role, summary(progress)),
     sections: sections.map(toSectionDto),
     milestones: milestones.map((m) => toMilestoneDto(m, byId.get(m._id.toHexString())!)),
+    habits: habits.map(toHabitDto),
+    metrics: (tracker.configuration.metrics ?? []).filter((m) => !m.archivedAt).map(toMetricDto),
+    plannedThrough: tracker.planning?.generatedThrough ?? null,
+    source: tracker.source?.kind ?? 'manual',
   };
 }
 
@@ -177,6 +190,7 @@ export async function deleteTracker(actor: Actor, trackerId: Types.ObjectId): Pr
     await Section.deleteMany(filter, { session });
     await ProgressSnapshot.deleteMany(filter, { session });
     await TrackerMember.deleteMany(filter, { session });
+    await Habit.deleteMany(filter, { session });
     await ActivityLog.deleteMany(filter, { session });
     await Tracker.deleteOne({ _id: trackerId }, { session });
     // A single tombstone on the user's own feed (DATABASE §5).

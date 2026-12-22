@@ -1,0 +1,24 @@
+{
+  "promptVersion": "intake-v2",
+  "model": "gemini-3.5-flash-lite",
+  "prompt": "I want to build a 3D open-world game in Unreal Engine. I am working alone and can spend two hours per day. Create a realistic six-month development tracker.",
+  "output": {
+    "status": "ready",
+    "questions": [],
+    "brief": {
+      "goal": "Build a 3D open-world game in Unreal Engine over six months working two hours per day.",
+      "category": "project",
+      "currentLevel": "unknown",
+      "targetOutcome": "A completed 3D open-world game built in Unreal Engine.",
+      "minutesPerDay": 120,
+      "studyDays": [1, 2, 3, 4, 5, 6, 7],
+      "durationWeeks": 26,
+      "focusTopics": ["Unreal Engine", "Game Development", "3D Open-World Design"],
+      "constraints": ["Working alone", "Two hours per day"],
+      "numericTarget": null,
+      "trackingNeeds": ["Daily development hours", "Milestone progress"],
+      "needsDailyTasks": true,
+      "milestoneCadence": "unspecified"
+    }
+  }
+}

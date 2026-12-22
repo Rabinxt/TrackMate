@@ -90,6 +90,10 @@ describe('TrackerPage', () => {
           data: {
             tracker: tracker('owner', completed ? progress(50, 1, 2) : progress(0, 0, 2)),
             sections: [],
+            habits: [],
+            metrics: [],
+            plannedThrough: null,
+            source: 'manual',
             milestones: [milestone],
           },
         }),
@@ -121,7 +125,17 @@ describe('TrackerPage', () => {
           page: { nextCursor: null, limit: 500 },
         }),
       'GET /api/trackers/t1': () =>
-        json(200, { data: { tracker: tracker('viewer'), sections: [], milestones: [milestone] } }),
+        json(200, {
+          data: {
+            tracker: tracker('viewer'),
+            sections: [],
+            habits: [],
+            metrics: [],
+            plannedThrough: null,
+            source: 'manual',
+            milestones: [milestone],
+          },
+        }),
     });
     renderAt('/app/trackers/t1');
     expect(

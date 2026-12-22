@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 4 (AI tracker generation), in progress. Phase 3 committed.
+**Current phase:** Phase 4 (AI tracker generation), exit criteria met, **awaiting review** (not committed). Next: Phase 5 (engine breadth).
 **Last updated:** 2026-12-22
 
 ---
@@ -18,7 +18,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 1 | Foundation | git init; npm workspaces (client/server/shared); TS, ESLint, Prettier, Vitest; Express app with env validation, logger, error envelope, helmet, `/api/health`(+ready); Mongoose connection (replica set); shared package with `CalendarDate`/`todayIn`; Vite + Tailwind + shadcn base; `/api` proxy; minimal app shell; `.env.example`, README | `npm run dev` serves the client, the client shows live `/api/health/ready`, and the tests pass on Windows | ✅ |
 | 2 | Gemini spike | `GeminiProvider` + `FakeProvider`; intake/outline/task-batch schemas (Zod → JSON Schema) and prompts v1; semantic validator; offset→date mapping; `npm run ai:spike` over the **six §21 prompts** | Each prompt yields a valid brief, outline and (where applicable) first batch, with ≤1 repair; latency and token report written; fixtures saved; schema/prompt problems recorded below | ✅ (Phase 2 committed `dd0ce58`; prompt v2 🟡 review) |
 | 3 | Vertical slice | Auth (register/login/logout/logout-all/me, sessions, CSRF, rate limits); trackers (manual create from a preset, list, get, patch, delete); sections, milestones, tasks CRUD; complete/reopen; **progress engine** (`tasks` + `milestones` models) with full tests, **including the milestone 99% cap cases (ARCHITECTURE §2.2)**; `/me/today` (tasks); authorization middleware + matrix tests; **plain but real UI**: login/register, tracker list, tracker page with milestones + tasks + progress | A user registers, creates a tracker, adds and completes tasks, sees correct progress, logs out and back in; a second user gets 404; all tests pass | ✅ |
-| 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down; **outline prompt: give the milestone range only for plans with daily tasks (`needsDailyTasks`), so habit trackers stop getting a plan module (AI_SPIKE.md § Prompt v2, finding 2)** | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | ⚪ |
+| 4 | AI tracker generation | intake/clarify → outline → first batch → preview editor (draft reducer, autosave, revise, regenerate milestone) → save from proposal (transaction, ID mapping); `aiUsage` + quotas; error/timeout/quota UX; manual-create fallback when AI is down; **outline prompt: give the milestone range only for plans with daily tasks (`needsDailyTasks`), so habit trackers stop getting a plan module (AI_SPIKE.md § Prompt v2, finding 2)** | §21 prompts A–F work through the UI; nothing invalid can be saved; Gemini-down path works; proposal TTL tests pass (DATABASE §2.14) | 🟡 review (all met) |
 | 5 | Engine breadth | Habits + check-ins + streaks (`habit` model); metrics + entries (`metric_target` model); notes (safe markdown); activity log; **next-batch generation** (preview → apply, staleness check); `/me/today` habits | Tests C, E and F usable day to day; a 6-month plan can be extended batch by batch | ⚪ |
 | 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages | Every visible control works; mobile + desktop pass a manual check | ⚪ |
 | 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | ⚪ |
@@ -58,6 +58,15 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **`/me/today`:** due today + overdue across active trackers, in the user's timezone.
   * **Access control:** `requireTrackerRole` on every tracker-scoped route; matrix tests: non-member 404 ×22 routes, viewer read-only (403 on 16 writes), editor vs owner-only, anonymous 401.
   * **UI (plain but real):** login, register (browser timezone), tracker list + today + create form, tracker page (progress with expected marker, milestones, tasks grouped by milestone, optimistic complete/reopen, add/delete task, add milestone, delete tracker with confirm), logout, auth guard with return path, `/status` page.
+* **Phase 4** 🟡 (awaiting review; not committed). Details: AI_SPIKE.md § Prompt v3 + Phase 4.
+  * **Flow:** `POST /api/ai/intake` (≤2 questions, one round) → `/outline` (all phases and milestones) → `/tasks` (first 2–4 weeks) → preview editor with autosave (`PATCH`, revision-checked) → `POST /api/trackers/from-proposal` (re-validated, one transaction, server ids, dependencies remapped). "Ask AI to improve" = outline with an instruction; "Regenerate tasks" per milestone (inside the planned window only). Discard rejects.
+  * **Nothing invalid can be saved:** strict schemas + `validateDraft` (dates in range, references, cycles, progress-model consistency) on every autosave and save; the UI disables Save while the shared validator reports errors.
+  * **Proposal TTL (DATABASE §2.14):** `expiresAt` only on unapplied proposals; atomic claim + unset in the save transaction (5-min margin → 410); aborted save rolls the claim back; model guard refuses re-adding `expiresAt` to applied; real TTL-monitor test (expired deleted, applied kept).
+  * **Usage & limits:** `aiUsage` per call (tokens, retries, repairs, latency, outcome); per-user 24 h quotas (`AI_QUOTA_GENERATIONS`, `AI_QUOTA_REQUESTS`) → 429; per-user burst limit; `GET /api/me/ai-usage`.
+  * **AI down/busy:** 503 "AI is busy, try again" after retries; UI offers "Try again" (resumes where it stopped, never regenerating a finished outline) and "Create the tracker manually instead".
+  * **Habit-tracker milestone fix:** outline-v3 + `MILESTONES_ON_HABIT_TRACKER`; C now has no plan module (was 3–13 milestones).
+  * **Pulled forward from Phase 5:** `habits` collection and `trackers.configuration.metrics` (definitions only), so C/E/F can be saved; tracker page shows them read-only, labelled "check-ins open in the next update".
+  * **Offline mode:** `AI_PROVIDER=fake` replays the recorded v3 outputs (`FixtureProvider`), used by tests for all six scenarios.
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
@@ -102,6 +111,9 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P4a | 2026-12-22 | `habits` + metric definitions pulled into Phase 4 (definitions only) so habit/metric trackers can be saved; check-ins/entries stay in Phase 5 | Phase 4 |
+| P4b | 2026-12-22 | "Ask AI to improve" reuses the outline step with an instruction; per-op diff view deferred to Phase 7; UI confirms before replacing | Phase 4 |
+| P4c | 2026-12-22 | Task batches with more than half the study days empty are rejected (`LOW_COVERAGE`) and repaired | Phase 4 |
 | P3d | 2026-12-22 | All request input through `validated()` with strict schemas (body, query, params); raw `req.*` banned by lint and test | Review |
 | P3a | 2026-12-22 | Global Mongoose `sanitizeFilter` off: it broke server-built operators; injection is prevented by strict Zod parsing + server-built filters | Phase 3 |
 | P3b | 2026-12-22 | Manual trackers default to the `tasks` progress model for every category until habits/metrics exist (Phase 5); AI plans will use `milestones` | Phase 3 |
@@ -116,6 +128,9 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 
 ## Known issues / notes
 * Test accounts `phase3.tester@example.com` and `phase3.other@example.com` (and one tracker) were created on the **Atlas dev DB** during the browser check. Safe to keep or delete.
+* Phase 4 is **not committed yet**.
+* The dev servers were left running at the end of the Phase 4 check because someone was also using the shared browser tab; they stop when this session ends.
+* Gemini free-tier capacity: 35% of calls got 503s during the v3 spike; generation still completes thanks to retries and the UI's "Try again", but one A run took 149 s.
 * UI polish for Phase 6: after completing a task, tracker progress updates instantly but the milestone percentage follows ~1 s later (after the refetch); the task form's milestone dropdown doesn't preselect a milestone added in the same session until reload.
 * Task dependencies are informational in Phase 3: completing a task with unfinished dependencies is allowed.
 * Atlas ping is ≈250 ms (the cluster region is probably far from Sydney). Worth checking the region before Phase 3 adds real queries.
@@ -127,6 +142,16 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-22, Phase 4 (AI tracker generation)
+* Shared: `ai/draft.ts` (`NewTrackerDraftSchema`, `outlineToDraft`, `applyBatch`, `shiftDraftDates`, `draftToOutline`, `weekOf`, `validateDraft`); `schemas/ai.ts` (strict request schemas, `ProposalSchema`, `AiUsageSummarySchema`); `planning/validate.ts` (`MILESTONES_ON_HABIT_TRACKER`, `LOW_COVERAGE`); tracker detail gains `habits`, `metrics`, `plannedThrough`, `source`.
+* Server: models `Habit`, `AiProposal` (TTL guard), `AiUsage`; `trackers.configuration.metrics`, `planning.brief`, `source.proposalId`; `services/ai/{proposalService,usage}.ts`; `services/gemini/fixtureProvider.ts`; planner instructions + windowed batches; outline prompt v3 (`PROMPT_SET` v3); `routes/ai.ts`; env `AI_QUOTA_GENERATIONS`, `AI_QUOTA_REQUESTS`, `AI_FIXTURES_DIR`; provider selection in `server.ts`.
+* Client: `/app/new` (prompt composer, examples, options, questions, step progress, retry, manual fallback), `/app/new/:id` (preview editor with autosave, validation, improve, regenerate, discard, save), `utils/draft.ts`, `hooks/useGeneration.ts`, `services/api/ai.ts`; tracker page shows habits/metrics/plan window; "Create with AI" entry point; `/app?create=manual`.
+* Fixtures: v3 recorded for A–F (Flash-Lite).
+* Tests: **360 passing**: shared 94, server 240 (incl. AI proposals 15, real TTL monitor 1, A–F fixture scenarios 12), client 26 (draft ops, generation flow, invalid-draft blocking, AI-down fallback). Typecheck, lint and format are clean.
+* Manual: all six §21 prompts via the UI with live Gemini → saved trackers on Atlas (AI_SPIKE.md table).
+* `server/.env`: `AI_PROVIDER=gemini` (was `fake`) so the dev app uses live Gemini.
+* Docs: API.md AI section, ARCHITECTURE §4.3/§5.3, DATABASE §2.14/§2.18, DEVELOPMENT env, AI_SPIKE.md v3.
+
 ### 2026-12-22, Input-validation hardening (before the Phase 3 commit)
 * `server/src/utils/request.ts`: `validated()` parses body, query and params with strict Zod schemas (undeclared = strict empty), throws at definition for non-strict schemas, maps bad params to 404; `bodyStringField` for the login rate-limit key. All routes (auth, me, users, trackers, items, health) converted; `TrackerListQuerySchema`, `TaskListQuerySchema` and the milestone-delete query made strict.
 * ESLint `no-restricted-syntax` rule bans raw `req.body/query/params` in `server/src` outside `utils/request.ts`.

@@ -145,17 +145,22 @@ The complete and reopen responses include `progress` so the UI can update withou
 | GET / POST | `/api/trackers/:id/notes` | `?taskId` filter. POST `{title, content, taskId?}` | viewer / editor | 5 |
 | PATCH / DELETE | `/api/notes/:noteId` | **author only** | editor | 5 |
 
-### AI: new tracker generation (D1; ARCHITECTURE §5.3)
-| Method | Path | Body → Response | Phase |
-|---|---|---|---|
-| POST | `/api/ai/intake` | `{prompt, options?:{durationWeeks?, minutesPerDay?, studyDays?, startDate?, extraInstructions?}, proposalId?, answers?:[{questionId, answer}]}` → `{status:'needs_clarification', proposalId, questions:[{id, text, suggestions[]}]}` or `{status:'ready', proposalId, brief}` | 4 |
-| POST | `/api/ai/proposals/:id/outline` | → `{proposal}` with the outline in draft form (sections, milestones, habits, metrics, no tasks yet) | 4 |
-| POST | `/api/ai/proposals/:id/tasks` | → `{proposal}` with the first-batch tasks added | 4 |
-| GET | `/api/ai/proposals/:id` | resume a draft | 4 |
-| PATCH | `/api/ai/proposals/:id` | `{draft, revision}` autosave (validated; 409 on a revision mismatch) | 4 |
-| POST | `/api/ai/proposals/:id/revise` | `{instruction, scope:{type:'all'} | {type:'milestone', ref}}` → `{proposal, changes}` (diff for the preview) | 4 |
-| POST | `/api/trackers/from-proposal` | `{proposalId, draft, revision}` → 201 tracker. The only path that persists AI output | 4 |
-| POST | `/api/ai/proposals/:id/reject` | discard | 4 |
+### AI: new tracker generation (D1; ARCHITECTURE §5.3) ✅ Phase 4
+All responses are a `Proposal`: `{id, status: clarifying|draft|ready|applying|applied|rejected|failed, revision, prompt, questions[], brief, draft, needsTasks, warnings[], expiresAt, appliedTrackerId}`. Proposals belong to their creator (others get 404). They expire 7 days after the last change.
+
+| Method | Path | Body → Response |
+|---|---|---|
+| POST | `/api/ai/intake` | `{prompt, options?:{durationWeeks?, minutesPerDay?, studyDays?, startDate?, extraInstructions?}, proposalId?, answers?:[{questionId, answer}]}` → proposal `clarifying` (≤2 questions) or `draft` (brief ready). After one round of answers it always proceeds |
+| POST | `/api/ai/proposals/:id/outline` | `{instruction?}` → all sections, milestones, habits and metrics as a dated draft (`needsTasks` true when a first batch is due). With `instruction` this is **"Ask AI to improve"**: it regenerates the outline and replaces the draft |
+| POST | `/api/ai/proposals/:id/tasks` | → first-batch tasks (2–4 weeks) added; status `ready` |
+| POST | `/api/ai/proposals/:id/milestones/:ref/regenerate` | `{instruction?}` → replaces that milestone's tasks (only inside the planned window; otherwise 422) |
+| GET | `/api/ai/proposals/:id` | resume a draft |
+| PATCH | `/api/ai/proposals/:id` | `{draft, revision}` autosave: strict schema + `validateDraft`; 400 on invalid, 409 on a revision mismatch |
+| POST | `/api/ai/proposals/:id/reject` | discard (204) |
+| POST | `/api/trackers/from-proposal` | `{proposalId, revision, draft}` → 201 tracker. **The only path that persists AI output**: full re-validation, atomic claim (410 if within 5 min of expiry, 409 if stale or already saved), one transaction, server-generated ids |
+| GET | `/api/me/ai-usage` | `{windowHours, generations:{used,limit}, requests:{used,limit}, provider}` |
+
+AI errors: `503 AI_UNAVAILABLE` (busy after retries / not configured, with the message offering manual creation), `429 AI_QUOTA_EXCEEDED` (our daily quota or the provider's), `502 AI_INVALID_OUTPUT`, `429 RATE_LIMITED` (per-user burst, 10/min). A per-op diff view for "improve" is deferred to Phase 7 (modification proposals); the UI asks for confirmation before replacing the draft.
 
 ### AI: existing trackers (all produce proposals; nothing changes until apply)
 | Method | Path | Body → Response | Role | Phase |

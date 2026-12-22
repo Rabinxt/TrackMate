@@ -5,6 +5,11 @@
  */
 import mongoose, { Schema, type InferSchemaType, type Types } from 'mongoose';
 import {
+  AGGREGATIONS,
+  METRIC_KINDS,
+  SCHEDULE_TYPES,
+  type Aggregation,
+  type MetricKind,
   type ProgressModel,
   type SkippedHandling,
   type TrackerCategory,
@@ -79,6 +84,33 @@ const trackerSchema = new Schema(
         metricKey: { type: String, default: null },
         skipped: { type: String, enum: SKIPPED_HANDLING, default: 'incomplete' },
       },
+      // Metric definitions (DATABASE §2.4). Stored from Phase 4; entries arrive in Phase 5.
+      metrics: {
+        type: [
+          new Schema(
+            {
+              key: { type: String, required: true },
+              label: { type: String, required: true },
+              kind: { type: String, enum: METRIC_KINDS, required: true },
+              unit: { type: String, default: null },
+              currency: { type: String, default: null },
+              aggregation: { type: String, enum: AGGREGATIONS, required: true },
+              target: {
+                type: new Schema(
+                  { value: Number, direction: { type: String, enum: ['increase', 'decrease'] } },
+                  { _id: false },
+                ),
+                default: null,
+              },
+              baseline: { type: Number, default: null },
+              allowOverTarget: { type: Boolean, default: false },
+              archivedAt: { type: Date, default: null },
+            },
+            { _id: false },
+          ),
+        ],
+        default: [],
+      },
     },
     // Present for AI-planned trackers (Phase 4/5). Null = manual tracker, no task batching.
     planning: {
@@ -86,6 +118,8 @@ const trackerSchema = new Schema(
         {
           generatedThrough: { ...calendarDate, required: true },
           batchWeeks: { type: Number, default: 2 },
+          // Normalised intake brief (no PII); steers later task batches (Phase 5).
+          brief: { type: Schema.Types.Mixed, default: null },
         },
         { _id: false },
       ),
@@ -101,7 +135,10 @@ const trackerSchema = new Schema(
       expectedPercent: { type: Number, default: null },
       computedAt: { type: Date, default: null },
     },
-    source: { kind: { type: String, enum: ['manual', 'ai'], default: 'manual' } },
+    source: {
+      kind: { type: String, enum: ['manual', 'ai'], default: 'manual' },
+      proposalId: { ...ref('AiProposal'), default: null },
+    },
   },
   { timestamps: true },
 );
@@ -208,10 +245,146 @@ const progressSnapshotSchema = new Schema(
 );
 progressSnapshotSchema.index({ trackerId: 1, date: 1 }, { unique: true });
 
+// ---------------------------------------------------------------- habits (DATABASE §2.9; check-ins in Phase 5)
+
+const habitSchema = new Schema(
+  {
+    trackerId: { ...ref('Tracker'), required: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    description: { type: String, default: '', maxlength: 1000 },
+    schedule: {
+      type: { type: String, enum: SCHEDULE_TYPES, required: true },
+      weekdays: { type: [Number], default: [] },
+      timesPerWeek: { type: Number, default: null },
+      intervalDays: { type: Number, default: null },
+    },
+    startDate: { ...calendarDate, required: true },
+    endDate: { ...calendarDate, default: null },
+    metricKeys: { type: [String], default: [] },
+    target: {
+      type: new Schema(
+        { metricKey: String, value: Number, period: { type: String, enum: ['day', 'week'] } },
+        { _id: false },
+      ),
+      default: null,
+    },
+    order: { type: Number, default: 0 },
+    archivedAt: { type: Date, default: null },
+  },
+  { timestamps: true },
+);
+habitSchema.index({ trackerId: 1, archivedAt: 1, order: 1 });
+
+// ---------------------------------------------------------------- AI proposals & usage
+
+export const PROPOSAL_STATUSES = [
+  'clarifying',
+  'draft',
+  'ready',
+  'applying',
+  'applied',
+  'rejected',
+  'failed',
+] as const;
+
+const aiProposalSchema = new Schema(
+  {
+    userId: { ...ref('User'), required: true },
+    trackerId: { ...ref('Tracker'), default: null },
+    kind: { type: String, enum: ['new_tracker', 'task_batch', 'modification'], required: true },
+    status: { type: String, enum: PROPOSAL_STATUSES, required: true },
+    input: {
+      prompt: { type: String, maxlength: 4000, default: '' },
+      options: { type: Schema.Types.Mixed, default: {} },
+      questions: { type: Schema.Types.Mixed, default: [] },
+      answers: { type: Schema.Types.Mixed, default: [] },
+      instruction: { type: String, maxlength: 1000, default: '' },
+    },
+    startDate: { ...calendarDate, default: null },
+    brief: { type: Schema.Types.Mixed, default: null },
+    draft: { type: Schema.Types.Mixed, default: null },
+    revision: { type: Number, default: 0 },
+    appliedAt: { type: Date, default: null },
+    appliedTrackerId: { ...ref('Tracker'), default: null },
+    // Present ONLY while unapplied; the TTL index ignores documents without it (DATABASE §2.14).
+    expiresAt: { type: Date },
+  },
+  { timestamps: true, minimize: false },
+);
+aiProposalSchema.index({ userId: 1, status: 1, createdAt: -1 });
+aiProposalSchema.index({ trackerId: 1, createdAt: -1 });
+aiProposalSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+/** Guard (DATABASE §2.14 rule 3): no write may put expiresAt on an applying/applied proposal. */
+function rejectExpiryOnApplied(update: Record<string, unknown>, currentStatus?: string): void {
+  const set = (update.$set ?? {}) as Record<string, unknown>;
+  const settingExpiry = 'expiresAt' in update || 'expiresAt' in set;
+  const status = (set.status ?? update.status ?? currentStatus) as string | undefined;
+  if (settingExpiry && (status === 'applying' || status === 'applied')) {
+    throw new Error('aiProposals: expiresAt must not be set on an applying/applied proposal');
+  }
+}
+aiProposalSchema.pre('save', function () {
+  if ((this.status === 'applying' || this.status === 'applied') && this.expiresAt) {
+    throw new Error('aiProposals: expiresAt must not be set on an applying/applied proposal');
+  }
+});
+for (const op of ['updateOne', 'updateMany', 'findOneAndUpdate'] as const) {
+  aiProposalSchema.pre(op, async function () {
+    const update = (this.getUpdate() ?? {}) as Record<string, unknown>;
+    const set = (update.$set ?? {}) as Record<string, unknown>;
+    if (!('expiresAt' in update) && !('expiresAt' in set)) return;
+    rejectExpiryOnApplied(update);
+    // Also check the status the matched document(s) have now (an update that only sets expiresAt).
+    const current = await this.model.find(this.getFilter()).select('status').lean();
+    for (const doc of current) rejectExpiryOnApplied(update, (doc as { status?: string }).status);
+  });
+}
+
+const aiUsageSchema = new Schema(
+  {
+    userId: { ...ref('User'), required: true },
+    proposalId: { ...ref('AiProposal'), default: null },
+    trackerId: { ...ref('Tracker'), default: null },
+    requestType: { type: String, required: true, maxlength: 40 },
+    model: { type: String, default: '' },
+    promptVersion: { type: String, default: '' },
+    status: {
+      type: String,
+      enum: ['success', 'invalid_output', 'busy', 'quota', 'error'],
+      required: true,
+    },
+    errorCode: { type: String, default: null },
+    inputTokens: { type: Number, default: 0 },
+    outputTokens: { type: Number, default: 0 },
+    thinkingTokens: { type: Number, default: 0 },
+    attempts: { type: Number, default: 0 },
+    retries: { type: Number, default: 0 },
+    repairs: { type: Number, default: 0 },
+    latencyMs: { type: Number, default: 0 },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+aiUsageSchema.index({ userId: 1, requestType: 1, createdAt: -1 });
+aiUsageSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 86_400 });
+
 // ---------------------------------------------------------------- exports
 
 type WithId<T> = T & { _id: Types.ObjectId };
 export type UserDoc = WithId<InferSchemaType<typeof userSchema>>;
+export interface TrackerMetric {
+  key: string;
+  label: string;
+  kind: MetricKind;
+  unit: string | null;
+  currency: string | null;
+  aggregation: Aggregation;
+  target: { value: number; direction: 'increase' | 'decrease' } | null;
+  baseline: number | null;
+  allowOverTarget: boolean;
+  archivedAt: Date | null;
+}
+
 /** Explicit shape (Mongoose infers nested objects as optional). Matches trackerSchema. */
 export interface TrackerDoc {
   _id: Types.ObjectId;
@@ -226,8 +399,9 @@ export interface TrackerDoc {
   configuration: {
     modules: { plan: boolean; habits: boolean; metrics: boolean };
     progress: { model: ProgressModel; metricKey: string | null; skipped: SkippedHandling };
+    metrics: TrackerMetric[];
   };
-  planning: { generatedThrough: string; batchWeeks: number } | null;
+  planning: { generatedThrough: string; batchWeeks: number; brief: unknown } | null;
   sharing: { visibility: 'private' | 'shared' };
   planVersion: number;
   progressCache: {
@@ -238,7 +412,7 @@ export interface TrackerDoc {
     expectedPercent: number | null;
     computedAt: Date | null;
   };
-  source: { kind: 'manual' | 'ai' };
+  source: { kind: 'manual' | 'ai'; proposalId: Types.ObjectId | null };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -255,6 +429,10 @@ export const Milestone = mongoose.model('Milestone', milestoneSchema);
 export const Task = mongoose.model('Task', taskSchema);
 export const ActivityLog = mongoose.model('ActivityLog', activityLogSchema);
 export const ProgressSnapshot = mongoose.model('ProgressSnapshot', progressSnapshotSchema);
+export const Habit = mongoose.model('Habit', habitSchema);
+export const AiProposal = mongoose.model('AiProposal', aiProposalSchema);
+export const AiUsage = mongoose.model('AiUsage', aiUsageSchema);
+export type HabitDoc = WithId<InferSchemaType<typeof habitSchema>>;
 
 /** Creates collections and indexes up front (transactions cannot create collections implicitly on all servers). */
 export async function ensureModels(): Promise<void> {
@@ -269,6 +447,9 @@ export async function ensureModels(): Promise<void> {
       Task,
       ActivityLog,
       ProgressSnapshot,
+      Habit,
+      AiProposal,
+      AiUsage,
     ].map(async (m) => {
       await m.createCollection();
       await m.syncIndexes();

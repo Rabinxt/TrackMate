@@ -1,0 +1,24 @@
+{
+  "promptVersion": "intake-v2",
+  "model": "gemini-3.5-flash-lite",
+  "prompt": "I have four months to prepare for IELTS. Create a study tracker covering reading, listening, speaking and writing. I can study one hour daily.",
+  "output": {
+    "status": "ready",
+    "questions": [],
+    "brief": {
+      "goal": "Prepare for the IELTS exam covering reading, listening, speaking, and writing over 4 months with 1 hour of daily study.",
+      "category": "exam",
+      "currentLevel": "unknown",
+      "targetOutcome": "Pass IELTS exam",
+      "minutesPerDay": 60,
+      "studyDays": [1, 2, 3, 4, 5, 6, 7],
+      "durationWeeks": 17,
+      "focusTopics": ["reading", "listening", "speaking", "writing"],
+      "constraints": ["Study 1 hour daily", "Duration of 4 months"],
+      "numericTarget": null,
+      "trackingNeeds": ["daily study time", "exam preparation progress"],
+      "needsDailyTasks": true,
+      "milestoneCadence": "unspecified"
+    }
+  }
+}

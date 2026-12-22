@@ -41,7 +41,8 @@ Open http://localhost:5173. The System status card should show API, Database (re
 | `GEMINI_MODEL_LIGHT` | `gemini-3.5-flash-lite` | intake |
 | `AI_TIMEOUT_MS` | `45000` | wall-clock budget per AI step, including transient retries (ARCHITECTURE §5.8) |
 | `AI_TASK_BATCH_WEEKS_MIN` / `_MAX` | `2` / `4` | D1 |
-| `AI_QUOTA_GENERATIONS` / `_BATCHES` / `_MODIFY` / `_ASSIST` | `10` / `20` / `30` / `50` | per user per 24 h |
+| `AI_QUOTA_GENERATIONS` / `AI_QUOTA_REQUESTS` | `10` / `60` | per user per rolling 24 h: outline generations (new plans and "improve") / all AI calls. Failed calls with no response don't count |
+| `AI_FIXTURES_DIR` | unset | `AI_PROVIDER=fake` replays recorded Gemini outputs; defaults to `server/test/fixtures/ai/gemini-3.5-flash-lite/<current prompt set>` |
 | `AI_PRICING_JSON` | unset | optional; enables cost estimates |
 | `MAIL_TRANSPORT` | `console` | `console` logs emails. A real provider is chosen later (Q4) |
 | `LOG_LEVEL` | `info` | |

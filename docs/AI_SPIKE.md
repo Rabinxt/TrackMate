@@ -114,3 +114,33 @@ Tests: 13 new unit tests (shared) and a **regression test on the real v1 outputs
 1. **Provider capacity is now the main failure source** (31-37% 503s on Flash-Lite today). With the current 2-call budget shared between one transient retry and one repair, about 10-14% of steps fail outright, so a 3-step generation fails about 1 time in 3. **Recommendation:** give transient retries (503/504/timeout) their own budget of up to 2, with exponential backoff. 503s return no tokens and cost nothing. Keep the single repair. This changes ARCHITECTURE §5.8 ("≤ 2 calls"), so it needs your OK.
 2. **Habit trackers still sometimes get a plan module**: C produced 13 and 10 milestones alongside the habit. This is harmless (progress uses the habit model), but the milestone range in `plan_facts` probably encourages it. Possible fix: give the range only when `needsDailyTasks` is true.
 3. D's v2 fixture has only the intake step: every D task-batch call in the last 5 attempts got 503s. D's task batch passed in run 2, so this is load, not the prompt.
+
+---
+
+# Prompt v3 + Phase 4 (2026-12-22)
+
+Changes: `outline-v3` gives the milestone range only to plans with daily tasks (or an explicit cadence) and tells habit/logging trackers to skip the plan module. Two new semantic checks:
+* `MILESTONES_ON_HABIT_TRACKER`: habit-progress trackers may not have milestones unless the user asked for checkpoints.
+* `LOW_COVERAGE`: a task batch that leaves more than half the study days empty is an error, so it gets repaired. Added after a live A run returned 6 tasks for 14 days.
+
+**Spike on Flash-Lite (A–F × 2, plus a D top-up × 3):** validation failures **0/31 responses**, 0 repairs, all §21 expectations met in every successful run. Provider 503/timeout rate **35%**; both D failures in the main run were outline 503s and recovered in the top-up. Fixtures: `server/test/fixtures/ai/gemini-3.5-flash-lite/v3/`.
+
+| Scenario | Outline (v3) |
+|---|---|
+| A | learning · 26 weekly milestones · 14 daily tasks |
+| B | project · 13–14 milestones (was 6 in v1) · 14 tasks with dependencies |
+| C | habit · **no plan module, no milestones** (was 3–13) · daily habit, target 30/day |
+| D | exam · 9 milestones · 14 tasks |
+| E | finance · `metric_target` AUD 5,000 · no milestones |
+| F | daily log habit · hours / features / bugs / text plan |
+
+**Exit check: all six prompts through the UI with live Gemini, saved to the Atlas dev DB** (fresh browser context, account `phase3.tester`):
+
+| Prompt | Result | Time to preview | UI "Try again" needed |
+|---|---|---|---|
+| A | 26 milestones, 6 tasks → after `LOW_COVERAGE`: **14 tasks** (re-run) | 149 s (4 × busy) → 41 s | 4 → 0 |
+| B | 14 milestones, 14 tasks | 38 s | 0 |
+| C | habit, 30 min/day, no milestones | 13 s | 0 |
+| D | 9 milestones, 14 tasks | 23 s | 0 |
+| E | AUD 5,000 target (stored as 500000 minor units) | 18 s | 0 |
+| F | log habit + 4 metrics | 12 s | 0 |

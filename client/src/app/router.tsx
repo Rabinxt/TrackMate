@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { PublicOnly, RequireAuth } from '@/components/auth/RequireAuth';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoginPage, RegisterPage } from '@/pages/AuthPages';
+import { DraftEditorPage } from '@/pages/DraftEditorPage';
+import { NewTrackerPage } from '@/pages/NewTrackerPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { SystemStatusPage } from '@/pages/SystemStatusPage';
 import { TrackerPage } from '@/pages/TrackerPage';
@@ -39,6 +41,22 @@ export const routes = [
         element: (
           <RequireAuth>
             <TrackersPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/app/new',
+        element: (
+          <RequireAuth>
+            <NewTrackerPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/app/new/:id',
+        element: (
+          <RequireAuth>
+            <DraftEditorPage />
           </RequireAuth>
         ),
       },

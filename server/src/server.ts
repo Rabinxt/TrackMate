@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp, defaultApiConfig } from './app.js';
+import { FixtureProvider } from './services/gemini/fixtureProvider.js';
+import { GeminiProvider } from './services/gemini/geminiProvider.js';
+import { Planner, PROMPT_SET } from './services/gemini/planner.js';
 import { ensureModels } from './models/index.js';
 import { checkDb, connectDb, disconnectDb } from './config/db.js';
 import { EnvError, loadEnv } from './config/env.js';
@@ -43,6 +46,28 @@ async function main(): Promise<void> {
       },
     },
     api: defaultApiConfig({
+      ai: {
+        planner: new Planner(
+          env.AI_PROVIDER === 'gemini'
+            ? new GeminiProvider(env.GEMINI_API_KEY!)
+            : new FixtureProvider(
+                env.AI_FIXTURES_DIR ??
+                  path.resolve(serverDir, '../test/fixtures/ai/gemini-3.5-flash-lite', PROMPT_SET),
+              ),
+          {
+            model: env.GEMINI_MODEL ?? 'fixture',
+            modelLight: env.GEMINI_MODEL_LIGHT ?? env.GEMINI_MODEL ?? 'fixture',
+            timeoutMs: env.AI_TIMEOUT_MS,
+            thinking: 'low',
+            temperature: 1,
+            batchWeeks: { min: 2, max: 4 },
+            logger,
+          },
+        ),
+        provider: env.AI_PROVIDER,
+        quotas: { generations: env.AI_QUOTA_GENERATIONS, requests: env.AI_QUOTA_REQUESTS },
+        burst: { windowMs: 60_000, limit: 10 },
+      },
       appOrigin: env.APP_ORIGIN,
       auth: {
         cookieName: env.NODE_ENV === 'production' ? '__Host-tm_session' : 'tm_session',

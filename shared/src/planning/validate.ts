@@ -193,6 +193,7 @@ export function validateOutline(o: OutlineOutput, brief?: AiBrief): ValidationIs
   checkMilestoneDensity(o, brief, v);
   checkRedundantStudyHabit(o, brief, v);
   checkHabitTargets(o, brief, v);
+  checkHabitTrackerMilestones(o, brief, v);
 
   // Progress model consistency.
   switch (o.progressModel) {
@@ -363,12 +364,25 @@ export function validateTaskBatch(
     }
   }
 
-  // Coverage: every study day in the window should have something.
+  // Coverage: every study day in the window should have something; less than half is an error
+  // (Phase 4: a "daily tasks" plan came back with 6 tasks for 14 study days).
+  let total = 0;
+  let empty = 0;
   for (let w = window.fromWeek; w <= window.toWeek; w++) {
     for (let s = 1; s <= perWeek; s++) {
-      if (!minutesBySlot.has(`${w}:${s}`))
+      total += 1;
+      if (!minutesBySlot.has(`${w}:${s}`)) {
+        empty += 1;
         v.warn('EMPTY_SESSION', `slot ${w}:${s}`, 'study day without tasks');
+      }
     }
+  }
+  if (total > 0 && empty / total > 0.5) {
+    v.error(
+      'LOW_COVERAGE',
+      'tasks',
+      `only ${total - empty} of ${total} study days have tasks; give every study session in the window at least one task`,
+    );
   }
   return v.list;
 }
@@ -507,4 +521,22 @@ function checkHabitTargets(o: OutlineOutput, brief: AiBrief | undefined, v: Issu
       );
     }
   }
+}
+
+/**
+ * Phase 4 (AI_SPIKE.md § Prompt v2, finding 2): habit trackers get no milestones unless the user
+ * explicitly asked for checkpoints. Their progress comes from check-ins, not a plan.
+ */
+function checkHabitTrackerMilestones(
+  o: OutlineOutput,
+  brief: AiBrief | undefined,
+  v: Issues,
+): void {
+  if (o.progressModel !== 'habit' || o.milestones.length === 0) return;
+  if (brief && brief.milestoneCadence !== 'unspecified') return;
+  v.error(
+    'MILESTONES_ON_HABIT_TRACKER',
+    'milestones',
+    'a habit tracker needs no milestones unless the user asked for checkpoints; set modules.plan to false and remove sections and milestones',
+  );
 }

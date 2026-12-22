@@ -13,6 +13,7 @@ import {
   globalLimiter,
   type RateLimits,
 } from './middleware/security.js';
+import { aiRouter, aiUsageRouter, fromProposalRouter, type AiRouteDeps } from './routes/ai.js';
 import { authRouter, meRouter, usersRouter } from './routes/auth.js';
 import { healthRouter, type HealthDeps } from './routes/health.js';
 import { itemsRouter, trackersRouter } from './routes/trackers.js';
@@ -24,6 +25,7 @@ export interface ApiConfig {
   limits: RateLimits;
   /** Injectable clock (tests pin "today"). */
   now: () => Date;
+  ai: AiRouteDeps['ai'];
 }
 
 export function defaultApiConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
@@ -37,6 +39,12 @@ export function defaultApiConfig(overrides: Partial<ApiConfig> = {}): ApiConfig 
     },
     limits: DEFAULT_RATE_LIMITS,
     now: () => new Date(),
+    ai: {
+      planner: null,
+      provider: 'none',
+      quotas: { generations: 10, requests: 60 },
+      burst: { windowMs: 60_000, limit: 10 },
+    },
     ...overrides,
   };
 }
@@ -81,6 +89,10 @@ export function createApp(deps: AppDeps): Express {
   api.use('/auth', authRouter(routeDeps));
   api.use('/me', meRouter(routeDeps));
   api.use('/users', usersRouter(routeDeps));
+  const aiDeps = { ...routeDeps, ai: cfg.ai };
+  api.use('/ai', aiRouter(aiDeps));
+  api.use('/me', aiUsageRouter(aiDeps));
+  api.use('/trackers', fromProposalRouter(aiDeps));
   api.use('/trackers', trackersRouter(routeDeps));
   api.use('/', itemsRouter(routeDeps));
   api.use(apiNotFound);

@@ -262,6 +262,15 @@ describe('validateTaskBatch', () => {
     );
   });
 
+  it('rejects a batch that leaves most study days empty (LOW_COVERAGE)', () => {
+    const sparse = TaskBatchOutputSchema.parse({ tasks: [task('t1', 1, 1), task('t2', 2, 1)] }); // 2 of 6
+    expect(codes(validateTaskBatch(sparse, ctx()))).toContain('LOW_COVERAGE');
+    const half = TaskBatchOutputSchema.parse({
+      tasks: [task('t1', 1, 1), task('t2', 1, 2), task('t3', 2, 1)],
+    }); // 3 of 6
+    expect(codes(validateTaskBatch(half, ctx()))).not.toContain('LOW_COVERAGE');
+  });
+
   it('rejects an empty batch and duplicate ids', () => {
     expect(codes(validateTaskBatch({ tasks: [] }, ctx()))).toContain('EMPTY_BATCH');
     const b = fullBatch();

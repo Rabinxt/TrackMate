@@ -4,9 +4,9 @@ import {
   todayIn,
   type TrackerCategory,
 } from '@trackmate/shared';
-import { CalendarClock, Plus } from 'lucide-react';
+import { CalendarClock, Plus, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { FullPageSpinner } from '@/components/auth/RequireAuth';
 import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { Button } from '@/components/ui/button';
@@ -20,15 +20,24 @@ export function TrackersPage() {
   const me = useMe();
   const trackers = useTrackers();
   const today = useToday();
-  const [creating, setCreating] = useState(false);
+  const [params] = useSearchParams();
+  // "/app?create=manual" (the fallback when AI is unavailable) opens the manual form directly.
+  const [creating, setCreating] = useState(params.get('create') === 'manual');
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Welcome, {me.data?.name}</h1>
-        <Button onClick={() => setCreating((v) => !v)} variant={creating ? 'outline' : 'default'}>
-          <Plus /> {creating ? 'Cancel' : 'New tracker'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to="/app/new">
+              <Sparkles /> Create with AI
+            </Link>
+          </Button>
+          <Button onClick={() => setCreating((v) => !v)} variant="outline">
+            <Plus /> {creating ? 'Cancel' : 'Create manually'}
+          </Button>
+        </div>
       </div>
 
       {creating && <CreateTrackerForm timezone={me.data?.timezone ?? 'UTC'} />}

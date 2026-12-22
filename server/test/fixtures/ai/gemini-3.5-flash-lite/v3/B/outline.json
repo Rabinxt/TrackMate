@@ -1,0 +1,253 @@
+{
+  "promptVersion": "outline-v3",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Build a 3D open-world game in Unreal Engine over six months working two hours per day.",
+    "category": "project",
+    "currentLevel": "unknown",
+    "targetOutcome": "A completed 3D open-world game built in Unreal Engine.",
+    "minutesPerDay": 120,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 26,
+    "focusTopics": ["Unreal Engine", "Game Development", "3D Open-World Design"],
+    "constraints": ["Working alone", "Two hours per day"],
+    "numericTarget": null,
+    "trackingNeeds": ["Daily development hours", "Milestone progress"],
+    "needsDailyTasks": true,
+    "milestoneCadence": "unspecified"
+  },
+  "output": {
+    "title": "Unreal Engine 3D Open-World Game Project",
+    "description": "A 26-week plan to build a 3D open-world game in Unreal Engine, dedicating two hours per day.",
+    "category": "project",
+    "goal": "Build a 3D open-world game in Unreal Engine over six months working two hours per day.",
+    "durationWeeks": 26,
+    "modules": {
+      "plan": true,
+      "habits": false,
+      "metrics": true
+    },
+    "progressModel": "milestones",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "duration_minutes",
+        "label": "Minutes Spent",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [],
+    "sections": [
+      {
+        "tempId": "sec1",
+        "title": "Foundation & Environment Setup",
+        "description": "Learn Unreal Engine basics, project setup, and blocking out the open world."
+      },
+      {
+        "tempId": "sec2",
+        "title": "Core Mechanics & Systems",
+        "description": "Implement player controls, inventory systems, and core gameplay loops."
+      },
+      {
+        "tempId": "sec3",
+        "title": "World Building & Polish",
+        "description": "Populate the world, add lighting, audio, and optimize performance."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "sec1",
+        "title": "Engine Basics & Project Initialization",
+        "description": "Install Unreal Engine, set up version control, and understand the editor interface.",
+        "endWeek": 2,
+        "completionCriteria": "Project created with proper folder structure and version control configured.",
+        "plannedTopics": [
+          "Unreal Engine Installation",
+          "Editor Layout",
+          "Project Settings",
+          "Version Control Setup"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "sec1",
+        "title": "Landscape & Terrain Blockout",
+        "description": "Sculpt the initial terrain and block out key locations in the open world.",
+        "endWeek": 4,
+        "completionCriteria": "Basic landscape sculpted with heightmaps and navigation mesh tested.",
+        "plannedTopics": [
+          "Landscape Tools",
+          "Heightmaps",
+          "Blocking Out Areas",
+          "Navigation Mesh Basics"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "sec1",
+        "title": "Environment Materials & Foliage",
+        "description": "Create master materials and paint initial foliage across the terrain.",
+        "endWeek": 6,
+        "completionCriteria": "Terrain textured with master materials and populated with basic trees and grass.",
+        "plannedTopics": [
+          "Material Editor",
+          "Master Materials",
+          "Foliage Tool",
+          "Environment Assets"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m4",
+        "sectionTempId": "sec1",
+        "title": "Lighting & Atmosphere",
+        "description": "Set up dynamic lighting, sky atmosphere, and post-processing volumes.",
+        "endWeek": 8,
+        "completionCriteria": "Day-night cycle or static atmosphere established with realistic lighting.",
+        "plannedTopics": [
+          "Lumen Lighting",
+          "Sky Atmosphere",
+          "Directional Lights",
+          "Post-Process Volumes"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m5",
+        "sectionTempId": "sec2",
+        "title": "Player Character & Movement",
+        "description": "Implement third-person movement, camera controls, and basic animations.",
+        "endWeek": 10,
+        "completionCriteria": "Character can run, jump, and navigate the terrain smoothly.",
+        "plannedTopics": [
+          "Character Blueprint",
+          "Animation Blueprints",
+          "Camera Spring Arm",
+          "Input Mapping"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m6",
+        "sectionTempId": "sec2",
+        "title": "Interaction & Item System",
+        "description": "Build systems for interacting with objects in the world and picking up items.",
+        "endWeek": 12,
+        "completionCriteria": "Player can interact with world objects and add them to an inventory.",
+        "plannedTopics": [
+          "Line Tracing",
+          "Interface Blueprints",
+          "Pickup Actors",
+          "Basic Inventory Logic"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m7",
+        "sectionTempId": "sec2",
+        "title": "UI & HUD Integration",
+        "description": "Design and implement user interfaces for health, inventory, and menus.",
+        "endWeek": 14,
+        "completionCriteria": "Functional main menu and HUD displaying player stats.",
+        "plannedTopics": ["UMG Widgets", "HUD Layout", "Main Menu Flow", "Data Binding"],
+        "weight": 1
+      },
+      {
+        "tempId": "m8",
+        "sectionTempId": "sec2",
+        "title": "AI & Basic Enemies",
+        "description": "Create artificial intelligence for wandering NPCs or hostile creatures.",
+        "endWeek": 16,
+        "completionCriteria": "Enemies patrol, detect the player, and execute basic behavior trees.",
+        "plannedTopics": ["Behavior Trees", "Blackboards", "AI Perception", "Enemy Attacks"],
+        "weight": 1
+      },
+      {
+        "tempId": "m9",
+        "sectionTempId": "sec2",
+        "title": "Combat & Gameplay Loop",
+        "description": "Integrate combat mechanics, damage systems, and win/lose conditions.",
+        "endWeek": 18,
+        "completionCriteria": "Complete gameplay loop from starting the game to defeating an enemy.",
+        "plannedTopics": [
+          "Damage Events",
+          "Melee/Ranged Combat",
+          "Health Systems",
+          "Game Mode Logic"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m10",
+        "sectionTempId": "sec3",
+        "title": "World Populating & Quests",
+        "description": "Add quests, NPCs with dialogue, and populate points of interest.",
+        "endWeek": 21,
+        "completionCriteria": "At least one working quest line and interactive NPC dialogue system.",
+        "plannedTopics": [
+          "Dialogue Trees",
+          "Quest Management System",
+          "Points of Interest",
+          "World Lore Placement"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m11",
+        "sectionTempId": "sec3",
+        "title": "Audio & Visual Effects",
+        "description": "Incorporate sound effects, background music, and particle effects.",
+        "endWeek": 23,
+        "completionCriteria": "Spatial audio, ambient sounds, and basic VFX added to actions.",
+        "plannedTopics": [
+          "Sound Cues",
+          "Audio Attenuation",
+          "Niagara Particle Systems",
+          "Post-Process FX"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m12",
+        "sectionTempId": "sec3",
+        "title": "Optimization & Playtesting",
+        "description": "Optimize frame rates, fix bugs, and conduct comprehensive playtesting.",
+        "endWeek": 25,
+        "completionCriteria": "Stable framerate achieved across testing and critical bugs resolved.",
+        "plannedTopics": ["FPS Optimization", "Level Streaming", "Bug Fixing", "Playtest Feedback"],
+        "weight": 1
+      },
+      {
+        "tempId": "m13",
+        "sectionTempId": "sec3",
+        "title": "Final Packaging & Release",
+        "description": "Prepare the final build, package the game, and create promotional material.",
+        "endWeek": 26,
+        "completionCriteria": "Standalone executable packaged and tested successfully.",
+        "plannedTopics": [
+          "Project Packaging",
+          "Build Configurations",
+          "Final QA",
+          "Release Preparation"
+        ],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Commit your work to version control daily to avoid losing progress.",
+      "Focus on core gameplay mechanics before spending too much time on aesthetics."
+    ],
+    "potentialDifficulties": [
+      "Scope creep can derail open-world projects; stick to the planned milestones.",
+      "Performance issues with large worlds can be challenging; learn profiling tools early."
+    ]
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "promptVersion": "outline-v3",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Prepare for the IELTS exam covering reading, listening, speaking, and writing over 4 months with 1 hour of daily study.",
+    "category": "exam",
+    "currentLevel": "unknown",
+    "targetOutcome": "Pass IELTS exam",
+    "minutesPerDay": 60,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": 17,
+    "focusTopics": ["reading", "listening", "speaking", "writing"],
+    "constraints": ["Study 1 hour daily", "Duration of 4 months"],
+    "numericTarget": null,
+    "trackingNeeds": ["daily study time", "exam preparation progress"],
+    "needsDailyTasks": true,
+    "milestoneCadence": "unspecified"
+  },
+  "output": {
+    "title": "IELTS Exam Preparation",
+    "description": "Comprehensive 17-week study plan to prepare for the IELTS exam covering reading, listening, speaking, and writing with daily 1-hour sessions.",
+    "category": "exam",
+    "goal": "Prepare for the IELTS exam covering reading, listening, speaking, and writing over 4 months with 1 hour of daily study.",
+    "durationWeeks": 17,
+    "modules": {
+      "plan": true,
+      "habits": false,
+      "metrics": true
+    },
+    "progressModel": "milestones",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "study_minutes",
+        "label": "Study Minutes",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      }
+    ],
+    "habits": [],
+    "sections": [
+      {
+        "tempId": "sec1",
+        "title": "Fundamentals and Skill Assessment",
+        "description": "Understand the IELTS format and assess baseline skills across all four modules."
+      },
+      {
+        "tempId": "sec2",
+        "title": "Core Skills Development",
+        "description": "Deep dive into reading, listening, speaking, and writing strategies with targeted practice."
+      },
+      {
+        "tempId": "sec3",
+        "title": "Advanced Practice and Mock Tests",
+        "description": "Refine techniques under timed conditions and bridge knowledge gaps."
+      }
+    ],
+    "milestones": [
+      {
+        "tempId": "m1",
+        "sectionTempId": "sec1",
+        "title": "Introduction to IELTS Format",
+        "description": "Familiarize yourself with the exam structure, question types, and scoring criteria.",
+        "endWeek": 2,
+        "completionCriteria": "Completed introductory lessons for all four sections and reviewed sample test formats.",
+        "plannedTopics": [
+          "Overview of Listening module",
+          "Overview of Reading module",
+          "Overview of Writing Task 1 and 2",
+          "Overview of Speaking parts 1, 2, and 3"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m2",
+        "sectionTempId": "sec1",
+        "title": "Baseline Diagnostic Test",
+        "description": "Take a full-length practice test to identify current strengths and weaknesses.",
+        "endWeek": 4,
+        "completionCriteria": "Finished a full practice test and analyzed errors in each module.",
+        "plannedTopics": [
+          "Full practice Listening test",
+          "Full practice Reading test",
+          "Writing baseline essay",
+          "Speaking baseline recording and review"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m3",
+        "sectionTempId": "sec2",
+        "title": "Reading Strategies: Skimming and Scanning",
+        "description": "Master techniques to quickly locate information and handle different question types.",
+        "endWeek": 6,
+        "completionCriteria": "Completed reading exercises focusing on multiple choice and matching headings.",
+        "plannedTopics": [
+          "Skimming techniques for passage overview",
+          "Scanning for specific keywords and details",
+          "Matching information and heading questions",
+          "True/False/Not Given questions"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m4",
+        "sectionTempId": "sec2",
+        "title": "Listening Skills: Section 1 and 2",
+        "description": "Improve comprehension of social and everyday contexts in audio recordings.",
+        "endWeek": 8,
+        "completionCriteria": "Scored consistently high on Section 1 and 2 practice sets.",
+        "plannedTopics": [
+          "Form and note completion tasks",
+          "Multiple choice in listening",
+          "Map and plan labeling",
+          "Identifying key signpost words"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m5",
+        "sectionTempId": "sec2",
+        "title": "Writing Task 1 Mastery",
+        "description": "Learn how to effectively describe visual data, graphs, and process diagrams.",
+        "endWeek": 10,
+        "completionCriteria": "Written at least 6 Task 1 reports meeting standard criteria.",
+        "plannedTopics": [
+          "Describing line graphs and bar charts",
+          "Summarizing pie charts and tables",
+          "Describing process diagrams and maps",
+          "Vocabulary for trends and comparisons"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m6",
+        "sectionTempId": "sec2",
+        "title": "Writing Task 2 Essay Structure",
+        "description": "Develop cohesive argument essays with clear introductions and conclusions.",
+        "endWeek": 12,
+        "completionCriteria": "Drafted essays covering opinion, discussion, and problem-solution prompts.",
+        "plannedTopics": [
+          "Opinion and agreement essays",
+          "Discussion and dual-view essays",
+          "Advantage and disadvantage essays",
+          "Paragraph cohesion and grammatical range"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m7",
+        "sectionTempId": "sec2",
+        "title": "Speaking Fluency and Coherence",
+        "description": "Enhance spoken English skills for all three parts of the speaking test.",
+        "endWeek": 14,
+        "completionCriteria": "Practiced cue card presentations and conversational responses.",
+        "plannedTopics": [
+          "Part 1 personal questions and expansion",
+          "Part 2 long turn cue card strategies",
+          "Part 3 abstract discussion topics",
+          "Pronunciation and intonation practice"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m8",
+        "sectionTempId": "sec3",
+        "title": "Comprehensive Mock Test and Review",
+        "description": "Simulate real exam conditions to test endurance and time management.",
+        "endWeek": 16,
+        "completionCriteria": "Completed a full timed mock exam and reviewed weak areas.",
+        "plannedTopics": [
+          "Full timed mock exam",
+          "Detailed error analysis across sections",
+          "Targeted review of persistent mistakes",
+          "Time management optimization"
+        ],
+        "weight": 1
+      },
+      {
+        "tempId": "m9",
+        "sectionTempId": "sec3",
+        "title": "Final Preparation and Polish",
+        "description": "Fine-tune skills, review common pitfalls, and build mental readiness for test day.",
+        "endWeek": 17,
+        "completionCriteria": "Completed final light practice sessions and finalized exam day strategy.",
+        "plannedTopics": [
+          "Reviewing high-band vocabulary and idioms",
+          "Final practice listening and reading sections",
+          "Quick essay outlining drills",
+          "Test day logistics and mindset"
+        ],
+        "weight": 1
+      }
+    ],
+    "recommendations": [
+      "Dedicate a quiet space for your daily 1-hour study session to maintain focus.",
+      "Record your speaking practice sessions to evaluate and improve your pronunciation and fluency.",
+      "Read English articles and listen to podcasts regularly outside of study hours for immersion."
+    ],
+    "potentialDifficulties": [
+      "Burnout from daily study commitments; take short breaks and keep sessions engaging.",
+      "Struggling with time limits during reading and writing; practice strict timing during later milestones."
+    ]
+  }
+}

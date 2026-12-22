@@ -1,0 +1,97 @@
+{
+  "promptVersion": "outline-v3",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+    "goal": "Track daily game development progress including hours, features, bugs, and next-day plans.",
+    "category": "project",
+    "currentLevel": "unknown",
+    "targetOutcome": "Maintain a consistent daily game development log.",
+    "minutesPerDay": null,
+    "studyDays": [1, 2, 3, 4, 5, 6, 7],
+    "durationWeeks": null,
+    "focusTopics": ["Game development", "Features", "Bug fixing"],
+    "constraints": [],
+    "numericTarget": null,
+    "trackingNeeds": ["development hours", "features completed", "bugs fixed", "tomorrow's plan"],
+    "needsDailyTasks": false,
+    "milestoneCadence": "unspecified"
+  },
+  "output": {
+    "title": "Game Development Daily Tracker",
+    "description": "Track daily game development metrics including hours spent, features completed, bugs fixed, and daily planning notes.",
+    "category": "project",
+    "goal": "Track daily game development progress including hours, features, bugs, and next-day plans.",
+    "durationWeeks": null,
+    "modules": {
+      "plan": false,
+      "habits": true,
+      "metrics": true
+    },
+    "progressModel": "habit",
+    "progressMetricKey": null,
+    "metrics": [
+      {
+        "key": "dev_hours",
+        "label": "Development Hours",
+        "kind": "duration_minutes",
+        "unit": "minutes",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      },
+      {
+        "key": "features_completed",
+        "label": "Features Completed",
+        "kind": "count",
+        "unit": "features",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      },
+      {
+        "key": "bugs_fixed",
+        "label": "Bugs Fixed",
+        "kind": "count",
+        "unit": "bugs",
+        "aggregation": "sum",
+        "targetValue": null,
+        "targetDirection": "increase",
+        "baseline": 0
+      },
+      {
+        "key": "tomorrow_plan",
+        "label": "Tomorrow's Plan",
+        "kind": "text",
+        "unit": null,
+        "aggregation": "none",
+        "targetValue": null,
+        "targetDirection": null,
+        "baseline": null
+      }
+    ],
+    "habits": [
+      {
+        "tempId": "h1",
+        "title": "Daily Game Dev Log",
+        "description": "Log development hours, completed features, bugs fixed, and next-day plans every day.",
+        "scheduleType": "daily",
+        "weekdays": [],
+        "timesPerWeek": null,
+        "intervalDays": null,
+        "metricKeys": ["dev_hours", "features_completed", "bugs_fixed", "tomorrow_plan"],
+        "target": null
+      }
+    ],
+    "sections": [],
+    "milestones": [],
+    "recommendations": [
+      "Make logging a routine right before finishing your daily session.",
+      "Break features down into small, manageable pieces to see steady progress."
+    ],
+    "potentialDifficulties": [
+      "Forgetting to log your hours and bugs consistently at the end of the day."
+    ]
+  }
+}

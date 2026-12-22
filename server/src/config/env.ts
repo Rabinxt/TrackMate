@@ -21,6 +21,10 @@ const EnvSchema = z
     GEMINI_MODEL: z.string().min(1).optional(),
     GEMINI_MODEL_LIGHT: z.string().min(1).optional(),
     AI_TIMEOUT_MS: int(1000, 120_000).default(45_000),
+    AI_QUOTA_GENERATIONS: int(0, 1000).default(10),
+    AI_QUOTA_REQUESTS: int(0, 10_000).default(60),
+    /** Fixture folder for AI_PROVIDER=fake (defaults to the current recorded prompt set). */
+    AI_FIXTURES_DIR: z.string().min(1).optional(),
     MAIL_TRANSPORT: z.enum(['console']).default('console'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])

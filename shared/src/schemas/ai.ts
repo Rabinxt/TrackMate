@@ -1,0 +1,84 @@
+import { z } from 'zod';
+import { AiBriefSchema } from '../ai/schemas.js';
+import { NewTrackerDraftSchema } from '../ai/draft.js';
+import { CalendarDateSchema } from './common.js';
+
+const instruction = z.string().trim().min(1).max(1000);
+
+export const IntakeRequestSchema = z
+  .object({
+    prompt: z.string().trim().min(3, 'Describe your goal').max(4000),
+    options: z
+      .object({
+        durationWeeks: z.number().int().min(1).max(104).optional(),
+        minutesPerDay: z.number().int().min(5).max(720).optional(),
+        studyDays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
+        startDate: CalendarDateSchema.optional(),
+        extraInstructions: z.string().trim().max(1000).optional(),
+      })
+      .strict()
+      .default({}),
+    proposalId: z
+      .string()
+      .regex(/^[a-f\d]{24}$/i)
+      .optional(),
+    answers: z
+      .array(
+        z
+          .object({ questionId: z.string().max(24), answer: z.string().trim().min(1).max(300) })
+          .strict(),
+      )
+      .max(2)
+      .optional(),
+  })
+  .strict();
+export type IntakeRequest = z.infer<typeof IntakeRequestSchema>;
+
+export const OutlineRequestSchema = z.object({ instruction: instruction.optional() }).strict();
+export const RegenerateMilestoneSchema = z.object({ instruction: instruction.optional() }).strict();
+export const ProposalPatchSchema = z
+  .object({ draft: NewTrackerDraftSchema, revision: z.number().int().min(0) })
+  .strict();
+export const SaveFromProposalSchema = z
+  .object({
+    proposalId: z.string().regex(/^[a-f\d]{24}$/i),
+    revision: z.number().int().min(0),
+    draft: NewTrackerDraftSchema,
+  })
+  .strict();
+
+export const ProposalStatusSchema = z.enum([
+  'clarifying',
+  'draft',
+  'ready',
+  'applying',
+  'applied',
+  'rejected',
+  'failed',
+]);
+
+export const ProposalSchema = z.object({
+  id: z.string(),
+  status: ProposalStatusSchema,
+  revision: z.number().int(),
+  prompt: z.string(),
+  questions: z.array(
+    z.object({ id: z.string(), text: z.string(), suggestions: z.array(z.string()) }),
+  ),
+  brief: AiBriefSchema.nullable(),
+  draft: NewTrackerDraftSchema.nullable(),
+  /** True while the first batch of tasks still has to be generated. */
+  needsTasks: z.boolean(),
+  warnings: z.array(z.string()),
+  expiresAt: z.string().nullable(),
+  appliedTrackerId: z.string().nullable(),
+});
+export type Proposal = z.infer<typeof ProposalSchema>;
+
+export const AiUsageSummarySchema = z.object({
+  windowHours: z.number(),
+  generations: z.object({ used: z.number(), limit: z.number() }),
+  requests: z.object({ used: z.number(), limit: z.number() }),
+  provider: z.enum(['gemini', 'fake', 'none']),
+});
+export type AiUsageSummary = z.infer<typeof AiUsageSummarySchema>;

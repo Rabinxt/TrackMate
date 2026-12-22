@@ -1,0 +1,229 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { json, mockApi, renderAt, user } from './utils';
+
+const brief = {
+  goal: 'Learn cybersecurity',
+  category: 'learning',
+  currentLevel: 'none',
+  targetOutcome: 'Junior analyst',
+  minutesPerDay: 60,
+  studyDays: [1, 2, 3, 4, 5, 6, 7],
+  durationWeeks: 4,
+  focusTopics: [],
+  constraints: [],
+  numericTarget: null,
+  trackingNeeds: [],
+  needsDailyTasks: true,
+  milestoneCadence: 'unspecified',
+};
+
+const draft = {
+  title: 'Cybersecurity basics',
+  description: 'Four weeks',
+  category: 'learning',
+  goal: 'Learn cybersecurity',
+  startDate: '2027-01-04',
+  targetDate: '2027-01-31',
+  progressModel: 'milestones',
+  progressMetricKey: null,
+  modules: { plan: true, habits: false, metrics: false },
+  sections: [{ ref: 's1', title: 'Foundations', description: '' }],
+  milestones: [
+    {
+      ref: 'm1',
+      sectionRef: 's1',
+      title: 'Networking',
+      description: '',
+      dueDate: '2027-01-17',
+      weight: 1,
+      completionCriteria: 'OSI',
+      plannedTopics: ['OSI'],
+    },
+  ],
+  tasks: [
+    {
+      ref: 't1',
+      milestoneRef: 'm1',
+      title: 'Study the OSI model',
+      description: '',
+      dueDate: '2027-01-04',
+      estimatedMinutes: 60,
+      priority: 'high',
+      completionCriteria: '',
+      dependsOn: [],
+      resources: [],
+    },
+  ],
+  habits: [],
+  metrics: [],
+  generatedThrough: '2027-01-17',
+  batchWeeks: 2,
+  recommendations: [],
+  potentialDifficulties: [],
+};
+
+const proposal = (over: Record<string, unknown>) => ({
+  id: 'p1',
+  status: 'draft',
+  revision: 0,
+  prompt: 'I want to learn cybersecurity.',
+  questions: [],
+  brief,
+  draft: null,
+  needsTasks: false,
+  warnings: [],
+  expiresAt: '2027-01-11T00:00:00.000Z',
+  appliedTrackerId: null,
+  ...over,
+});
+
+const tracker = {
+  id: 't9',
+  title: 'Cybersecurity basics',
+  description: '',
+  goal: '',
+  category: 'learning',
+  status: 'active',
+  startDate: '2027-01-04',
+  targetDate: '2027-01-31',
+  progressConfig: { model: 'milestones', skipped: 'incomplete' },
+  progress: { percent: 0, completed: 0, eligible: 1, isEmpty: false, expectedPercent: 0 },
+  role: 'owner',
+  ownerId: 'u1',
+  createdAt: '2027-01-04T00:00:00.000Z',
+  updatedAt: '2027-01-04T00:00:00.000Z',
+};
+
+describe('AI generation flow', () => {
+  it('prompt → question → outline → tasks → preview → save → tracker', async () => {
+    const calls: string[] = [];
+    let intakeCount = 0;
+    const fetchMock = mockApi({
+      'GET /api/auth/me': () => json(200, { data: user }),
+      'POST /api/ai/intake': () => {
+        intakeCount += 1;
+        calls.push('intake');
+        return intakeCount === 1
+          ? json(200, {
+              data: proposal({
+                status: 'clarifying',
+                questions: [
+                  {
+                    id: 'q1',
+                    text: 'How much time per day?',
+                    suggestions: ['30 minutes', '1 hour'],
+                  },
+                ],
+              }),
+            })
+          : json(200, { data: proposal({ status: 'draft' }) });
+      },
+      'POST /api/ai/proposals/p1/outline': () => {
+        calls.push('outline');
+        return json(200, {
+          data: proposal({
+            draft: { ...draft, tasks: [], generatedThrough: null },
+            needsTasks: true,
+            revision: 1,
+          }),
+        });
+      },
+      'POST /api/ai/proposals/p1/tasks': () => {
+        calls.push('tasks');
+        return json(200, { data: proposal({ status: 'ready', draft, revision: 2 }) });
+      },
+      'GET /api/ai/proposals/p1': () =>
+        json(200, { data: proposal({ status: 'ready', draft, revision: 2 }) }),
+      'POST /api/trackers/from-proposal': () => json(201, { data: tracker }),
+      'GET /api/trackers/t9/tasks': () =>
+        json(200, { data: [], page: { nextCursor: null, limit: 500 } }),
+      'GET /api/trackers/t9': () =>
+        json(200, {
+          data: {
+            tracker,
+            sections: [],
+            milestones: [],
+            habits: [],
+            metrics: [],
+            plannedThrough: '2027-01-17',
+            source: 'ai',
+          },
+        }),
+      'GET /api/trackers': () => json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
+    });
+
+    const router = renderAt('/app/new');
+    fireEvent.change(await screen.findByLabelText('Your goal'), {
+      target: { value: 'I want to learn cybersecurity.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /generate plan/i }));
+
+    expect(await screen.findByText('How much time per day?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '1 hour' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Preview · not saved yet')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/new/p1');
+    expect(calls).toEqual(['intake', 'intake', 'outline', 'tasks']);
+    expect(screen.getByTestId('draft-summary')).toHaveTextContent(
+      '1 milestones · 1 tasks · tasks planned through 2027-01-17',
+    );
+
+    const answerCall = fetchMock.mock.calls.filter(([u]) => String(u).includes('/ai/intake'))[1]!;
+    expect(JSON.parse(String(answerCall[1]!.body))).toMatchObject({
+      proposalId: 'p1',
+      answers: [{ questionId: 'q1', answer: '1 hour' }],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save tracker' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/trackers/t9'));
+    const saveCall = fetchMock.mock.calls.find(([u]) => String(u).includes('/from-proposal'))!;
+    expect(JSON.parse(String(saveCall[1]!.body))).toMatchObject({
+      proposalId: 'p1',
+      revision: 2,
+      draft: { title: 'Cybersecurity basics' },
+    });
+    expect(await screen.findByText(/tasks are planned through 2027-01-17/)).toBeInTheDocument();
+  });
+
+  it('blocks saving while the draft is invalid', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, { data: user }),
+      'GET /api/ai/proposals/p1': () =>
+        json(200, {
+          data: proposal({
+            status: 'ready',
+            draft: { ...draft, tasks: [{ ...draft.tasks[0], dueDate: '2026-12-01' }] },
+            revision: 2,
+          }),
+        }),
+    });
+    renderAt('/app/new/p1');
+    expect(await screen.findByText(/Fix these before saving/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save tracker' })).toBeDisabled();
+  });
+
+  it('offers manual creation when the AI is unavailable', async () => {
+    mockApi({
+      'GET /api/auth/me': () => json(200, { data: user }),
+      'POST /api/ai/intake': () =>
+        json(503, {
+          error: {
+            code: 'AI_UNAVAILABLE',
+            message: 'The AI is busy right now. Please try again in a moment.',
+          },
+        }),
+    });
+    renderAt('/app/new');
+    fireEvent.change(await screen.findByLabelText('Your goal'), {
+      target: { value: 'Learn Linux in a month' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /generate plan/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now');
+    expect(screen.getByRole('link', { name: /create the tracker manually/i })).toHaveAttribute(
+      'href',
+      '/app?create=manual',
+    );
+  });
+});

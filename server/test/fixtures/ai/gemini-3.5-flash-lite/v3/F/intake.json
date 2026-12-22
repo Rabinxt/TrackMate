@@ -1,0 +1,24 @@
+{
+  "promptVersion": "intake-v2",
+  "model": "gemini-3.5-flash-lite",
+  "prompt": "I want to track my game development daily. I want to record development hours, features completed, bugs fixed and what I plan to do tomorrow.",
+  "output": {
+    "status": "ready",
+    "questions": [],
+    "brief": {
+      "goal": "Track daily game development progress including hours, features, bugs, and next-day plans.",
+      "category": "project",
+      "currentLevel": "unknown",
+      "targetOutcome": "Maintain a consistent daily game development log.",
+      "minutesPerDay": null,
+      "studyDays": [1, 2, 3, 4, 5, 6, 7],
+      "durationWeeks": null,
+      "focusTopics": ["Game development", "Features", "Bug fixing"],
+      "constraints": [],
+      "numericTarget": null,
+      "trackingNeeds": ["development hours", "features completed", "bugs fixed", "tomorrow's plan"],
+      "needsDailyTasks": false,
+      "milestoneCadence": "unspecified"
+    }
+  }
+}
