@@ -3,27 +3,73 @@
  * The cache and daily snapshots are derived and can be rebuilt from tasks and milestones.
  */
 import type { ClientSession, Types } from 'mongoose';
-import { todayIn, trackerProgress, type TrackerProgress } from '@trackmate/shared';
 import {
+  habitPeriodProgress,
+  todayIn,
+  trackerProgress,
+  type TrackerProgress,
+} from '@trackmate/shared';
+import {
+  Habit,
   Milestone,
   ProgressSnapshot,
   Task,
   Tracker,
   User,
+  type HabitDoc,
   type MilestoneDoc,
   type TrackerDoc,
 } from '../../models/index.js';
+import { checkInMap, habitWindow, metricPoints, metricSummary } from '../tracker/trackingData.js';
 
-async function ownerToday(
+async function ownerContext(
   tracker: Pick<TrackerDoc, 'ownerId'>,
   now: Date,
   session?: ClientSession,
-): Promise<string> {
+): Promise<{ today: string; weekStartsOn: 1 | 7 }> {
   const owner = await User.findById(tracker.ownerId)
-    .select('timezone')
+    .select('timezone preferences')
     .session(session ?? null)
     .lean();
-  return todayIn(owner?.timezone ?? 'UTC', now);
+  return {
+    today: todayIn(owner?.timezone ?? 'UTC', now),
+    weekStartsOn: (owner?.preferences?.weekStartsOn ?? 1) as 1 | 7,
+  };
+}
+
+/**
+ * Inputs for the habit and metric models. Tracker-level habit progress uses the owner's check-ins
+ * and "today" (sharing arrives in Phase 9); metric totals include every member's records.
+ */
+async function trackingInputs(
+  tracker: TrackerDoc,
+  ctx: { today: string; weekStartsOn: 1 | 7 },
+  session?: ClientSession,
+) {
+  const model = tracker.configuration.progress.model;
+  if (model === 'habit') {
+    const habits = await Habit.find({ trackerId: tracker._id, archivedAt: null })
+      .session(session ?? null)
+      .lean<HabitDoc[]>();
+    const out = [];
+    for (const h of habits) {
+      const map = await checkInMap(h._id, tracker.ownerId, session);
+      out.push({
+        ...habitPeriodProgress(habitWindow(h, ctx.weekStartsOn), map, ctx.today),
+        checkIns: map.size,
+      });
+    }
+    return { habits: out };
+  }
+  if (model === 'metric_target') {
+    const def = (tracker.configuration.metrics ?? []).find(
+      (m) => m.key === tracker.configuration.progress.metricKey,
+    );
+    if (!def) return { metric: { percent: null, current: null } };
+    const summary = metricSummary(def, (await metricPoints(tracker._id, session)).get(def.key));
+    return { metric: { percent: summary.progress, current: summary.current } };
+  }
+  return {};
 }
 
 /** Computes progress for a tracker without writing anything. */
@@ -41,8 +87,11 @@ export async function computeProgress(
     .sort({ order: 1, createdAt: 1 })
     .session(session ?? null)
     .lean<MilestoneDoc[]>();
-  const today = await ownerToday(tracker, now, session);
+  const ctx = await ownerContext(tracker, now, session);
+  const today = ctx.today;
+  const extra = await trackingInputs(tracker, ctx, session);
   const progress = trackerProgress({
+    ...extra,
     model: tracker.configuration.progress.model,
     skipped: tracker.configuration.progress.skipped,
     tasks: tasks.map((t) => ({

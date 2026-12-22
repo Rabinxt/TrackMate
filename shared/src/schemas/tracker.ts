@@ -179,6 +179,10 @@ export const MetricSchema = z.object({
   aggregation: z.string(),
   /** Target in display units (currency converted back from minor units). */
   target: z.object({ value: z.number(), direction: z.enum(['increase', 'decrease']) }).nullable(),
+  /** Aggregated value of everything recorded so far (display units); null before any entry. */
+  current: z.number().nullable(),
+  /** Percent toward the target (null without a target or before any entry). */
+  progress: z.number().nullable(),
 });
 export type Metric = z.infer<typeof MetricSchema>;
 
@@ -296,5 +300,20 @@ export const TodayItemSchema = z.object({
   tracker: z.object({ id: z.string(), title: z.string() }),
   overdue: z.boolean(),
 });
-export const TodaySchema = z.object({ date: z.string(), tasks: z.array(TodayItemSchema) });
+export const TodayHabitSchema = z.object({
+  habitId: z.string(),
+  title: z.string(),
+  tracker: z.object({ id: z.string(), title: z.string() }),
+  status: z.enum(['pending', 'done', 'skipped']),
+  target: z
+    .object({ metricKey: z.string(), value: z.number(), period: z.enum(['day', 'week']) })
+    .nullable(),
+  currentStreak: z.number().int(),
+  unit: z.enum(['days', 'weeks']),
+});
+export const TodaySchema = z.object({
+  date: z.string(),
+  tasks: z.array(TodayItemSchema),
+  habits: z.array(TodayHabitSchema),
+});
 export type Today = z.infer<typeof TodaySchema>;

@@ -11,3 +11,6 @@ export * from './schemas/tracker.js';
 export * from './progress/engine.js';
 export * from './ai/draft.js';
 export * from './schemas/ai.js';
+export * from './schedule/habits.js';
+export * from './progress/metrics.js';
+export * from './schemas/habits.js';

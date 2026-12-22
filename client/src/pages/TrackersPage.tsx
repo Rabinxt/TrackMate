@@ -2,8 +2,12 @@ import {
   CATEGORY_PRESETS,
   TRACKER_CATEGORIES,
   todayIn,
+  type TodayHabitSchema,
   type TrackerCategory,
 } from '@trackmate/shared';
+import type { z } from 'zod';
+
+type TodayHabit = z.infer<typeof TodayHabitSchema>;
 import { CalendarClock, Plus, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -12,6 +16,7 @@ import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Select } from '@/components/ui/field';
 import { useMe } from '@/hooks/useAuth';
+import { useCheckIn } from '@/hooks/useHabits';
 import { useCreateTracker, useToday, useTrackers } from '@/hooks/useTrackers';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 
@@ -51,9 +56,9 @@ export function TrackersPage() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : today.isError ? (
           <FormError message={errorMessage(today.error)} />
-        ) : today.data.tasks.length === 0 ? (
+        ) : today.data.tasks.length === 0 && today.data.habits.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing due today.</p>
-        ) : (
+        ) : today.data.tasks.length === 0 ? null : (
           <ul className="divide-y rounded-md border bg-card">
             {today.data.tasks.map(({ task, tracker, overdue }) => (
               <li
@@ -74,6 +79,17 @@ export function TrackersPage() {
           </ul>
         )}
       </section>
+
+      {today.data && today.data.habits.length > 0 && (
+        <section aria-label="Habits today" className="space-y-2">
+          <h2 className="font-medium">Habits today</h2>
+          <ul className="divide-y rounded-md border bg-card">
+            {today.data.habits.map((h) => (
+              <TodayHabitRow key={h.habitId} habit={h} date={today.data.date} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="trackers-heading" className="space-y-2">
         <h2 id="trackers-heading" className="font-medium">
@@ -188,5 +204,47 @@ function CreateTrackerForm({ timezone }: { timezone: string }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+function TodayHabitRow({ habit, date }: { habit: TodayHabit; date: string }) {
+  const checkIn = useCheckIn(habit.tracker.id, habit.habitId);
+  const done = habit.status === 'done';
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+      <Link to={`/app/trackers/${habit.tracker.id}`} className="font-medium hover:underline">
+        {habit.title}
+      </Link>
+      <span className="text-muted-foreground">{habit.tracker.title}</span>
+      <span className="text-xs text-muted-foreground">
+        {habit.currentStreak} {habit.unit === 'weeks' ? 'week' : 'day'} streak
+      </span>
+      <span className="ml-auto">
+        {done ? (
+          <span className="text-success">Done ✓</span>
+        ) : habit.status === 'skipped' ? (
+          <span className="text-muted-foreground">Skipped</span>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={checkIn.isPending}
+            aria-label={`Mark ${habit.title} done`}
+            onClick={() =>
+              checkIn.mutate({
+                date,
+                status: 'done',
+                values: habit.target
+                  ? [{ metric: habit.target.metricKey, value: habit.target.value }]
+                  : [],
+              })
+            }
+          >
+            Done
+          </Button>
+        )}
+      </span>
+      {checkIn.error != null && <FormError message={errorMessage(checkIn.error)} />}
+    </li>
   );
 }

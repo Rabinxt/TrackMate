@@ -275,6 +275,35 @@ const habitSchema = new Schema(
 );
 habitSchema.index({ trackerId: 1, archivedAt: 1, order: 1 });
 
+// ---------------------------------------------------------------- entries (check-ins + metric logs, DATABASE §2.10)
+
+const entrySchema = new Schema(
+  {
+    trackerId: { ...ref('Tracker'), required: true },
+    userId: { ...ref('User'), required: true },
+    kind: { type: String, enum: ['checkin', 'log'], required: true },
+    habitId: { ...ref('Habit'), default: null },
+    taskId: { ...ref('Task'), default: null },
+    date: { ...calendarDate, required: true },
+    status: { type: String, enum: ['done', 'skipped', null], default: null },
+    // Values are stored typed; currency in minor units (DATABASE §1).
+    values: {
+      type: [{ _id: false, metric: String, num: Number, text: String, bool: Boolean }],
+      default: [],
+    },
+    note: { type: String, default: '', maxlength: 1000 },
+    recordedAt: { type: Date, required: true },
+  },
+  { timestamps: { createdAt: false, updatedAt: true } },
+);
+// One check-in per habit, per user, per day (an idempotent PUT).
+entrySchema.index(
+  { habitId: 1, userId: 1, date: 1 },
+  { unique: true, partialFilterExpression: { kind: 'checkin' } },
+);
+entrySchema.index({ trackerId: 1, date: 1 });
+entrySchema.index({ trackerId: 1, 'values.metric': 1, date: 1 });
+
 // ---------------------------------------------------------------- AI proposals & usage
 
 export const PROPOSAL_STATUSES = [
@@ -430,6 +459,8 @@ export const Task = mongoose.model('Task', taskSchema);
 export const ActivityLog = mongoose.model('ActivityLog', activityLogSchema);
 export const ProgressSnapshot = mongoose.model('ProgressSnapshot', progressSnapshotSchema);
 export const Habit = mongoose.model('Habit', habitSchema);
+export const Entry = mongoose.model('Entry', entrySchema);
+export type EntryDoc = WithId<InferSchemaType<typeof entrySchema>>;
 export const AiProposal = mongoose.model('AiProposal', aiProposalSchema);
 export const AiUsage = mongoose.model('AiUsage', aiUsageSchema);
 export type HabitDoc = WithId<InferSchemaType<typeof habitSchema>>;
@@ -448,6 +479,7 @@ export async function ensureModels(): Promise<void> {
       ActivityLog,
       ProgressSnapshot,
       Habit,
+      Entry,
       AiProposal,
       AiUsage,
     ].map(async (m) => {

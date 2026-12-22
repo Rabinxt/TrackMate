@@ -293,7 +293,8 @@ Indexes: `{ pairKey: 1 }` unique, `{ addresseeId: 1, status: 1 }`, `{ requesterI
 | 1 Foundation | none (connection + health ping only) |
 | 3 Vertical slice ✅ | `users`, `sessions`, `trackers`, `trackerMembers` (owner rows), `sections`, `milestones`, `tasks`, `activityLogs`, `progressSnapshots` (created with indexes at startup by `ensureModels()`). `trackers.planning` holds only `{ generatedThrough, batchWeeks }` until Phase 4 adds `brief` |
 | 4 AI generation ✅ | `aiProposals`, `aiUsage`, plus **`habits`** (definitions only) and `trackers.configuration.metrics`, pulled forward from Phase 5 so habit and metric trackers (§21 C, E, F) can be saved |
-| 5 Engine breadth | `entries` (check-ins + logs), `notes`; habit/metric editing |
+| 5 Habits & metrics ✅ | `entries` (check-ins + logs; unique partial index for one check-in per habit/user/day) |
+| 5b | `notes` |
 | 9 Sharing | `invitations`, `friendships`, `authTokens` (`email_verify`) |
 | 10 Hardening | `authTokens` gains `password_reset` |
 

@@ -140,6 +140,10 @@ export interface TrackerProgressInput {
   startDate: CalendarDate;
   targetDate: CalendarDate | null;
   today: CalendarDate;
+  /** `habit` model: each habit's period progress (habitPeriodProgress) and check-in count. */
+  habits?: { done: number; total: number; percent: number; checkIns: number }[];
+  /** `metric_target` model: progress toward the tracker's target metric. */
+  metric?: { percent: number | null; current: number | null };
 }
 
 export function expectedProgress(
@@ -198,6 +202,36 @@ export function trackerProgress(input: TrackerProgressInput): TrackerProgress {
       eligible: all.eligible,
       isEmpty: false,
       model: 'milestones',
+      milestones,
+      expectedPercent,
+    };
+  }
+
+  if (input.model === 'habit') {
+    const habits = input.habits ?? [];
+    const checkIns = habits.reduce((s, h) => s + h.checkIns, 0);
+    const percent = habits.length
+      ? round1(clamp(habits.reduce((s, h) => s + h.percent, 0) / habits.length))
+      : 0;
+    return {
+      percent,
+      completed: habits.reduce((s, h) => s + h.done, 0),
+      eligible: habits.reduce((s, h) => s + h.total, 0),
+      isEmpty: habits.length === 0 || checkIns === 0,
+      model: 'habit',
+      milestones,
+      expectedPercent,
+    };
+  }
+
+  if (input.model === 'metric_target') {
+    const m = input.metric;
+    return {
+      percent: round1(Math.max(0, m?.percent ?? 0)),
+      completed: 0,
+      eligible: 0,
+      isEmpty: !m || m.current === null,
+      model: 'metric_target',
       milestones,
       expectedPercent,
     };

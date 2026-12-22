@@ -173,8 +173,8 @@ Progress models (per tracker, `configuration.progress.model`):
 |---|---|---|
 | `tasks` | Σ weight(completed) / Σ weight(eligible) | small manual task lists |
 | `milestones` | Weighted average of milestone progress. A milestone's progress = its task fraction, 100% if manually completed, 0 if it has no tasks yet, **capped below 100% until it is fully planned** (see below) | **AI-generated plans** (learning, project, exam) |
-| `habit` | Completed scheduled occurrences / all scheduled occurrences in the tracker period to date | habit trackers |
-| `metric_target` | (current − baseline) / (target − baseline) using the metric's aggregation and direction | finance, measurable goals |
+| `habit` | Average over habits of done / scheduled occurrences across the habit's **whole period** (e.g. 9 of 91 days of a 90-day challenge), skips excused; without an end date, the completion rate to date. Uses the owner's check-ins and "today" | habit trackers |
+| `metric_target` | (current − baseline) / (target − baseline) using the metric's aggregation and direction. For "decrease" goals without a baseline, the first recorded value is the baseline. Totals include every member's logs and done check-ins | finance, measurable goals |
 
 **Why `milestones` is the default for AI plans:** under D1 only 2–4 weeks of tasks exist at first. With the `tasks` model, finishing week 1 of a six-month plan would show ~50% progress. Weighting by milestones (all generated up front) keeps the percentage honest while tasks arrive in batches.
 

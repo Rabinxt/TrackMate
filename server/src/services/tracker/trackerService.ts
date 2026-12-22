@@ -10,6 +10,7 @@ import {
 } from '@trackmate/shared';
 import {
   ActivityLog,
+  Entry,
   Habit,
   Milestone,
   ProgressSnapshot,
@@ -23,18 +24,13 @@ import {
 } from '../../models/index.js';
 import type { Actor } from '../../types/express.js';
 import { AppError } from '../../utils/appError.js';
-import {
-  toHabitDto,
-  toMetricDto,
-  toMilestoneDto,
-  toSectionDto,
-  toTrackerDto,
-} from '../../utils/dto.js';
+import { toHabitDto, toMilestoneDto, toSectionDto, toTrackerDto } from '../../utils/dto.js';
 import { decodeCursor, page } from '../../utils/pagination.js';
 import { withTransaction } from '../../utils/transaction.js';
 import { computeProgress, refreshProgress, summary } from '../progress/progressService.js';
 import { requireTrackerRole } from './access.js';
 import { logActivity } from './activity.js';
+import { metricPoints, metricSummary } from './trackingData.js';
 
 export async function createTracker(
   actor: Actor,
@@ -133,7 +129,7 @@ export async function getTrackerDetail(
     sections: sections.map(toSectionDto),
     milestones: milestones.map((m) => toMilestoneDto(m, byId.get(m._id.toHexString())!)),
     habits: habits.map(toHabitDto),
-    metrics: (tracker.configuration.metrics ?? []).filter((m) => !m.archivedAt).map(toMetricDto),
+    metrics: await metricSummaries(tracker),
     plannedThrough: tracker.planning?.generatedThrough ?? null,
     source: tracker.source?.kind ?? 'manual',
   };
@@ -191,6 +187,7 @@ export async function deleteTracker(actor: Actor, trackerId: Types.ObjectId): Pr
     await ProgressSnapshot.deleteMany(filter, { session });
     await TrackerMember.deleteMany(filter, { session });
     await Habit.deleteMany(filter, { session });
+    await Entry.deleteMany(filter, { session });
     await ActivityLog.deleteMany(filter, { session });
     await Tracker.deleteOne({ _id: trackerId }, { session });
     // A single tombstone on the user's own feed (DATABASE §5).
@@ -205,4 +202,12 @@ export async function deleteTracker(actor: Actor, trackerId: Types.ObjectId): Pr
       session,
     );
   });
+}
+
+/** Each live metric with its current value and target progress (display units). */
+async function metricSummaries(tracker: TrackerDoc) {
+  const defs = (tracker.configuration.metrics ?? []).filter((m) => !m.archivedAt);
+  if (!defs.length) return [];
+  const points = await metricPoints(tracker._id);
+  return defs.map((m) => metricSummary(m, points.get(m.key)));
 }

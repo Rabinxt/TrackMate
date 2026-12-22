@@ -3,6 +3,8 @@ import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FullPageSpinner } from '@/components/auth/RequireAuth';
+import { HabitCard } from '@/components/habits/HabitCard';
+import { MetricsPanel } from '@/components/habits/MetricsPanel';
 import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Select } from '@/components/ui/field';
@@ -17,6 +19,7 @@ import {
 } from '@/hooks/useTrackers';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 import { ApiError } from '@/services/api/client';
+import { formatMetric } from '@/utils/metricValues';
 
 /** Phase 3 tracker page: progress, milestones and tasks. The full tabbed dashboard is Phase 6. */
 export function TrackerPage() {
@@ -44,6 +47,10 @@ export function TrackerPage() {
   if (tasks.isError) return <FormError message={errorMessage(tasks.error)} />;
 
   const { tracker, milestones, habits, metrics, plannedThrough } = detail.data;
+  const targetMetric =
+    tracker.progressConfig.model === 'metric_target'
+      ? (metrics.find((m) => m.target) ?? null)
+      : null;
   const checkInModel =
     tracker.progressConfig.model === 'habit' || tracker.progressConfig.model === 'metric_target';
   const canEdit = tracker.role !== 'viewer';
@@ -95,13 +102,19 @@ export function TrackerPage() {
           <div className="flex items-baseline justify-between text-sm">
             <span className="font-medium">
               {checkInModel && tracker.progress.isEmpty
-                ? 'Progress starts with your first check-in'
+                ? targetMetric
+                  ? 'Nothing logged yet'
+                  : 'Progress starts with your first check-in'
                 : tracker.progress.isEmpty
                   ? 'No tasks yet'
                   : `${tracker.progress.percent}% complete`}
             </span>
             <span className="text-muted-foreground">
-              {tracker.progress.completed}/{tracker.progress.eligible} tasks
+              {targetMetric
+                ? `${formatMetric(targetMetric, targetMetric.current ?? 0)} of ${formatMetric(targetMetric, targetMetric.target?.value ?? 0)}`
+                : tracker.progressConfig.model === 'habit'
+                  ? `${tracker.progress.completed}/${tracker.progress.eligible} days done`
+                  : `${tracker.progress.completed}/${tracker.progress.eligible} tasks`}
               {tracker.progress.expectedPercent != null &&
                 ` · expected by today ${tracker.progress.expectedPercent}%`}
             </span>
@@ -120,35 +133,29 @@ export function TrackerPage() {
         </p>
       )}
 
-      {(habits.length > 0 || metrics.length > 0) && (
-        <section aria-label="Habits and records" className="space-y-2">
-          <h2 className="font-medium">What you'll track</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {habits.map((h) => (
-              <li key={h.id} className="rounded-md border bg-card p-3 text-sm">
-                <p className="font-medium">{h.title}</p>
-                <p className="text-muted-foreground">
-                  {h.schedule.type.replace(/_/g, ' ')}
-                  {h.target &&
-                    ` · ${h.target.value} ${metrics.find((m) => m.key === h.target!.metricKey)?.unit ?? ''} per ${h.target.period}`}
-                </p>
-              </li>
-            ))}
-            {metrics.map((m) => (
-              <li key={m.key} className="rounded-md border bg-card p-3 text-sm">
-                <p className="font-medium">{m.label}</p>
-                <p className="text-muted-foreground">
-                  {m.kind.replace(/_/g, ' ')}
-                  {(m.unit ?? m.currency) && ` (${m.unit ?? m.currency})`}
-                  {m.target && ` · target ${m.target.value.toLocaleString()}`}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">
-            Daily check-ins and logging for these open in the next update.
-          </p>
+      {habits.length > 0 && (
+        <section aria-label="Habits" className="space-y-3">
+          <h2 className="font-medium">Habits</h2>
+          {habits.map((h) => (
+            <HabitCard
+              key={h.id}
+              habit={h}
+              metrics={metrics}
+              trackerId={tracker.id}
+              canEdit={canEdit}
+            />
+          ))}
         </section>
+      )}
+
+      {metrics.length > 0 && (
+        <MetricsPanel
+          trackerId={tracker.id}
+          metrics={metrics}
+          habits={habits}
+          canEdit={canEdit}
+          startDate={tracker.startDate}
+        />
       )}
 
       {canEdit &&

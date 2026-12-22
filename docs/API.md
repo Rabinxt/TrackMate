@@ -120,23 +120,20 @@ Status: **Approved (Phase 0), with review changes applied 2026-12-22.** REST + J
 
 The complete and reopen responses include `progress` so the UI can update without refetching.
 
-### Habits and check-ins
-| Method | Path | Notes | Role | Phase |
-|---|---|---|---|---|
-| GET / POST | `/api/trackers/:id/habits` | | viewer / editor | 5 |
-| PATCH | `/api/habits/:habitId` | changing the schedule applies from today onward. Past check-ins are kept | editor | 5 |
-| POST | `/api/habits/:habitId/archive` | | editor | 5 |
-| GET | `/api/habits/:habitId/checkins?from&to` | | viewer | 5 |
-| PUT | `/api/habits/:habitId/checkins/:date` | idempotent upsert `{status, values?, note?}`. Future dates rejected. Dates before the habit start rejected | editor | 5 |
-| DELETE | `/api/habits/:habitId/checkins/:date` | undo | editor | 5 |
-| GET | `/api/habits/:habitId/stats` | current/longest streak, completion rate, last 12 weeks grid | viewer | 5 |
+### Habits, check-ins and entries ✅ Phase 5
+Values travel in display units (`{metric, value: number | string | boolean}`; currency in major units, stored as minor units). "Today" is the acting user's calendar day: future dates → 400.
 
-### Entries (metric logs; spec's `/progress` POST)
-| Method | Path | Notes | Role | Phase |
-|---|---|---|---|---|
-| GET | `/api/trackers/:id/entries?from&to&metric&limit&cursor` | | viewer | 5 |
-| POST | `/api/trackers/:id/entries` | `{date, values[], taskId?, note?}`. Values validated against the metric definitions | editor | 5 |
-| PATCH / DELETE | `/api/entries/:entryId` | own entries, or any entry as owner | editor | 5 |
+| Method | Path | Notes | Role |
+|---|---|---|---|
+| GET | `/api/habits/:id/stats` | the viewer's own check-ins in the viewer's timezone: `{today, unit: days/weeks, currentStreak, longestStreak, completionRate, done, skipped, missed, todayScheduled, todayStatus, todayCheckIn, thisWeek, days[84]}` | viewer |
+| GET | `/api/habits/:id/checkins?from&to` | the viewer's check-ins | viewer |
+| PUT | `/api/habits/:id/checkins/:date` | idempotent `{status: done/skipped, values?, note?}`. Refuses future days, days before start or after end (400), and unscheduled days (422). Values must be the habit's metrics; skips carry none | editor |
+| DELETE | `/api/habits/:id/checkins/:date` | undo (404 if none) | editor |
+| GET | `/api/trackers/:id/entries?from&to&metric&kind&limit&cursor` | newest first | viewer |
+| POST | `/api/trackers/:id/entries` | `{date, values[1..], note?, taskId?}`. Date between the tracker start and today | editor |
+| PATCH / DELETE | `/api/entries/:id` | own entries (the owner can change any); logs only | editor |
+
+Tracker detail `metrics[]` include `current` (aggregated: logs + done check-ins, all members) and `progress` (toward the target). `/api/me/today` includes `habits[]` due today with status and streak. Habit creation and editing for manual trackers: later (habits come from AI plans for now).
 
 ### Notes
 | Method | Path | Notes | Role | Phase |

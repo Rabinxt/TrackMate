@@ -45,7 +45,7 @@ describe('auth pages', () => {
       'GET /api/auth/me': signedOut,
       'POST /api/auth/login': () => json(200, { data: user }),
       'GET /api/trackers': () => json(200, { data: [], page: { nextCursor: null, limit: 100 } }),
-      'GET /api/me/today': () => json(200, { data: { date: '2027-01-07', tasks: [] } }),
+      'GET /api/me/today': () => json(200, { data: { date: '2027-01-07', tasks: [], habits: [] } }),
     });
     const router = renderAt('/login');
     await fill(/email/i, 'ada@example.com');

@@ -1,7 +1,6 @@
 /** Maps documents to the API shapes defined in @trackmate/shared (explicit, so nothing leaks). */
 import type {
   Habit,
-  Metric,
   Milestone,
   MilestoneProgress,
   ProgressSummary,
@@ -17,7 +16,6 @@ import type {
   SectionDoc,
   TaskDoc,
   TrackerDoc,
-  TrackerMetric,
   UserDoc,
 } from '../models/index.js';
 import { idStr } from './ids.js';
@@ -148,18 +146,5 @@ export function toHabitDto(h: HabitDoc): Habit {
           period: h.target.period ?? 'day',
         }
       : null,
-  };
-}
-
-export function toMetricDto(m: TrackerMetric): Metric {
-  const scale = m.kind === 'currency' ? 100 : 1; // money is stored in minor units
-  return {
-    key: m.key,
-    label: m.label,
-    kind: m.kind,
-    unit: m.unit,
-    currency: m.currency,
-    aggregation: m.aggregation,
-    target: m.target ? { value: m.target.value / scale, direction: m.target.direction } : null,
   };
 }
