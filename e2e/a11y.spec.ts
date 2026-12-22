@@ -163,6 +163,20 @@ for (const theme of THEMES) {
       await page.request.post(`/api/tasks/${done.id}/reopen`, { data: {}, headers: HEADERS });
     });
 
+    test('AI assistant: answer and side-by-side review', async ({ page }) => {
+      await login(page, theme);
+      const { manual } = await trackerIds(page);
+      await page.goto(`/app/trackers/${manual}/assistant`);
+      await settle(page);
+      await expectAccessible(page, `assistant tab (${theme})`);
+      await page.getByRole('button', { name: 'Ask', exact: true }).click();
+      await page.getByRole('region', { name: /^AI answer:/ }).waitFor();
+      await page.getByRole('button', { name: /make it harder/i }).click();
+      await page.getByRole('region', { name: 'Proposed changes' }).waitFor();
+      await expectAccessible(page, `assist answer and change review (${theme})`);
+      await page.getByRole('button', { name: 'Discard' }).click();
+    });
+
     test('mobile layout and menu', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await login(page, theme);

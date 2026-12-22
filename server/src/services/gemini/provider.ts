@@ -1,6 +1,6 @@
 /** Provider-neutral contract for structured generation (ARCHITECTURE §5.1). */
 
-export type AiTask = 'intake' | 'outline' | 'task_batch';
+export type AiTask = 'intake' | 'outline' | 'task_batch' | 'assist' | 'modify';
 
 export type ThinkingLevel = 'low' | 'medium' | 'high';
 

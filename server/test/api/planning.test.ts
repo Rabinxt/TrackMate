@@ -695,3 +695,55 @@ describe('calendar feed', () => {
     await owner.get('/api/me/calendar?from=2027-01-01&to=2027-01-10&x=1').expect(400);
   });
 });
+
+describe('offline AI (fixture provider) for assists and modifications', () => {
+  it('produces valid answers from the real context', async () => {
+    at('2027-01-05T22:00:00.000Z'); // Wed 6 Jan, Sydney
+    const owner = await user();
+    const t = await newTracker(owner, {
+      title: 'Linux',
+      startDate: '2027-01-01',
+      targetDate: '2027-03-01',
+    });
+    const late = (
+      await owner
+        .post(`/api/trackers/${t.id}/tasks`, {
+          title: 'Overdue one',
+          dueDate: '2027-01-03',
+          estimatedMinutes: 60,
+        })
+        .expect(201)
+    ).body.data;
+    await owner
+      .post(`/api/trackers/${t.id}/tasks`, {
+        title: 'Next one',
+        dueDate: '2027-01-08',
+        estimatedMinutes: 40,
+      })
+      .expect(201);
+
+    const assist = (
+      await owner
+        .post(`/api/trackers/${t.id}/ai/assist`, { kind: 'explain_task', taskId: late.id })
+        .expect(200)
+    ).body.data;
+    expect(assist).toMatchObject({ kind: 'explain_task', title: 'About "Overdue one"' });
+
+    const p = (
+      await owner.post(`/api/trackers/${t.id}/ai/modify`, { preset: 'recover_missed' }).expect(200)
+    ).body.data;
+    expect(p.operations).toEqual([
+      expect.objectContaining({
+        op: 'update_task',
+        before: { dueDate: '2027-01-03' },
+        after: { dueDate: '2027-01-07' },
+      }),
+    ]);
+    const simp = (
+      await owner.post(`/api/trackers/${t.id}/ai/modify`, { preset: 'simplify' }).expect(200)
+    ).body.data;
+    expect(
+      simp.operations.map((o: { after: { estimatedMinutes: number } }) => o.after.estimatedMinutes),
+    ).toEqual([30, 20]);
+  });
+});

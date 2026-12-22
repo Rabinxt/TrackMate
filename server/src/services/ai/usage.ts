@@ -19,7 +19,8 @@ export interface AiQuotas {
 }
 
 const WINDOW_MS = 24 * 60 * 60_000;
-const GENERATION_TYPES = ['outline'];
+/** Counted against the daily plan-generation limit: new plans and plan modifications. */
+const GENERATION_TYPES = ['outline', 'modify'];
 
 async function countSince(userId: Types.ObjectId, since: Date, types?: string[]) {
   return AiUsage.countDocuments({

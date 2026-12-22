@@ -34,7 +34,7 @@ import { withTransaction } from '../../utils/transaction.js';
 import { computeProgress, refreshProgress, summary } from '../progress/progressService.js';
 import { requireTrackerRole } from './access.js';
 import { logActivity } from './activity.js';
-import { metricPoints, metricSummary } from './trackingData.js';
+import { metricSummaries } from './trackingData.js';
 
 export async function createTracker(
   actor: Actor,
@@ -233,9 +233,3 @@ export async function deleteTracker(actor: Actor, trackerId: Types.ObjectId): Pr
 }
 
 /** Each live metric with its current value and target progress (display units). */
-async function metricSummaries(tracker: TrackerDoc) {
-  const defs = (tracker.configuration.metrics ?? []).filter((m) => !m.archivedAt);
-  if (!defs.length) return [];
-  const points = await metricPoints(tracker._id);
-  return defs.map((m) => metricSummary(m, points.get(m.key)));
-}

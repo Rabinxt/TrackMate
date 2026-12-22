@@ -10,7 +10,10 @@ import {
 import { CalendarClock, Clock, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { AssistResultCard } from '@/components/ai/AssistantPanel';
+import { useSlow } from '@/components/ai/GenerationProgress';
 import { NoteItem } from '@/components/notes/NotesPanel';
+import { useAssist } from '@/hooks/useAssistant';
 import { Button } from '@/components/ui/button';
 import { useConfirm, useNotify, useToast } from '@/components/ui/feedback';
 import { Field, FormError, Input, Select, Textarea } from '@/components/ui/field';
@@ -390,6 +393,7 @@ export function TaskDrawer({
           </div>
         </div>
 
+        <TaskAssist task={task} trackerId={trackerId} canEdit={canEdit} />
         <TaskNotes taskId={task.id} trackerId={trackerId} canEdit={canEdit} />
       </div>
     </Modal>
@@ -449,6 +453,57 @@ function TaskNotes({
             Add note
           </Button>
         </form>
+      )}
+    </section>
+  );
+}
+
+/** Read-only AI help on this task (Phase 7): explain it or quiz yourself. */
+function TaskAssist({
+  task,
+  trackerId,
+  canEdit,
+}: {
+  task: Task;
+  trackerId: string;
+  canEdit: boolean;
+}) {
+  const assist = useAssist(trackerId);
+  const slow = useSlow(assist.isPending);
+  return (
+    <section aria-label="AI help" className="space-y-2 border-t pt-4">
+      <h3 className="text-sm font-medium">AI help</h3>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={assist.isPending}
+          onClick={() => assist.mutate({ kind: 'explain_task', taskId: task.id })}
+        >
+          Explain this task
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={assist.isPending}
+          onClick={() => assist.mutate({ kind: 'review_questions', taskId: task.id })}
+        >
+          Review questions
+        </Button>
+      </div>
+      {assist.isPending && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Thinking…{slow && " Still working, Google's AI is busy."}
+        </p>
+      )}
+      <FormError message={assist.error ? errorMessage(assist.error) : null} />
+      {assist.data && !assist.isPending && (
+        <AssistResultCard
+          result={assist.data}
+          trackerId={trackerId}
+          canEdit={canEdit}
+          taskId={task.id}
+        />
       )}
     </section>
   );

@@ -3,6 +3,9 @@ import { z } from 'zod';
 import {
   ActivityQuerySchema,
   ApplyBatchSchema,
+  ApplyModificationSchema,
+  AssistRequestSchema,
+  ModifyRequestSchema,
   CalendarQuerySchema,
   HabitCreateSchema,
   HabitUpdateSchema,
@@ -16,13 +19,15 @@ import {
   TaskBatchRequestSchema,
 } from '@trackmate/shared';
 import { actorOf, requireAuth } from '../middleware/auth.js';
+import * as assist from '../services/ai/assistService.js';
+import * as modify from '../services/ai/modifyService.js';
 import * as batches from '../services/ai/nextBatchService.js';
 import * as admin from '../services/tracker/habitAdminService.js';
 import { calendar } from '../services/tracker/calendarService.js';
 import * as notes from '../services/tracker/noteService.js';
 import { oid } from '../utils/ids.js';
 import { IdParams, validated } from '../utils/request.js';
-import type { AiRouteDeps } from './ai.js';
+import { aiBurstLimiter, type AiRouteDeps } from './ai.js';
 
 const MetricParams = z.object({ id: ObjectIdStringSchema, key: MetricKeySchema }).strict();
 const NotesForTrackerQuery = NoteListQuerySchema.omit({ trackerId: true }).strict();
@@ -31,6 +36,7 @@ const NotesForTrackerQuery = NoteListQuerySchema.omit({ trackerId: true }).stric
 export function planningRouter(deps: AiRouteDeps): Router {
   const r = Router();
   const auth = requireAuth(deps.auth, deps.now);
+  const burst = aiBurstLimiter(deps.ai.burst);
 
   // ---------------------------------------------------------------- notes
   r.get(
@@ -171,6 +177,7 @@ export function planningRouter(deps: AiRouteDeps): Router {
   r.post(
     '/trackers/:id/ai/task-batch',
     auth,
+    burst,
     validated(
       { params: IdParams, body: TaskBatchRequestSchema },
       async ({ params, body }, req, res) => {
@@ -214,6 +221,68 @@ export function planningRouter(deps: AiRouteDeps): Router {
     auth,
     validated({ params: IdParams }, async ({ params }, req, res) => {
       await batches.rejectBatch(actorOf(req), oid(params.id));
+      res.status(204).end();
+    }),
+  );
+  // ---------------------------------------------------------------- assists and modifications (Phase 7)
+  r.post(
+    '/trackers/:id/ai/assist',
+    auth,
+    burst,
+    validated(
+      { params: IdParams, body: AssistRequestSchema },
+      async ({ params, body }, req, res) => {
+        res.json({
+          data: await assist.runAssist(deps.ai, actorOf(req), oid(params.id), body, deps.now()),
+        });
+      },
+    ),
+  );
+  r.post(
+    '/trackers/:id/ai/modify',
+    auth,
+    burst,
+    validated(
+      { params: IdParams, body: ModifyRequestSchema },
+      async ({ params, body }, req, res) => {
+        res.json({
+          data: await modify.generateModification(
+            deps.ai,
+            actorOf(req),
+            oid(params.id),
+            body,
+            deps.now(),
+          ),
+        });
+      },
+    ),
+  );
+  r.get(
+    '/ai/modifications/:id',
+    auth,
+    validated({ params: IdParams }, async ({ params }, req, res) => {
+      res
+        .set('Cache-Control', 'no-store')
+        .json({ data: await modify.getModification(actorOf(req), oid(params.id)) });
+    }),
+  );
+  r.post(
+    '/ai/modifications/:id/apply',
+    auth,
+    validated(
+      { params: IdParams, body: ApplyModificationSchema },
+      async ({ params, body }, req, res) => {
+        res.json({
+          data: await modify.applyModification(actorOf(req), oid(params.id), body, deps.now()),
+        });
+      },
+    ),
+  );
+  r.post(
+    '/ai/modifications/:id/reject',
+    auth,
+    validated({ params: IdParams }, async ({ params }, req, res) => {
+      await modify.rejectModification(actorOf(req), oid(params.id));
       res.status(204).end();
     }),
   );

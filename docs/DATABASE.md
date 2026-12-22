@@ -257,7 +257,7 @@ A draft or proposal produced by AI and awaiting user approval.
 | `input` | `{ prompt ≤4000, options, answers[] }` | kept for regenerate/revise; expires with the doc |
 | `brief` | AiBrief | |
 | `draft` | NewTrackerDraft (validated) | `new_tracker` only; editable by the user |
-| `operations` | Operation[] with `id`, `before`, `after`, `accepted` | `modification` (Phase 7) |
+| `draft` (modification) | `{preset, instruction, summary, operations:[{id, op, target:{kind,id,title}\|null, newRef, changes, before, reason}], warnings[], basePlanVersion, entityVersions:{[id]: updatedAt}}` | ✅ Phase 7: resolved operations (ids, never aliases) and the staleness snapshot |
 | `draft` (task_batch) | `{window:{from,to}, generatedThrough, basePlanVersion, tasks:[{ref, milestoneId, title, description, dueDate, estimatedMinutes, priority, completionCriteria, dependsOn[], resources[]}], warnings[]}` | ✅ Phase 5b: the batch's tasks, keyed by `ref`; `basePlanVersion` is the staleness check |
 | `basePlanVersion` | int | staleness check |
 | `entityVersions` | `{ id, updatedAt }[]` | staleness check |

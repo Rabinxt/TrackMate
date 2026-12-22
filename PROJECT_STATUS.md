@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Phase 7 (advanced AI), in progress. Phase 6 committed (`3a62181`); accessibility checks committed separately.
+**Current phase:** Phase 7 (advanced AI), exit criteria met, **awaiting review** (not committed). Phase 6 `3a62181`, accessibility checks `f344959`.
 **Last updated:** 2026-12-22
 
 ---
@@ -22,7 +22,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 5 | Habits & metrics | Check-ins (done/skip, values), timezone-aware streaks and completion rates, metric logging (entries) with aggregation and targets, `habit` and `metric_target` progress models, habits in `/me/today`, interactive habit/metric UI | Tests C, E and F usable day to day; streak/date rules covered by tests | ✅ |
 | 5b | Notes, activity, next batch, manual habits | Notes (safe markdown); activity feed; **next-batch AI task generation** (preview → apply, staleness check); **manual habit and metric create/edit** (and choosing habit/target progress on manual trackers) | A 6-month plan can be extended batch by batch; notes and activity usable; habits and metrics can be set up by hand | ✅ |
 | 6 | Full UI and design system | landing page; app shell + collapsible sidebar; dashboard (summary, cards, search/filter/sort, grid/list); tracker detail tabs; task drawer; calendar; light/dark; responsive; skeletons, empty states, toasts, confirm dialogs; settings pages; **generation progress by step** (Understanding your goal → Building milestones → Planning first tasks) with a **"Still working, Google's AI is busy"** message after 20 s; **leave the page and come back to a finished draft** (generation continues server-side; the draft is resumable from a list of in-progress plans) | Every visible control works; mobile + desktop pass a manual check | ✅ |
-| 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | 🔵 in progress |
+| 7 | Advanced AI | modify proposals (op vocabulary, per-op diff/apply), simplify/harder, recover missed days, explain task, review questions, weekly review, next steps | Every change goes through preview + confirm; completed work can't be altered by AI (tests) | 🟡 review (all met) |
 | 8 | Analytics | progress over time (snapshots), daily/weekly activity, time invested, milestones, category-specific metrics, habit heatmap | Charts only show real data, with honest empty states | ⚪ |
 | 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification); **per-member habit progress on shared trackers** | Role matrix tests pass for every route family | ⚪ |
 | 10 | Hardening | password reset (`authTokens.password_reset`, console mail until a provider is chosen); Playwright §20 suite; a11y pass; performance; error-handling review; security review | §20 acceptance criteria all pass | ⚪ |
@@ -89,6 +89,11 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **Server additions:** background generation job (atomic claim, heartbeat, interrupted-run detection), open-proposals list, `preferences` in `PATCH /users/me`, `POST /users/me/password`, `GET /me/calendar`.
   * **Manual check (live Gemini, Atlas, Sydney, `phase3.tester`, isolated contexts, logged out):** desktop 1280×800: landing → login → quick prompt → generation started, page left at once; the run built the outline, Gemini was busy on the tasks step (shown as "Stopped" with the reason), **Try again** resumed at the tasks step (outline kept) and finished in 9 s (2 milestones, 14 tasks); every tracker tab, the drawer (edit + save + close), milestones, calendar (13 days with tasks), notes, activity, settings tabs, theme (saved to the account and back), sidebar collapse: no console errors, no horizontal overflow. Mobile 390×844 (touch): 17 pages with no horizontal overflow, menu sheet closes on navigation, full-width drawer, dialogs fit, logout from the menu.
   * **Bugs the check found (fixed, with tests):** Escape could be missed right after a dialog opened (listener attached after paint) and was ignored after saving in the drawer (focus fell out of the dialog) → key handling on the dialog plus a document fallback, focus moved before paint; Drafts titles truncated in the narrow column; Today task titles truncated on phones.
+* **Phase 7** 🟡 (awaiting review; not committed).
+  * **Assists (read-only):** explain a task, review questions (task or milestone), weekly review (app-computed stats), next steps; optional question; notes only when ticked. Viewers can use them; "Save as note" for editors. In the AI assistant tab and the task drawer.
+  * **Modifications:** presets (recover missed days, simplify, make it harder) or a custom instruction, optionally scoped to a milestone. Vocabulary: update/create task, update/create milestone, propose removal. Reviewed **side by side** (Current | Proposed) with per-change checkboxes; removals never pre-selected and skipped by "Select all"; a task in a new milestone pulls that milestone in. Applied in one transaction with staleness and locked-work re-checks.
+  * **Safety (tests):** completed/skipped work can't be changed (validator → one repair → 502; re-checked at apply time, e.g. a task completed after the proposal → 409, nothing changed); nothing is deleted except selected removals (soft delete); no ids, emails or (unless asked) notes in prompts; aliases never shown to users; viewers get 403 for changes, strangers 404.
+  * **Exit check:** live Gemini (Atlas, Sydney, `phase3.tester`): "Explain this task" in the drawer (11 s) and a weekly review (5 s) that reflected a task completed minutes earlier. A live "Recover missed days" ran after the only overdue task had been completed: Gemini proposed 5 moves that all matched the plan, and the server dropped them as no-ops. That exposed issues, now fixed with tests: the summary still described those changes and named a task by its alias ("T1"); explanations said "focus task". The account's daily plan-generation quota (10) was then used up, so the apply flow was checked in the browser against the offline e2e server: side-by-side review (desktop and 390 px, no overflow), 2 changes applied, the completed task unchanged, activity logged. Accessibility checks now include the assistant tab, an answer and an open review: 10/10 pass in light and dark.
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
@@ -133,6 +138,9 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| P7a | 2026-12-23 | Modifications count against the daily plan-generation quota; assists against requests | Phase 7 |
+| P7b | 2026-12-23 | Modifications have their own routes (`/api/ai/modifications/*`); changes are selected or skipped, not edited inline | Phase 7 |
+| P7c | 2026-12-23 | Model text shown to users has aliases replaced by titles on the server; all-no-op proposals say the plan already matches | Phase 7 |
 | P6a | 2026-12-23 | Outline + first tasks run as a server-side job polled by the client (resumable drafts); intake stays a request | Phase 6 |
 | P6b | 2026-12-23 | Own small design-system components (modal, toasts, confirm) instead of Radix/sonner; route-backed tabs; task drawer as a route | Phase 6 |
 | P6c | 2026-12-23 | Password change keeps the current session and revokes the others | Phase 6 |
@@ -171,6 +179,8 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 * The 12-week habit grid leaves days before a habit started blank (deliberate: they are not misses).
 * Client bundle: the main chunk is ~530 kB (164 kB gzip), mostly shared schemas + React; worth splitting `@trackmate/shared` imports later.
 * Not built yet (later phases, no dead links): shared/friends (9), analytics (8), AI assist/modify (7), username change, notification settings, task understanding rating.
+* Phase 7 is **not committed yet**. The live check completed "Study the CIA Triad" on `phase3.tester`'s first cybersecurity tracker and used that account's plan-generation quota for the day.
+* An API dev server (`tsx watch`, port 5000) that I did not start was running during Phase 7; I left it running.
 * The Phase 6 check left a "Touch Typing Mastery" draft (ready, unsaved; it expires in 7 days) on `phase3.tester`.
 * Task dependencies are informational in Phase 3: completing a task with unfinished dependencies is allowed.
 * Atlas ping is ≈250 ms (the cluster region is probably far from Sydney). Worth checking the region before Phase 3 adds real queries.
@@ -182,6 +192,12 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 ---
 
 ## Change log
+### 2026-12-23, Phase 7 (AI assist and modify)
+* Shared: `ai/assist.ts` (assist/modify request and output schemas, `validateModification`, proposal DTO, apply schema).
+* Server: `services/ai/{contextBuilder,assistService,modifyService}.ts`, prompts `assist-v1`/`modify-v1`, planner `assist`/`modify`, `aiStep` steps (modify counts as a generation), routes in `routes/planning.ts` (with the AI burst limit, also added to task batches), offline answers in `FixtureProvider`, `metricSummaries` moved to `trackingData`.
+* Client: `components/ai/{AssistantPanel,ModificationReview}.tsx`, `hooks/useAssistant.ts`, `services/api/assistant.ts`, AI assistant tab, drawer "AI help".
+* Tests: **449 passing**: shared 129 (+4 safety rules), server 268 (+8 assists/modifications incl. alias and no-op handling, +1 offline AI), client 52 (+5); accessibility 10/10. Typecheck, lint and format clean.
+
 ### 2026-12-23, Accessibility checks (after Phase 6)
 * Added `@playwright/test` 1.66.1 and `@axe-core/playwright` 4.14.1 (root dev dependencies), `playwright.config.ts`, `e2e/a11y.spec.ts`, `e2e/tsconfig.json` (part of `npm run typecheck`), `server/scripts/e2eServer.ts` (`npm run e2e:server`), root `npm run test:a11y`.
 * Fixes: `MonthCalendar` (rows/gridcells, sr-only day names), colour tokens (`success-strong`, `warning-strong`, `destructive-foreground`), underlined in-text links, drawer markup, `useNotify` for mutation toasts.

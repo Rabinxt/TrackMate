@@ -13,7 +13,13 @@ import {
   type Metric,
   type MetricPoint,
 } from '@trackmate/shared';
-import { Entry, type EntryDoc, type HabitDoc, type TrackerMetric } from '../../models/index.js';
+import {
+  Entry,
+  type EntryDoc,
+  type HabitDoc,
+  type TrackerDoc,
+  type TrackerMetric,
+} from '../../models/index.js';
 import { AppError } from '../../utils/appError.js';
 
 export interface StoredValue {
@@ -166,4 +172,12 @@ export function metricSummary(m: TrackerMetric, points: MetricPoint[] | undefine
     current: current === null ? null : Math.round((current / scale) * 100) / 100,
     progress,
   };
+}
+
+/** Live metrics of a tracker with totals and target progress (display units). */
+export async function metricSummaries(tracker: Pick<TrackerDoc, '_id' | 'configuration'>) {
+  const defs = (tracker.configuration.metrics ?? []).filter((m) => !m.archivedAt);
+  if (!defs.length) return [];
+  const points = await metricPoints(tracker._id);
+  return defs.map((m) => metricSummary(m, points.get(m.key)));
 }

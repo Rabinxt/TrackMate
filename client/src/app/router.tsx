@@ -63,6 +63,7 @@ export const routes: RouteObject[] = [
           { path: 'calendar', ...page(tracker, 'CalendarTab') },
           { path: 'notes', ...page(tracker, 'NotesTab') },
           { path: 'activity', ...page(tracker, 'ActivityTab') },
+          { path: 'assistant', ...page(tracker, 'AssistantTab') },
           { path: 'settings', ...page(tracker, 'SettingsTab') },
         ],
       },

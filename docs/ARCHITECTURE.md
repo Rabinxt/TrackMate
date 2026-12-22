@@ -385,6 +385,14 @@ The UI shows a per-operation diff (old → new) with checkboxes. Apply runs the 
 
 Explain task, review questions, weekly review and next steps go through `POST /api/trackers/:id/ai/assist` with a `kind`. They return structured text (`title`, `markdown`, optional `items`) and **write nothing**. The user can "Save as note", which goes through the normal Notes API. Weekly review gets server-computed stats as input; Gemini interprets the numbers but never calculates them. The MVP is **single-turn and read-only**, with no stored chat history (Q5, decided).
 
+### 5.7a As built (Phase 7)
+* **Context** (`services/ai/contextBuilder.ts`): tracker meta and engine numbers, milestones (`M#`), up to 60 open tasks and 15 recent completed ones marked `LOCKED` (`T#`), a focus task or milestone, app-computed weekly stats for the weekly review, and notes only with `includeNotes`. Dates are offsets from the user's today ("due +3", "due -2 (overdue)"). Aliases map to ids on the server; any alias left in model text shown to the user is replaced with the item's title (`humanize`).
+* **Prompts:** `assist-v1` (light model) and `modify-v1` (main model). User text is wrapped as data (`<user_question>`, `<user_instruction>`, `<notes>`).
+* **Validation** (`shared/ai/assist.ts`, `validateModification`): locked work, removals only for not-started tasks, unknown aliases, no-op updates, duplicate targets, dates past the target, new-milestone refs. Errors get one repair, then 502.
+* **Apply** (`services/ai/modifyService.ts`): one transaction with the claim, plan-version and per-entity `updatedAt` staleness checks, a re-check of locked work, and the date range; new milestones are created first so tasks can join them.
+* **UI:** an "AI assistant" tab (ask for help: every member; "Change the plan": editors) and "Explain this task" / "Review questions" in the task drawer. The review shows each change as **Current | Proposed** side by side (stacked on phones); removals are never pre-selected and "Select all" skips them; a task in a new milestone selects that milestone.
+* **Offline:** `AI_PROVIDER=fake` answers assists and modifications deterministically from the context (the e2e server and local dev use it).
+
 ### 5.8 Reliability and cost
 
 * **Retry policy** (decided after Phase 2, when 31–37% of free-tier calls got 503s; `server/src/services/gemini/pipeline.ts`):

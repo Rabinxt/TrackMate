@@ -28,7 +28,7 @@ export interface AiRouteDeps extends RouteDeps {
 }
 
 /** Per-user burst limit on AI calls (after auth, so the key is the user, not the IP). */
-function aiBurstLimiter(cfg: LimitConfig): RequestHandler {
+export function aiBurstLimiter(cfg: LimitConfig): RequestHandler {
   return rateLimit({
     windowMs: cfg.windowMs,
     limit: cfg.limit,

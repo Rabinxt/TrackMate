@@ -3,6 +3,14 @@
  * Each step is one short, validated structured call. Nothing here touches the database.
  */
 import {
+  AssistOutputSchema,
+  ModifyOutputSchema,
+  validateModification,
+  type AssistKind,
+  type AssistOutput,
+  type ModifyContext,
+  type ModifyOutput,
+  type ModifyPreset,
   firstBatchWeeks,
   IntakeOutputSchema,
   OutlineOutputSchema,
@@ -26,6 +34,8 @@ import {
   type IntakeInput,
 } from './prompts/intake.js';
 import { buildOutlineInput, OUTLINE_PROMPT_VERSION, OUTLINE_SYSTEM } from './prompts/outline.js';
+import { ASSIST_PROMPT_VERSION, ASSIST_SYSTEM, buildAssistInput } from './prompts/assist.js';
+import { buildModifyInput, MODIFY_PROMPT_VERSION, MODIFY_SYSTEM } from './prompts/modify.js';
 import {
   buildTaskBatchInput,
   TASK_BATCH_PROMPT_VERSION,
@@ -52,6 +62,8 @@ export const PROMPT_VERSIONS = {
   intake: INTAKE_PROMPT_VERSION,
   outline: OUTLINE_PROMPT_VERSION,
   task_batch: TASK_BATCH_PROMPT_VERSION,
+  assist: ASSIST_PROMPT_VERSION,
+  modify: MODIFY_PROMPT_VERSION,
 } as const;
 
 export class Planner {
@@ -147,6 +159,55 @@ export class Planner {
       },
     });
     return { ...result, window };
+  }
+
+  /** Read-only assist (explain, review questions, weekly review, next steps). Light model. */
+  assist(i: {
+    kind: AssistKind;
+    context: string;
+    question?: string | undefined;
+  }): Promise<PipelineResult<AssistOutput>> {
+    return runStructured({
+      retry: { ...this.config.retry, stepDeadlineMs: this.config.timeoutMs },
+      logger: this.config.logger,
+      provider: this.provider,
+      schema: AssistOutputSchema,
+      semantic: () => [],
+      request: {
+        task: 'assist',
+        model: this.config.modelLight,
+        system: ASSIST_SYSTEM,
+        input: buildAssistInput(i),
+        maxOutputTokens: 4096,
+        temperature: this.config.temperature,
+        thinking: 'low',
+      },
+    });
+  }
+
+  /** A modification proposal: typed operations on aliases, checked against the safety rules. */
+  modify(i: {
+    preset: ModifyPreset;
+    context: string;
+    instruction?: string | undefined;
+    validation: ModifyContext;
+  }): Promise<PipelineResult<ModifyOutput>> {
+    return runStructured({
+      retry: { ...this.config.retry, stepDeadlineMs: this.config.timeoutMs },
+      logger: this.config.logger,
+      provider: this.provider,
+      schema: ModifyOutputSchema,
+      semantic: (o) => validateModification(o, i.validation),
+      request: {
+        task: 'modify',
+        model: this.config.model,
+        system: MODIFY_SYSTEM,
+        input: buildModifyInput({ ...i, maxOffset: i.validation.maxOffset }),
+        maxOutputTokens: 8192,
+        temperature: this.config.temperature,
+        thinking: this.config.thinking,
+      },
+    });
   }
 }
 

@@ -164,17 +164,18 @@ export async function aiStep<T>(
   deps: AiServiceDeps,
   actor: Actor,
   proposalId: Types.ObjectId | null,
-  step: 'intake' | 'outline' | 'task_batch',
+  step: 'intake' | 'outline' | 'task_batch' | 'assist' | 'modify',
   now: Date,
   run: (planner: Planner) => Promise<T>,
 ): Promise<T> {
   const planner = requirePlanner(deps);
-  await assertQuota(actor, deps.quotas, step === 'outline' ? 'generation' : 'request', now);
+  const heavy = step === 'outline' || step === 'modify';
+  await assertQuota(actor, deps.quotas, heavy ? 'generation' : 'request', now);
   const ctx = {
     actor,
     proposalId,
     requestType: step,
-    model: step === 'intake' ? planner.models.light : planner.models.main,
+    model: step === 'intake' || step === 'assist' ? planner.models.light : planner.models.main,
     promptVersion: PROMPT_VERSIONS[step],
   };
   try {

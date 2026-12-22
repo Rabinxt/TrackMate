@@ -4,6 +4,7 @@ import { Check, ListChecks, Milestone as MilestoneIcon, Pencil, Trash2 } from 'l
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ActivityPanel } from '@/components/activity/ActivityPanel';
+import { AssistantPanel } from '@/components/ai/AssistantPanel';
 import { MonthCalendar } from '@/components/calendar/MonthCalendar';
 import { HabitCard } from '@/components/habits/HabitCard';
 import { ProgressSettings } from '@/components/habits/HabitSetup';
@@ -531,6 +532,18 @@ export function NotesTab() {
 export function ActivityTab() {
   const { detail } = useTrackerContext();
   return <ActivityPanel trackerId={detail.tracker.id} />;
+}
+
+export function AssistantTab() {
+  const { detail, tasks, canEdit } = useTrackerContext();
+  return (
+    <AssistantPanel
+      trackerId={detail.tracker.id}
+      tasks={tasks}
+      milestones={detail.milestones}
+      canEdit={canEdit}
+    />
+  );
 }
 
 export function SettingsTab() {
