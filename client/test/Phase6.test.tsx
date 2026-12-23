@@ -369,9 +369,11 @@ describe('calendar', () => {
     renderAt('/app/calendar');
     const grid = await screen.findByRole('grid', { name: 'Calendar for January 2027' });
     fireEvent.click(
-      await within(grid).findByRole('button', { name: /(8 January|January 8): 1 task, 1 habit/ }),
+      // The app's fixed date style, whatever the browser locale (jsdom runs en-US).
+      await within(grid).findByRole('button', { name: /^Friday 8 January: 1 task, 1 habit/ }),
     );
     const day = screen.getByRole('region', { name: 'Selected day 2027-01-08' });
+    expect(within(day).getByRole('heading', { level: 3 })).toHaveTextContent(/^Friday 8 January$/);
     expect(await within(day).findByRole('link', { name: 'Grep practice' })).toHaveAttribute(
       'href',
       '/app/trackers/t1/tasks/a',

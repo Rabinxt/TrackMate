@@ -14,6 +14,7 @@ import { useMe } from '@/hooks/useAuth';
 import { useCalendar } from '@/hooks/usePlanning';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
+import { formatLongDay } from '@/utils/time';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const monthStart = (d: string) => `${d.slice(0, 7)}-01`;
@@ -22,19 +23,12 @@ const shiftMonth = (first: string, by: number) => {
   const t = new Date(Date.UTC(y, m - 1 + by, 1));
   return t.toISOString().slice(0, 10);
 };
+// The app's fixed date style ("January 2027", "Friday 8 January"), never the browser locale.
 const monthLabel = (first: string) =>
-  new Date(`${first}T00:00:00Z`).toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-const dayLabel = (d: string) =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  });
+  new Intl.DateTimeFormat('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${first}T00:00:00Z`),
+  );
+const dayLabel = (d: string) => formatLongDay(d);
 
 const HABIT_STYLE: Record<CalendarData['habits'][number]['days'][number]['state'], string> = {
   done: 'bg-success',
