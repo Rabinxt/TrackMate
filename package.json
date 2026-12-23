@@ -8,7 +8,7 @@
     "client"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12 <23"
   },
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,magenta \"npm run dev -w @trackmate/server\" \"npm run dev -w @trackmate/client\"",

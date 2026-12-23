@@ -58,6 +58,32 @@ describe('parseEnv', () => {
     expect(env.SERVE_CLIENT).toBe(true);
   });
 
+  it('SMTP needs host, user, password and a sender; port defaults to 587', () => {
+    const smtp = { ...base, MAIL_TRANSPORT: 'smtp' };
+    const issues = issuesOf(() => parseEnv(smtp)).join();
+    for (const k of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'])
+      expect(issues).toContain(k);
+    const env = parseEnv({
+      ...smtp,
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_USER: 'u',
+      SMTP_PASS: 'p',
+      MAIL_FROM: 'TrackMate <no-reply@example.com>',
+    });
+    expect(env.SMTP_PORT).toBe(587);
+    expect(
+      parseEnv({
+        ...smtp,
+        NODE_ENV: 'production',
+        APP_ORIGIN: 'https://app.example',
+        SMTP_HOST: 'h',
+        SMTP_USER: 'u',
+        SMTP_PASS: 'p',
+        MAIL_FROM: 'a@b.c',
+      }).MAIL_TRANSPORT,
+    ).toBe('smtp');
+  });
+
   it('never allows console mail in production (it would log password-reset links)', () => {
     const prod = { ...base, NODE_ENV: 'production', APP_ORIGIN: 'https://app.example' };
     expect(issuesOf(() => parseEnv(prod)).join()).toContain('MAIL_TRANSPORT');

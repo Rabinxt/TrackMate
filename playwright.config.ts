@@ -9,6 +9,8 @@ import { defineConfig, devices } from '@playwright/test';
  *   npm run test:e2e    the §20 acceptance flow, on desktop and on a phone viewport
  */
 const PORT = 4173;
+/** E2E_BASE_URL: run against an already running app (e.g. production) instead of the e2e server. */
+const EXTERNAL = process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -18,7 +20,7 @@ export default defineConfig({
   reporter: [['list']],
   timeout: 60_000,
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: EXTERNAL ?? `http://localhost:${PORT}`,
     channel: 'chromium-headless-shell',
     timezoneId: 'UTC',
     // Fail fast on a wrong selector instead of waiting out the whole test.
@@ -39,11 +41,13 @@ export default defineConfig({
     // Pixel 7: a phone viewport with touch, still Chromium.
     { name: 'mobile', testMatch: /acceptance\.spec\.ts/, use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: 'npm run build -w @trackmate/client && npm run e2e:server -w @trackmate/server',
-    url: `http://localhost:${PORT}/api/health/ready`,
-    timeout: 180_000,
-    reuseExistingServer: false,
-    env: { E2E_PORT: String(PORT), LOG_LEVEL: 'warn' },
-  },
+  webServer: EXTERNAL
+    ? undefined
+    : {
+        command: 'npm run build -w @trackmate/client && npm run e2e:server -w @trackmate/server',
+        url: `http://localhost:${PORT}/api/health/ready`,
+        timeout: 180_000,
+        reuseExistingServer: false,
+        env: { E2E_PORT: String(PORT), LOG_LEVEL: 'warn' },
+      },
 });

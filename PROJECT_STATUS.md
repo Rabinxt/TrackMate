@@ -3,7 +3,7 @@
 The living record of what has been done, what is next, and why. Read this first in every session.
 Spec: [PROJECT_PLAN.md](PROJECT_PLAN.md) (not edited; this file replaces the "update PROJECT_PLAN.md" steps). Design: [docs/](docs/).
 
-**Current phase:** Visual redesign (direction B, "Line") stages 1–3 and the 3D landing hero **awaiting review** (not committed). Phase 11 (deployment) paused by the user. Phase 10 `0bc961e`, design proposals `6cab912`. Pending: the live "Recover missed days" check after 9:32 pm 23 Dec Sydney, as a separate report.
+**Current phase:** Tracker creation rework (manual first, JSON import, AI optional), in progress. Phase 11 (deployment) **paused by the user**, prepared up to the first real deploy (accounts still to be created). The live "Recover missed days" check runs after 10:32 UTC 23 Dec (separate report).
 **Last updated:** 2026-12-22
 
 ---
@@ -26,7 +26,7 @@ The order follows decision D4 rather than the spec's §17 numbering (the spec pu
 | 8 | Analytics | progress over time (snapshots), daily/weekly activity, time invested, milestones, category-specific metrics, habit heatmap | Charts only show real data, with honest empty states | ✅ |
 | 9 | Sharing and friends | usernames/profiles, friend requests, invitations (link + username), members/roles, shared views, activity feed, audit; creates the deferred `invitations`, `friendships`, `authTokens` (email verification); **per-member habit progress on shared trackers** | Role matrix tests pass for every route family | ✅ committed `11a7e81` (friends deferred) |
 | 10 | Hardening | password reset (`authTokens.password_reset`, console mail until a provider is chosen); Playwright §20 suite; a11y pass; performance; error-handling review; security review | §20 acceptance criteria all pass | 🟡 review (all met) |
-| 11 | Deployment | single Render service + Atlas; email provider (B1) and paid Gemini key (B2); env, HTTPS, secure cookies, health checks, logging, error monitoring, deployment guide | Production smoke test of the §20 flow | ⚪ |
+| 11 | Deployment | single Render service + Atlas; email provider (B1) and paid Gemini key (B2); env, HTTPS, secure cookies, health checks, logging, error monitoring, deployment guide | Production smoke test of the §20 flow | 🔵 prepared; waiting for accounts |
 
 Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done (tested) · 🔴 blocked
 
@@ -126,6 +126,14 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
   * **3D landing hero** (`three@0.187.0`, `@react-three/fiber@9.8.2`, `@react-three/drei@10.7.9`, `@types/three` pinned by an npm override): tracker lines as a transit network that draws in and slowly turns, in the Line palette for both themes (colours read from the theme tokens, updated on theme change). Lazy: only `/` loads it, and only when the device qualifies; prefers-reduced-motion, no WebGL, ≤2 CPU cores, ≤2 GB memory or Save-Data get the static SVG map of the same network (also the loading fallback); persistent slow frames switch to the SVG too. Renders only while on screen and while the tab is visible (measured: 61 frames/s visible, 0 off screen, 0 with the tab hidden); pixel ratio capped at 2 (measured 2.0 on a 2.625 screen) and dropped to 1 if frames slow down; 60 fps with the CPU throttled 4× and 6× on a phone viewport (p95 frame 16.8 ms; the GPU isn't throttled by that emulation). The picture is aria-hidden; the hero text carries the meaning.
   * **Bundle** (gzip): every page 237.3 → 222.2 kB (−15.1 kB: the catch-all vendor chunk was removed, so pages no longer load libraries they don't use); the 3D scene is its own lazy chunk of 240.7 kB (917.6 kB raw), downloaded only on the landing page by capable devices; landing page 2.3 → 3.5 kB; total 297.6 → 546.5 kB. No eager chunk contains Three.js (checked in the build and by watching requests on other pages).
   * **Verified:** 505 tests; accessibility 14/14; e2e 6/6 (desktop and phone, motion on); typecheck, lint, format clean; no horizontal scroll on any captured page; no page errors. Screenshots: `docs/design/stage2/` and `docs/design/stage3/` (not committed).
+* **Phase 11** ⏸ paused by the user (prepared, not deployed; committed).
+  * `render.yaml` blueprint: one Starter web service in Singapore (pair Atlas AWS ap-southeast-1), build `npm ci --include=dev && npm run build`, start `npm start`, health check `/api/health/ready`, `autoDeploy: false`; secrets `sync: false` (entered in Render, never in git); `.node-version` 22 and `engines`.
+  * SMTP email (`nodemailer@10.6.4`, provider-neutral: Resend, Postmark, Brevo, SES…): `MAIL_TRANSPORT=smtp` + `SMTP_*`/`MAIL_FROM`, validated at boot, connection verified at startup (warning only). Tests with nodemailer's JSON transport.
+  * Compression (`compression@1.8.2`): brotli/gzip for API and assets (the lazy 3D chunk 918 → ~241 kB on the wire); tested.
+  * The §20 suite runs against any URL (`E2E_BASE_URL`), for the production smoke test (exit criterion).
+  * **Verified locally in production mode** (compiled server, `NODE_ENV=production`, in-memory replica set, fake AI, mail disabled): health ready; CSP/HSTS headers; `__Host-` Secure HttpOnly SameSite=Lax cookie; immutable assets with brotli; §20 flow passed on desktop and phone.
+  * `docs/DEPLOYMENT.md`: accounts, settings table, Atlas access via Render's outbound IPs, first deploy and smoke test, rollback, logs, costs.
+  * **Owner to do before the first deploy:** Render account; Atlas production project + cluster (ap-southeast-1) + least-privilege user + network access; paid Gemini key (B2); email provider with a verified domain (B1). Decisions: Render plan (Starter recommended), error monitoring (logs only vs an error tracker), custom domain.
 
 ## Pending (next up)
 * **Benchmark Flash vs Flash-Lite on a paid key (3+ runs each) before real users.**
@@ -170,6 +178,8 @@ Legend: ⚪ not started · 🔵 in progress · 🟡 awaiting review · ✅ done 
 | A8 | 2026-12-22 | `username` added to users (needed for friends by username) | Phase 0 |
 | R1 | 2026-12-22 | A milestone's derived progress is capped at 99% until generated tasks cover its whole date range (`generatedThrough ≥ dueDate ?? targetDate`), unless manually completed. Required tests listed in ARCHITECTURE §2.2 | Review |
 | R2 | 2026-12-22 | `invitations`, `friendships` and `authTokens` (email-verify) are documented but deferred to Phase 9; `password_reset` follows in Phase 10 | Review |
+| D11a | 2026-12-23 | Email through SMTP (provider-neutral) rather than one provider's SDK | Phase 11 |
+| D11b | 2026-12-23 | Render Singapore + Atlas ap-southeast-1 (same region; closest to Sydney); Starter plan recommended (no cold starts) | Phase 11 (owner to confirm) |
 | R2 | 2026-12-23 | One 3D piece only (landing hero, Three.js via R3F/drei, lazy and capability-gated); app charts stay SVG + Motion | User |
 | R1 | 2026-12-23 | Redesign direction B "Line"; Motion (`motion@15.0.2`, pinned to a release over two weeks old) for animation; fonts self-hosted via `@fontsource-variable` (no third-party requests, CSP stays 'self'); the accessibility suite runs with reduced motion (checks settled pages), the e2e suite with motion on | User / redesign |
 | P10a | 2026-12-23 | Production never uses console mail (it would log reset links). Until an email provider is chosen (B1) production runs `MAIL_TRANSPORT=disabled`: "Forgot password" says it isn't set up | Phase 10 |

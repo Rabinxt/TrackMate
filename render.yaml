@@ -1,0 +1,60 @@
+# Render Blueprint: one web service serving the API and the built client (decision Q1).
+# Secrets are `sync: false`: Render asks for them in the dashboard; they never live in git.
+# Nothing here deploys by itself: `autoDeploy: false`, deploys are started from the dashboard.
+services:
+  - type: web
+    name: trackmate
+    runtime: node
+    # Must be the same region as the Atlas cluster (each DB round trip ~1–2 ms instead of ~235 ms).
+    # Singapore is Render's closest region to Sydney; pair it with Atlas AWS ap-southeast-1.
+    region: singapore
+    # Starter (paid) does not sleep; the free plan spins down after idle (cold starts, R13).
+    plan: starter
+    # Dev dependencies (TypeScript, Vite) are needed to build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Builds skip the ~100 MB MongoDB download of mongodb-memory-server (tests only).
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: '1'
+      # The public URL, e.g. https://trackmate.onrender.com or your custom domain (no trailing slash).
+      - key: APP_ORIGIN
+        sync: false
+      # Atlas production cluster (a separate project from development), least-privilege user.
+      - key: MONGODB_URI
+        sync: false
+      # Render sits behind one proxy hop: the real client IP for rate limits.
+      - key: TRUST_PROXY
+        value: '1'
+      - key: AI_PROVIDER
+        value: gemini
+      # Paid-tier key (blocker B2): free-tier prompts may be used by Google to improve products.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_MODEL_LIGHT
+        value: gemini-3.5-flash-lite
+      - key: AI_QUOTA_GENERATIONS
+        value: '10'
+      - key: AI_QUOTA_REQUESTS
+        value: '60'
+      # Email (blocker B1): any provider's SMTP relay. Use `disabled` until it is set up.
+      - key: MAIL_TRANSPORT
+        value: smtp
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: '587'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: LOG_LEVEL
+        value: info

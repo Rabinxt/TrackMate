@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp, defaultApiConfig } from './app.js';
-import { consoleMailer, disabledMailer } from './services/mail/mailer.js';
+import nodemailer from 'nodemailer';
+import { consoleMailer, disabledMailer, smtpMailer, type Mailer } from './services/mail/mailer.js';
 import { FixtureProvider } from './services/gemini/fixtureProvider.js';
 import { GeminiProvider } from './services/gemini/geminiProvider.js';
 import { Planner, PROMPT_SET } from './services/gemini/planner.js';
@@ -45,6 +46,23 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  let mailer: Mailer = env.MAIL_TRANSPORT === 'console' ? consoleMailer() : disabledMailer;
+  if (env.MAIL_TRANSPORT === 'smtp') {
+    const transport = nodemailer.createTransport({
+      host: env.SMTP_HOST!,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_PORT === 465, // 465: TLS from the start; 587: STARTTLS
+      requireTLS: env.SMTP_PORT !== 465,
+      auth: { user: env.SMTP_USER!, pass: env.SMTP_PASS! },
+    });
+    mailer = smtpMailer(transport, env.MAIL_FROM!);
+    // Report a bad configuration at startup without blocking it (mail is not on the hot path).
+    transport.verify().then(
+      () => logger.info({ host: env.SMTP_HOST }, 'SMTP connection verified'),
+      (err: unknown) => logger.warn({ err, host: env.SMTP_HOST }, 'SMTP connection check failed'),
+    );
+  }
+
   const serverDir = path.dirname(fileURLToPath(import.meta.url));
   const app = createApp({
     logger,
@@ -79,7 +97,7 @@ async function main(): Promise<void> {
         burst: { windowMs: 60_000, limit: 10 },
       },
       appOrigin: env.APP_ORIGIN,
-      mailer: env.MAIL_TRANSPORT === 'console' ? consoleMailer() : disabledMailer,
+      mailer,
       trustProxy: env.TRUST_PROXY || false,
       auth: {
         cookieName: env.NODE_ENV === 'production' ? '__Host-tm_session' : 'tm_session',

@@ -28,7 +28,14 @@ const EnvSchema = z
     /** Fixture folder for AI_PROVIDER=fake (defaults to the current recorded prompt set). */
     AI_FIXTURES_DIR: z.string().min(1).optional(),
     /** `console` prints mail (development only); `disabled` turns password reset off (B1 pending). */
-    MAIL_TRANSPORT: z.enum(['console', 'disabled']).default('console'),
+    MAIL_TRANSPORT: z.enum(['console', 'smtp', 'disabled']).default('console'),
+    /** SMTP (MAIL_TRANSPORT=smtp): any provider's SMTP relay. */
+    SMTP_HOST: z.string().min(1).optional(),
+    SMTP_PORT: int(1, 65535).default(587),
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASS: z.string().min(1).optional(),
+    /** Sender, e.g. "TrackMate <no-reply@your-domain>" (the domain must be verified with the provider). */
+    MAIL_FROM: z.string().min(3).optional(),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -43,6 +50,17 @@ const EnvSchema = z
             code: 'custom',
             path: [key],
             message: `${key} is required when AI_PROVIDER=gemini`,
+          });
+        }
+      }
+    }
+    if (env.MAIL_TRANSPORT === 'smtp') {
+      for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when MAIL_TRANSPORT=smtp`,
           });
         }
       }

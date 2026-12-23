@@ -20,6 +20,8 @@ beforeAll(() => {
   writeFileSync(path.join(dist, 'index.html'), '<!doctype html><div id="root"></div>');
   writeFileSync(path.join(dist, 'assets', 'app-abc123.js'), 'console.log(1)');
   writeFileSync(path.join(dist, 'favicon.svg'), '<svg/>');
+  // A large, compressible chunk (like the lazy 3D scene) and a tiny one.
+  writeFileSync(path.join(dist, 'assets', 'big-def456.js'), 'const x = 1; '.repeat(5000));
 });
 
 afterAll(() => rmSync(dist, { recursive: true, force: true }));
@@ -39,6 +41,24 @@ describe('client serving', () => {
   it('serves hashed assets as immutable', async () => {
     const res = await request(app()).get('/assets/app-abc123.js').expect(200);
     expect(res.headers['cache-control']).toContain('immutable');
+  });
+
+  it('compresses large responses when the browser accepts it, and leaves tiny ones alone', async () => {
+    const big = await request(app())
+      .get('/assets/big-def456.js')
+      .set('Accept-Encoding', 'gzip')
+      .expect(200);
+    expect(big.headers['content-encoding']).toBe('gzip');
+    expect(big.headers['cache-control']).toContain('immutable');
+    const tiny = await request(app())
+      .get('/assets/app-abc123.js')
+      .set('Accept-Encoding', 'gzip')
+      .expect(200);
+    expect(tiny.headers['content-encoding']).toBeUndefined();
+    const plain = await request(app())
+      .get('/assets/big-def456.js')
+      .set('Accept-Encoding', 'identity');
+    expect(plain.headers['content-encoding']).toBeUndefined();
   });
 
   it('404s for missing assets instead of returning index.html', async () => {

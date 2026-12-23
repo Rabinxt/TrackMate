@@ -1,8 +1,10 @@
 /**
- * Outgoing email (Phase 10). Until a provider is chosen (blocker B1), development prints mail to
- * the console; production refuses to start with the console transport (see config/env.ts), so
- * reset links never end up in production logs.
+ * Outgoing email (Phase 10; SMTP added in Phase 11). Development prints mail to the console;
+ * production refuses the console transport (see config/env.ts), so reset links never end up in
+ * logs. Production uses SMTP, which every common provider offers (Resend, Postmark, Brevo, SES…),
+ * so choosing or changing a provider is configuration only.
  */
+import type { Transporter } from 'nodemailer';
 export interface MailMessage {
   to: string;
   subject: string;
@@ -30,6 +32,15 @@ export function consoleMailer(write: (s: string) => void = (s) => process.stdout
         ].join('\n'),
       );
       return Promise.resolve();
+    },
+  };
+}
+
+/** Sends through an SMTP transport (nodemailer). Delivery errors reach the caller. */
+export function smtpMailer(transport: Transporter, from: string): Mailer {
+  return {
+    async send(m) {
+      await transport.sendMail({ from, to: m.to, subject: m.subject, text: m.text });
     },
   };
 }

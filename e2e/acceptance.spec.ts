@@ -10,6 +10,13 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 const CONTROL = 'http://127.0.0.1:4174'; // e2eServer test control (AI outage switch, mail)
+/**
+ * Where the app runs. Default: the local e2e server. Set E2E_BASE_URL to run the §20 flow against
+ * a deployed app (Phase 11 production smoke test); tests that need the e2e server's control port
+ * (simulated AI outage, reading sent mail) are skipped there, with the reason.
+ */
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:4173';
+const EXTERNAL = !!process.env.E2E_BASE_URL;
 const PASSWORD = 'acceptance pass 1234';
 const PROMPT =
   'I want to learn cybersecurity from zero. I can study one hour every day. Create a six-month learning roadmap with practical exercises, weekly milestones and daily tasks.';
@@ -35,7 +42,7 @@ test.beforeEach(({ page }) => {
   watch(page);
 });
 test.afterEach(async ({ request }) => {
-  await request.post(`${CONTROL}/ai/up`);
+  if (!EXTERNAL) await request.post(`${CONTROL}/ai/up`);
   expect(consoleProblems, 'page or console errors').toEqual([]);
 });
 
@@ -236,7 +243,7 @@ async function strangerCannotSee(
   trackerId: string,
   title: string,
 ) {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:4173' });
+  const ctx = await browser.newContext({ baseURL: BASE });
   const page = await ctx.newPage();
   watch(page);
   await register(page, newUser(project));
@@ -254,6 +261,7 @@ test('§20.18: the app stays usable while the AI is unavailable', async ({
   page,
   request,
 }, info) => {
+  test.skip(EXTERNAL, 'needs the e2e server control port (simulated outage / sent mail)');
   test.setTimeout(120_000);
   await register(page, newUser(info.project.name));
   await request.post(`${CONTROL}/ai/down`);
@@ -277,7 +285,7 @@ test('§20.18: the app stays usable while the AI is unavailable', async ({
         category: 'learning',
         startDate: new Date().toISOString().slice(0, 10),
       },
-      headers: { Origin: 'http://localhost:4173', 'X-Requested-With': 'trackmate' },
+      headers: { Origin: BASE, 'X-Requested-With': 'trackmate' },
     });
     expect(res.status()).toBe(201);
     const id = ((await res.json()) as { data: { id: string } }).data.id;
@@ -306,6 +314,7 @@ test('§20.18: the app stays usable while the AI is unavailable', async ({
 });
 
 test('password reset by email (Phase 10)', async ({ page, request }, info) => {
+  test.skip(EXTERNAL, 'needs the e2e server control port (simulated outage / sent mail)');
   const u = newUser(info.project.name);
   await register(page, u);
   await logOut(page);

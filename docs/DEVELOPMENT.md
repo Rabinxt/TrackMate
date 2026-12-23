@@ -44,7 +44,7 @@ Open http://localhost:5173. The System status card should show API, Database (re
 | `AI_QUOTA_GENERATIONS` / `AI_QUOTA_REQUESTS` | `10` / `60` | per user per rolling 24 h: outline generations (new plans and "improve") / all AI calls. Failed calls with no response don't count |
 | `AI_FIXTURES_DIR` | unset | `AI_PROVIDER=fake` replays recorded Gemini outputs; defaults to `server/test/fixtures/ai/gemini-3.5-flash-lite/<current prompt set>` |
 | `AI_PRICING_JSON` | unset | optional; enables cost estimates |
-| `MAIL_TRANSPORT` | `console` | `console` prints emails (password-reset links) to the terminal: development only, production refuses it. `disabled` turns password reset off with a clear message. A real provider is chosen before deployment (B1) |
+| `MAIL_TRANSPORT` | `console` | `console` prints emails (password-reset links) to the terminal: development only, production refuses it. `smtp` sends through any provider's SMTP relay (`SMTP_HOST`, `SMTP_PORT` 587, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, all required with smtp). `disabled` turns password reset off with a clear message |
 | `TRUST_PROXY` | 1 in production, else 0 | Proxy hops in front of the API (Render: 1). With 0, `X-Forwarded-For` is ignored for rate limits |
 | `LOG_LEVEL` | `info` | |
 
@@ -61,6 +61,7 @@ The client has no secrets. Its only env is `VITE_APP_NAME` (branding), and the A
 | `npm test` | Vitest in each workspace. Server API tests use an in-memory replica set and a pinned clock (`server/test/helpers/api.ts`). Set `TEST_LOG=error` to see server logs from failing API tests | ✅ |
 | `npm run typecheck` / `lint` / `format` / `format:check` | `tsc --noEmit` per workspace, ESLint, Prettier | ✅ |
 | `npm run db:memory` | in-memory replica set for offline dev | ✅ |
+| `E2E_BASE_URL=https://… npm run test:e2e` | The same §20 flow against a running app (production smoke test); tests that need the local e2e server's control port are skipped | ✅ |
 | `npm run test:e2e` | Playwright: the PROJECT_PLAN §20 acceptance flow (register → log in → prompt → preview → edit → save → reopen → complete a task → progress → note → analytics → log out and in → another user gets 404), the app with the AI down (simulated outage), and password reset by email, on **desktop and a Pixel 7 phone viewport**. Fails on page errors and unexpected console errors. Same self-contained server as below; its test-only control port (:4174, loopback) switches the outage and exposes sent mail | ✅ |
 | `npm run test:a11y` | Playwright + axe (WCAG 2.1 A/AA): builds the client, starts `npm run e2e:server -w @trackmate/server` (built client + API on :4173, in-memory replica set, recorded AI fixtures, seeded data) and checks the main pages (including members, Shared with me, the invite page and the password pages, also with errors), dialogs, the task drawer, a toast and the mobile menu in light and dark themes. Fails on serious/critical violations. One-time setup: `npx playwright install chromium --only-shell` | ✅ |
 | `npm run test:e2e` | full acceptance flow in Playwright (same e2e server) | later |

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import compression from 'compression';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
@@ -97,6 +98,9 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
   app.use(helmet());
+  // gzip/brotli-negotiated compression for API JSON and the built client (the 3D hero chunk is
+  // ~918 kB raw, ~241 kB compressed). Small responses (<1 kB) are left alone.
+  app.use(compression());
 
   const routeDeps = { auth: cfg.auth, limits: cfg.limits, now: cfg.now };
   const api = express.Router();
