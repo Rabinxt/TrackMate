@@ -179,7 +179,10 @@ describe('tracker analytics', () => {
     expect(await screen.findByText('No progress recorded yet')).toBeInTheDocument();
     expect(screen.getByText('No activity in this period')).toBeInTheDocument();
     expect(screen.getByText('No time recorded in this period')).toBeInTheDocument();
-    expect(screen.queryByRole('img')).toBeNull(); // no empty charts drawn
+    // No empty charts drawn (the tracker's line diagram in the header is not a chart).
+    expect(
+      screen.queryAllByRole('img').filter((el) => !el.closest('[data-testid="tracker-progress"]')),
+    ).toEqual([]);
     expect(screen.getByText('No dated tasks completed yet')).toBeInTheDocument();
   });
 });

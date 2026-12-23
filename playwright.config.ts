@@ -25,7 +25,12 @@ export default defineConfig({
     actionTimeout: 15_000,
   },
   projects: [
-    { name: 'a11y', testMatch: /a11y\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // Axe checks the settled page, not a frame mid-fade (motion is checked by the e2e projects).
+    {
+      name: 'a11y',
+      testMatch: /a11y\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], reducedMotion: 'reduce' },
+    },
     {
       name: 'desktop',
       testMatch: /acceptance\.spec\.ts/,

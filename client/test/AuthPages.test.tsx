@@ -56,7 +56,7 @@ describe('auth pages', () => {
       await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), Ada$/ }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/app');
-    expect(await screen.findByText('Your next goal starts here')).toBeInTheDocument();
+    expect(await screen.findByText('Your first line starts here')).toBeInTheDocument();
   });
 
   it('shows server field errors on register (e.g. email taken) and sends the browser timezone', async () => {

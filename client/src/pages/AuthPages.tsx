@@ -44,7 +44,7 @@ function AuthCard({ title, children }: { title: string; children: React.ReactNod
   return (
     <div className="mx-auto w-full max-w-sm space-y-6 py-8">
       <div className="space-y-1 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-3xl font-extrabold">{title}</h1>
         <p className="text-sm text-muted-foreground">{brand.tagline}</p>
       </div>
       <div className="rounded-md border bg-card p-6">{children}</div>

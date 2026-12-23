@@ -59,7 +59,7 @@ export function Markdown({ source }: { source: string }) {
     const heading = /^(#{1,3})\s+(.*)$/.exec(line);
     if (heading) {
       const level = heading[1]!.length;
-      const cls = level === 1 ? 'text-base font-semibold' : 'text-sm font-semibold';
+      const cls = level === 1 ? 'text-base font-bold' : 'text-sm font-bold';
       const content = inline(heading[2]!, k);
       blocks.push(
         level === 1 ? (

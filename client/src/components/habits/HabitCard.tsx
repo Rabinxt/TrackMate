@@ -8,6 +8,7 @@ import { useCheckIn, useHabitStats, useUndoCheckIn } from '@/hooks/useHabits';
 import { useHabitMembers } from '@/hooks/useSharing';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
+import { formatDay } from '@/utils/time';
 import { formatMetric, toEntryValues, type RawValues } from '@/utils/metricValues';
 import { MetricInput } from './MetricInput';
 
@@ -27,8 +28,9 @@ const STATE_STYLE: Record<HabitStatsDto['days'][number]['state'], string> = {
   missed: 'bg-destructive/60',
   pending: 'bg-primary/30 ring-1 ring-primary',
   not_scheduled: 'bg-muted',
-  future: 'bg-transparent',
-  before_start: 'bg-transparent',
+  future: 'border border-border',
+  // Before the habit started: an outline only (not a miss), so the 12-week frame stays readable.
+  before_start: 'border border-border',
 };
 
 export function HabitCard({
@@ -71,11 +73,11 @@ export function HabitCard({
   return (
     <section
       aria-label={`Habit ${habit.title}`}
-      className="space-y-3 rounded-md border bg-card p-4"
+      className="space-y-4 rounded-lg border bg-card p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-medium">{habit.title}</h3>
+          <h3 className="text-lg font-bold">{habit.title}</h3>
           <p className="text-sm text-muted-foreground">
             {SCHEDULE[habit.schedule.type](habit)}
             {habit.target &&
@@ -101,9 +103,9 @@ export function HabitCard({
       </div>
 
       {canEdit && s.todayScheduled && (
-        <div className="space-y-2 rounded-md bg-muted/50 p-3">
+        <div className="space-y-4 rounded-md bg-muted p-4">
           <p className="text-sm font-medium">
-            Today ({s.today}):{' '}
+            Today ({formatDay(s.today)}):{' '}
             {s.todayStatus === 'done'
               ? 'done ✓'
               : s.todayStatus === 'skipped'

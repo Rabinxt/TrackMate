@@ -14,3 +14,25 @@ export function formatLocalTime(iso: string, timeZone: string): string {
   }).format(at);
   return `${time} on ${day}`;
 }
+
+const asUtc = (date: string) => new Date(`${date}T00:00:00Z`);
+
+/** A calendar date (YYYY-MM-DD) as "Tue 22 Dec". Read as UTC, so it never shifts a day. */
+export function formatDay(date: string): string {
+  return new Intl.DateTimeFormat('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(asUtc(date));
+}
+
+/** A calendar date as "Tuesday 22 December". */
+export function formatLongDay(date: string): string {
+  return new Intl.DateTimeFormat('en-AU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(asUtc(date));
+}

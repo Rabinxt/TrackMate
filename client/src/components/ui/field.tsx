@@ -5,7 +5,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
   return (
     <input
       className={cn(
-        'h-9 w-full rounded-md border bg-card px-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive',
+        'h-10 w-full rounded-md border border-line bg-card px-3 text-base placeholder:text-muted-foreground disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-destructive',
         className,
       )}
       {...props}
@@ -17,7 +17,7 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return (
     <textarea
       className={cn(
-        'min-h-24 w-full rounded-md border bg-card px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive',
+        'min-h-24 w-full rounded-md border border-line bg-card px-3 py-2 text-base placeholder:text-muted-foreground disabled:opacity-50 aria-invalid:border-2 aria-invalid:border-destructive',
         className,
       )}
       {...props}
@@ -28,10 +28,7 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
 export function Select({ className, ...props }: ComponentProps<'select'>) {
   return (
     <select
-      className={cn(
-        'h-9 w-full rounded-md border bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        className,
-      )}
+      className={cn('h-10 w-full rounded-md border border-line bg-card px-2 text-base', className)}
       {...props}
     />
   );
@@ -50,13 +47,13 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1">
-      <label htmlFor={htmlFor} className="text-sm font-medium">
+    <div className="space-y-2">
+      <label htmlFor={htmlFor} className="block text-sm font-bold">
         {label}
       </label>
       {children}
       {error && (
-        <p id={`${htmlFor}-error`} className="text-xs text-destructive">
+        <p id={`${htmlFor}-error`} className="text-sm text-destructive-strong">
           {error}
         </p>
       )}
@@ -69,7 +66,7 @@ export function FormError({ message }: { message?: string | null | undefined }) 
   return (
     <p
       role="alert"
-      className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive-strong"
+      className="rounded-md border-2 border-destructive px-4 py-2 text-sm text-destructive-strong"
     >
       {message}
     </p>

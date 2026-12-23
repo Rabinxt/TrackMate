@@ -3,6 +3,7 @@
  * replacement for window.confirm). Both are provided once by <FeedbackProvider>.
  */
 import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   createContext,
   useCallback,
@@ -13,6 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useMotionPresets } from '@/lib/motion';
 import { ApiError } from '@/services/api/client';
 import { Button } from './button';
 import { Modal } from './modal';
@@ -64,6 +66,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     setPending(null);
   };
   const api = useMemo(() => ({ toast, confirm }), [toast, confirm]);
+  const { panel, layout } = useMotionPresets();
 
   return (
     <FeedbackContext.Provider value={api}>
@@ -93,32 +96,40 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           role="status"
           className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 sm:items-end"
         >
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border bg-card p-3 text-sm shadow-lg"
-            >
-              {t.variant === 'success' ? (
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
-              ) : t.variant === 'error' ? (
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
-              ) : (
-                <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{t.title}</p>
-                {t.description && <p className="text-muted-foreground">{t.description}</p>}
-              </div>
-              <button
-                type="button"
-                aria-label="Dismiss"
-                onClick={() => dismiss(t.id)}
-                className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+          <AnimatePresence initial={false}>
+            {toasts.map((t) => (
+              // Toasts rise in, slide out sideways, and the stack closes up (layout animation).
+              <motion.div
+                key={t.id}
+                layout="position"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0, x: 0 }}
+                exit={{ opacity: 0, x: 32 }}
+                transition={{ default: panel, layout }}
+                className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border-2 border-foreground bg-card p-4 text-sm shadow-lg"
               >
-                <X className="size-4" />
-              </button>
-            </div>
-          ))}
+                {t.variant === 'success' ? (
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
+                ) : t.variant === 'error' ? (
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+                ) : (
+                  <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">{t.title}</p>
+                  {t.description && <p className="text-muted-foreground">{t.description}</p>}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Dismiss"
+                  onClick={() => dismiss(t.id)}
+                  className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>,
         document.body,
       )}

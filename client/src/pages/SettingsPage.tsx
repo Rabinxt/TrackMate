@@ -177,7 +177,7 @@ export function SecuritySettings() {
   return (
     <div className="space-y-8">
       <form key={formKey} onSubmit={onSubmit} className="space-y-4" noValidate>
-        <h2 className="font-medium">Change password</h2>
+        <h2 className="text-xl font-extrabold">Change password</h2>
         <Field label="Current password" htmlFor="set-current" error={err.currentPassword}>
           <Input
             id="set-current"
@@ -206,7 +206,7 @@ export function SecuritySettings() {
         </Button>
       </form>
       <section className="space-y-2">
-        <h2 className="font-medium">Sessions</h2>
+        <h2 className="text-xl font-extrabold">Sessions</h2>
         <p className="text-sm text-muted-foreground">
           Sign out of TrackMate on every device, including this one.
         </p>

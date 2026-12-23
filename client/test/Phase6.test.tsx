@@ -137,13 +137,14 @@ describe('app shell', () => {
     let dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('link', { name: 'Calendar' })).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // It animates out (instantly under reduced motion, still one frame later).
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('link', { name: 'Trackers' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/app/trackers'));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
 
@@ -432,13 +433,19 @@ describe('landing page', () => {
     });
     renderAt('/');
     expect(
-      await screen.findByRole('heading', { level: 1, name: /turn any goal into a plan/i }),
+      await screen.findByRole('heading', { level: 1, name: /every goal is a line/i }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /start for free/i })[0]).toHaveAttribute(
       'href',
       '/register',
     );
-    expect(screen.getByLabelText('Example tracker')).toHaveTextContent('Example');
+    // The hero picture is decorative; its meaning is in the text. Tests run with reduced
+    // motion, so it's the static map (the 3D scene is never even loaded).
+    const hero = document.querySelector('[data-hero]')!;
+    expect(hero).toHaveAttribute('aria-hidden', 'true');
+    expect(hero).toHaveAttribute('data-hero', 'svg');
+    expect(hero.querySelector('canvas')).toBeNull();
+    expect(screen.getByText(/shows each goal as a line you ride/)).toBeInTheDocument();
   });
 });
 

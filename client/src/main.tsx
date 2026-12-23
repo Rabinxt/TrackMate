@@ -6,6 +6,10 @@ import { createQueryClient } from '@/app/queryClient';
 import { router } from '@/app/router';
 import { initTheme } from '@/app/theme';
 import { FeedbackProvider } from '@/components/ui/feedback';
+import { MotionProvider } from '@/components/ui/motion';
+// Self-hosted fonts (no third-party requests): body and display.
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/overpass';
 import '@/styles/index.css';
 
 initTheme();
@@ -16,9 +20,11 @@ if (!rootElement) throw new Error('#root element missing');
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
-      <FeedbackProvider>
-        <RouterProvider router={router} />
-      </FeedbackProvider>
+      <MotionProvider>
+        <FeedbackProvider>
+          <RouterProvider router={router} />
+        </FeedbackProvider>
+      </MotionProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

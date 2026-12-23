@@ -5,15 +5,18 @@
  */
 import { CATEGORY_PRESETS, type Task, type TrackerDetail } from '@trackmate/shared';
 import { ArrowLeft } from 'lucide-react';
-import { Link, Outlet, useOutletContext, useParams } from 'react-router';
-import { ProgressBar } from '@/components/trackers/ProgressBar';
+import { Link, Outlet, useLocation, useOutletContext, useParams } from 'react-router';
+import { PageTransition } from '@/components/layout/PageTransition';
+import { LineBullet, LineDiagram } from '@/components/line/LineDiagram';
 import { Button } from '@/components/ui/button';
 import { FormError } from '@/components/ui/field';
-import { Badge, Card, Skeleton, TabNav } from '@/components/ui/primitives';
+import { CountUp } from '@/components/ui/motion';
+import { Badge, Skeleton, TabNav } from '@/components/ui/primitives';
 import { useToday, useTasks, useTracker } from '@/hooks/useTrackers';
 import { errorMessage } from '@/lib/errors';
 import { ApiError } from '@/services/api/client';
 import { formatMetric } from '@/utils/metricValues';
+import { formatDay } from '@/utils/time';
 
 export interface TrackerContext {
   detail: TrackerDetail;
@@ -41,6 +44,7 @@ function LoadingTracker() {
 
 export function TrackerLayout() {
   const { id = '' } = useParams();
+  const location = useLocation();
   const detail = useTracker(id);
   const tasks = useTasks(id);
   const today = useToday();
@@ -50,7 +54,7 @@ export function TrackerLayout() {
     const notFound = detail.error instanceof ApiError && detail.error.status === 404;
     return (
       <div className="space-y-4 py-12 text-center">
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-3xl font-extrabold">
           {notFound ? 'Tracker not found' : 'Could not load this tracker'}
         </h1>
         {!notFound && <FormError message={errorMessage(detail.error)} />}
@@ -95,6 +99,7 @@ export function TrackerLayout() {
     { to: `${base}/assistant`, label: 'AI assistant' },
     ...(canEdit ? [{ to: `${base}/settings`, label: 'Settings' }] : []),
   ];
+  const tabKey = location.pathname.split('/')[4] ?? '';
   const ctx: TrackerContext = {
     detail: d,
     tasks: tasks.data,
@@ -104,59 +109,96 @@ export function TrackerLayout() {
     checkInModel,
   };
 
+  const p = tracker.progress;
+  const pace = p.expectedPercent;
+  const headline =
+    checkInModel && p.isEmpty
+      ? targetMetric
+        ? 'Nothing logged yet'
+        : 'Progress starts with your first check-in'
+      : p.isEmpty
+        ? 'No tasks yet'
+        : null;
+  const detailLine = targetMetric
+    ? `${formatMetric(targetMetric, targetMetric.current ?? 0)} of ${formatMetric(targetMetric, targetMetric.target?.value ?? 0)}`
+    : model === 'habit'
+      ? `${p.completed}/${p.eligible} days done`
+      : `${p.completed}/${p.eligible} tasks`;
+  const todayDate = today.data?.date ?? null;
+  const paceLine =
+    todayDate && todayDate < tracker.startDate
+      ? `It starts on ${formatDay(tracker.startDate)}.`
+      : pace === 0
+        ? 'It starts today.'
+        : pace != null && !p.isEmpty
+          ? p.percent >= pace
+            ? `Pace for today is ${pace}%, so you're ahead.`
+            : `Pace for today is ${pace}%, so you're behind.`
+          : pace != null
+            ? `Pace for today is ${pace}%.`
+            : null;
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-3">
+    <div className="space-y-8">
+      <div className="space-y-6">
         <Link
           to="/app/trackers"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 text-sm font-bold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> All trackers
         </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{tracker.title}</h1>
-            {tracker.goal && <p className="text-muted-foreground">{tracker.goal}</p>}
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <Badge>{CATEGORY_PRESETS[tracker.category].label}</Badge>
-              {tracker.status !== 'active' && <Badge variant="warning">{tracker.status}</Badge>}
-              <span>
-                {tracker.startDate}
-                {tracker.targetDate ? ` → ${tracker.targetDate}` : ''}
-              </span>
-              <span>· {tracker.role}</span>
-            </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-4">
+            <LineBullet trackerId={tracker.id} title={tracker.title} size="lg" />
+            <h1 className="min-w-0 text-3xl font-extrabold sm:text-4xl">{tracker.title}</h1>
+          </div>
+          {tracker.goal && <p className="text-lg text-muted-foreground">{tracker.goal}</p>}
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Badge>{CATEGORY_PRESETS[tracker.category].label}</Badge>
+            {tracker.status !== 'active' && <Badge variant="warning">{tracker.status}</Badge>}
+            <span>
+              {formatDay(tracker.startDate)}
+              {tracker.targetDate ? ` to ${formatDay(tracker.targetDate)}` : ', ongoing'}
+            </span>
+            <span>
+              You're{' '}
+              {tracker.role === 'owner'
+                ? 'the owner'
+                : `an ${tracker.role}`.replace('an viewer', 'a viewer')}
+            </span>
           </div>
         </div>
-        <Card className="space-y-2 p-4" data-testid="tracker-progress">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium">
-              {checkInModel && tracker.progress.isEmpty
-                ? targetMetric
-                  ? 'Nothing logged yet'
-                  : 'Progress starts with your first check-in'
-                : tracker.progress.isEmpty
-                  ? 'No tasks yet'
-                  : `${tracker.progress.percent}% complete`}
-            </span>
+        <section className="space-y-4" data-testid="tracker-progress" aria-label="Progress">
+          <p className="text-lg">
+            {headline ?? (
+              <>
+                <CountUp
+                  value={p.percent}
+                  format={(n) => `${Math.round(n * 10) / 10}% complete`}
+                  className="font-display text-2xl font-extrabold"
+                />
+              </>
+            )}{' '}
             <span className="text-muted-foreground">
-              {targetMetric
-                ? `${formatMetric(targetMetric, targetMetric.current ?? 0)} of ${formatMetric(targetMetric, targetMetric.target?.value ?? 0)}`
-                : model === 'habit'
-                  ? `${tracker.progress.completed}/${tracker.progress.eligible} days done`
-                  : `${tracker.progress.completed}/${tracker.progress.eligible} tasks`}
-              {tracker.progress.expectedPercent != null &&
-                ` · expected by today ${tracker.progress.expectedPercent}%`}
+              ({detailLine}){paceLine && ` ${paceLine}`}
             </span>
-          </div>
-          <ProgressBar
-            percent={tracker.progress.percent}
-            expected={tracker.progress.expectedPercent}
+          </p>
+          <LineDiagram
+            trackerId={tracker.id}
+            start={tracker.startDate}
+            end={tracker.targetDate}
+            percent={p.percent}
+            expected={pace}
+            milestones={milestones}
+            label={`${tracker.title}: ${headline ?? `${p.percent}% complete`}. ${paceLine ?? ''}`}
           />
-        </Card>
+        </section>
       </div>
       <TabNav label="Tracker sections" tabs={tabs} />
-      <Outlet context={ctx} />
+      {/* Tab content enters on a tab change; the task drawer (tasks/:taskId) keeps its tab. */}
+      <PageTransition k={tabKey}>
+        <Outlet context={ctx} />
+      </PageTransition>
     </div>
   );
 }

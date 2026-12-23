@@ -1,351 +1,1080 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrackMate: Trail</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
-<style>
-/* Direction A: Trail. A plan is a route you walk; progress is distance along it. */
-:root {
-  --bg: #EEF2EC;        /* survey paper, cool and green, not cream */
-  --surface: #F8FAF6;
-  --ink: #16241C;
-  --muted: #4A5A50;
-  --line: #738979;      /* meaningful lines: 3:1+ on paper */
-  --rule: #CFD8CF;      /* decorative hairlines only */
-  --forest: #2D5B3E;    /* primary: walked route, actions */
-  --ochre: #7F5A1C;     /* waypoints, pace */
-  --water: #245F82;     /* links, information */
-  --alert: #A6382B;     /* overdue, missed */
-  --on-forest: #F8FAF6;
-  --focus: #245F82;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #121B16; --surface: #19251F; --ink: #E3EBE4; --muted: #A5B4AA; --line: #6A8572; --rule: #2C3A32;
-    --forest: #8DCB9F; --ochre: #D8AE5E; --water: #84BCE0; --alert: #F08C7E; --on-forest: #121B16; --focus: #84BCE0;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #121B16; --surface: #19251F; --ink: #E3EBE4; --muted: #A5B4AA; --line: #6A8572; --rule: #2C3A32;
-  --forest: #8DCB9F; --ochre: #D8AE5E; --water: #84BCE0; --alert: #F08C7E; --on-forest: #121B16; --focus: #84BCE0;
-  color-scheme: dark;
-}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TrackMate: Trail</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Direction A: Trail. A plan is a route you walk; progress is distance along it. */
+      :root {
+        --bg: #eef2ec; /* survey paper, cool and green, not cream */
+        --surface: #f8faf6;
+        --ink: #16241c;
+        --muted: #4a5a50;
+        --line: #738979; /* meaningful lines: 3:1+ on paper */
+        --rule: #cfd8cf; /* decorative hairlines only */
+        --forest: #2d5b3e; /* primary: walked route, actions */
+        --ochre: #7f5a1c; /* waypoints, pace */
+        --water: #245f82; /* links, information */
+        --alert: #a6382b; /* overdue, missed */
+        --on-forest: #f8faf6;
+        --focus: #245f82;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #121b16;
+          --surface: #19251f;
+          --ink: #e3ebe4;
+          --muted: #a5b4aa;
+          --line: #6a8572;
+          --rule: #2c3a32;
+          --forest: #8dcb9f;
+          --ochre: #d8ae5e;
+          --water: #84bce0;
+          --alert: #f08c7e;
+          --on-forest: #121b16;
+          --focus: #84bce0;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #121b16;
+        --surface: #19251f;
+        --ink: #e3ebe4;
+        --muted: #a5b4aa;
+        --line: #6a8572;
+        --rule: #2c3a32;
+        --forest: #8dcb9f;
+        --ochre: #d8ae5e;
+        --water: #84bce0;
+        --alert: #f08c7e;
+        --on-forest: #121b16;
+        --focus: #84bce0;
+        color-scheme: dark;
+      }
 
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: 400 1.0625rem/1.6 'Source Serif 4', Georgia, serif;
-}
-h1, h2, h3, .sans, nav, button, .tag { font-family: 'Archivo', system-ui, sans-serif; }
-h1, h2, h3 { margin: 0; line-height: 1.15; font-stretch: 112%; letter-spacing: -0.01em; }
-h1 { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.75rem); font-weight: 750; }
-h2 { font-size: 1.25rem; font-weight: 700; }
-h3 { font-size: 1.0625rem; font-weight: 650; }
-p { margin: 0; }
-a { color: var(--water); text-underline-offset: 0.18em; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
-.muted { color: var(--muted); }
-.wrap { max-width: 72rem; margin: 0 auto; padding: 0 16px; }
-@media (min-width: 768px) { .wrap { padding: 0 32px; } }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          400 1.0625rem/1.6 'Source Serif 4',
+          Georgia,
+          serif;
+      }
+      h1,
+      h2,
+      h3,
+      .sans,
+      nav,
+      button,
+      .tag {
+        font-family: 'Archivo', system-ui, sans-serif;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.15;
+        font-stretch: 112%;
+        letter-spacing: -0.01em;
+      }
+      h1 {
+        font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.75rem);
+        font-weight: 750;
+      }
+      h2 {
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+      h3 {
+        font-size: 1.0625rem;
+        font-weight: 650;
+      }
+      p {
+        margin: 0;
+      }
+      a {
+        color: var(--water);
+        text-underline-offset: 0.18em;
+      }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .wrap {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      @media (min-width: 768px) {
+        .wrap {
+          padding: 0 32px;
+        }
+      }
 
-/* Mockup frame (outside the app) */
-.mock-note { font: 500 0.875rem/1.4 'Archivo', sans-serif; color: var(--muted); padding: 20px 0 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
-.screen { border-top: 1px solid var(--rule); padding-bottom: 56px; }
+      /* Mockup frame (outside the app) */
+      .mock-note {
+        font:
+          500 0.875rem/1.4 'Archivo',
+          sans-serif;
+        color: var(--muted);
+        padding: 20px 0 8px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .screen {
+        border-top: 1px solid var(--rule);
+        padding-bottom: 56px;
+      }
 
-/* App bar */
-.bar { display: flex; align-items: center; gap: 24px; padding: 16px 0; flex-wrap: wrap; }
-.brand { font: 800 1.125rem/1 'Archivo', sans-serif; font-stretch: 125%; color: var(--forest); text-decoration: none; display: flex; align-items: center; gap: 8px; }
-.brand svg { width: 22px; height: 22px; }
-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px 18px; flex-wrap: wrap; font-size: 0.9375rem; }
-nav a { color: var(--muted); text-decoration: none; padding: 6px 0; display: inline-block; }
-nav a[aria-current="page"] { color: var(--ink); font-weight: 650; box-shadow: inset 0 -3px 0 var(--forest); }
-.bar .spacer { flex: 1; }
-.btn { text-decoration: none; display: inline-block; font: 600 0.9375rem/1 'Archivo', sans-serif; border-radius: 999px; padding: 10px 16px; border: 1.5px solid var(--forest); background: transparent; color: var(--forest); cursor: pointer; }
-.btn.solid { background: var(--forest); color: var(--on-forest); }
-.btn.quiet { border-color: var(--line); color: var(--ink); }
-.btn.small { padding: 7px 12px; font-size: 0.875rem; }
+      /* App bar */
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 16px 0;
+        flex-wrap: wrap;
+      }
+      .brand {
+        font:
+          800 1.125rem/1 'Archivo',
+          sans-serif;
+        font-stretch: 125%;
+        color: var(--forest);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .brand svg {
+        width: 22px;
+        height: 22px;
+      }
+      nav ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        gap: 4px 18px;
+        flex-wrap: wrap;
+        font-size: 0.9375rem;
+      }
+      nav a {
+        color: var(--muted);
+        text-decoration: none;
+        padding: 6px 0;
+        display: inline-block;
+      }
+      nav a[aria-current='page'] {
+        color: var(--ink);
+        font-weight: 650;
+        box-shadow: inset 0 -3px 0 var(--forest);
+      }
+      .bar .spacer {
+        flex: 1;
+      }
+      .btn {
+        text-decoration: none;
+        display: inline-block;
+        font:
+          600 0.9375rem/1 'Archivo',
+          sans-serif;
+        border-radius: 999px;
+        padding: 10px 16px;
+        border: 1.5px solid var(--forest);
+        background: transparent;
+        color: var(--forest);
+        cursor: pointer;
+      }
+      .btn.solid {
+        background: var(--forest);
+        color: var(--on-forest);
+      }
+      .btn.quiet {
+        border-color: var(--line);
+        color: var(--ink);
+      }
+      .btn.small {
+        padding: 7px 12px;
+        font-size: 0.875rem;
+      }
 
-/* Signature: the route */
-.route { width: 100%; height: auto; display: block; overflow: visible; }
-.route .trail { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-dasharray: 1.2 1.4; stroke-linecap: round; }
-.route .walked { fill: none; stroke: var(--forest); stroke-width: 6; stroke-linecap: round; }
-.route .wp { fill: var(--surface); stroke: var(--ochre); stroke-width: 2.5; }
-.route .wp.done { fill: var(--ochre); }
-.route .pace { stroke: var(--ochre); stroke-width: 2.5; stroke-dasharray: 3 3; }
-.route .you { fill: var(--forest); stroke: var(--surface); stroke-width: 3; }
-.route text { font: 600 13px 'Archivo', sans-serif; fill: var(--muted); }
-.route text.strong { fill: var(--ink); }
+      /* Signature: the route */
+      .route {
+        width: 100%;
+        height: auto;
+        display: block;
+        overflow: visible;
+      }
+      .route .trail {
+        fill: none;
+        stroke: var(--line);
+        stroke-width: 2.5;
+        stroke-dasharray: 1.2 1.4;
+        stroke-linecap: round;
+      }
+      .route .walked {
+        fill: none;
+        stroke: var(--forest);
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+      .route .wp {
+        fill: var(--surface);
+        stroke: var(--ochre);
+        stroke-width: 2.5;
+      }
+      .route .wp.done {
+        fill: var(--ochre);
+      }
+      .route .pace {
+        stroke: var(--ochre);
+        stroke-width: 2.5;
+        stroke-dasharray: 3 3;
+      }
+      .route .you {
+        fill: var(--forest);
+        stroke: var(--surface);
+        stroke-width: 3;
+      }
+      .route text {
+        font:
+          600 13px 'Archivo',
+          sans-serif;
+        fill: var(--muted);
+      }
+      .route text.strong {
+        fill: var(--ink);
+      }
 
-/* Overview */
-.greet { padding: 32px 0 28px; display: grid; gap: 8px; }
-.greet p { font-size: 1.1875rem; color: var(--muted); max-width: 40rem; }
-.cols { display: grid; gap: 40px; }
-@media (min-width: 960px) { .cols { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 56px; } }
-.stretch { list-style: none; margin: 16px 0 0; padding: 0; border-left: 3px solid var(--forest); }
-.stretch li { padding: 14px 0 14px 20px; position: relative; display: grid; gap: 4px; }
-.stretch li + li { border-top: 1px solid var(--rule); }
-.stretch li::before { content: ''; position: absolute; left: -9.5px; top: 20px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 3px solid var(--forest); }
-.stretch .row { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
-.stretch .meta { font: 500 0.875rem/1.4 'Archivo', sans-serif; color: var(--muted); }
-.check { display: flex; gap: 10px; align-items: flex-start; }
-.check input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--forest); flex: none; }
-.tag { font-size: 0.8125rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
-.tag.high { color: var(--alert); }
-.habit-actions { display: flex; gap: 8px; margin-top: 6px; }
-.register { margin-top: 28px; padding: 16px 18px; background: var(--surface); border-radius: 14px 14px 14px 2px; display: grid; gap: 10px; }
-.register .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.routes { display: grid; gap: 36px; }
-.routes article { display: grid; gap: 6px; }
-.routes .head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.routes .head a { color: var(--ink); text-decoration: none; }
-.routes .head a:hover { text-decoration: underline; }
-.legend { display: flex; gap: 18px; flex-wrap: wrap; font: 500 0.8125rem/1.4 'Archivo', sans-serif; color: var(--muted); margin-top: 8px; }
-.legend span { display: inline-flex; gap: 6px; align-items: center; }
-.legend i { display: inline-block; width: 18px; height: 0; border-top: 5px solid var(--forest); border-radius: 3px; }
-.legend i.pace { border-top: 2.5px dashed var(--ochre); width: 14px; }
-.legend i.wp { width: 12px; height: 12px; border: 2.5px solid var(--ochre); border-radius: 2px; transform: rotate(45deg); }
+      /* Overview */
+      .greet {
+        padding: 32px 0 28px;
+        display: grid;
+        gap: 8px;
+      }
+      .greet p {
+        font-size: 1.1875rem;
+        color: var(--muted);
+        max-width: 40rem;
+      }
+      .cols {
+        display: grid;
+        gap: 40px;
+      }
+      @media (min-width: 960px) {
+        .cols {
+          grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+          gap: 56px;
+        }
+      }
+      .stretch {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        border-left: 3px solid var(--forest);
+      }
+      .stretch li {
+        padding: 14px 0 14px 20px;
+        position: relative;
+        display: grid;
+        gap: 4px;
+      }
+      .stretch li + li {
+        border-top: 1px solid var(--rule);
+      }
+      .stretch li::before {
+        content: '';
+        position: absolute;
+        left: -9.5px;
+        top: 20px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--bg);
+        border: 3px solid var(--forest);
+      }
+      .stretch .row {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .stretch .meta {
+        font:
+          500 0.875rem/1.4 'Archivo',
+          sans-serif;
+        color: var(--muted);
+      }
+      .check {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .check input {
+        width: 20px;
+        height: 20px;
+        margin: 3px 0 0;
+        accent-color: var(--forest);
+        flex: none;
+      }
+      .tag {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid currentColor;
+        white-space: nowrap;
+      }
+      .tag.high {
+        color: var(--alert);
+      }
+      .habit-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .register {
+        margin-top: 28px;
+        padding: 16px 18px;
+        background: var(--surface);
+        border-radius: 14px 14px 14px 2px;
+        display: grid;
+        gap: 10px;
+      }
+      .register .acts {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .routes {
+        display: grid;
+        gap: 36px;
+      }
+      .routes article {
+        display: grid;
+        gap: 6px;
+      }
+      .routes .head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .routes .head a {
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .routes .head a:hover {
+        text-decoration: underline;
+      }
+      .legend {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        font:
+          500 0.8125rem/1.4 'Archivo',
+          sans-serif;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .legend span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .legend i {
+        display: inline-block;
+        width: 18px;
+        height: 0;
+        border-top: 5px solid var(--forest);
+        border-radius: 3px;
+      }
+      .legend i.pace {
+        border-top: 2.5px dashed var(--ochre);
+        width: 14px;
+      }
+      .legend i.wp {
+        width: 12px;
+        height: 12px;
+        border: 2.5px solid var(--ochre);
+        border-radius: 2px;
+        transform: rotate(45deg);
+      }
 
-/* Tracker page */
-.t-head { padding: 28px 0 8px; display: grid; gap: 10px; }
-.t-head .sub { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font: 500 0.9375rem/1.4 'Archivo', sans-serif; color: var(--muted); }
-.people { display: inline-flex; }
-.people span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 0.75rem 'Archivo', sans-serif; background: var(--surface); color: var(--ink); border: 2px solid var(--bg); margin-left: -6px; }
-.people span:first-child { margin-left: 0; background: var(--forest); color: var(--on-forest); }
-.big-route { margin: 18px 0 0; }
-.route-ends { display: flex; justify-content: space-between; font: 600 0.875rem 'Archivo', sans-serif; color: var(--muted); margin-bottom: 14px; }
-@media (max-width: 640px) { .big-route .wp-label { display: none; } }
-.verdict { font-size: 1.1875rem; max-width: 44rem; }
-.verdict strong { font-family: 'Archivo', sans-serif; font-weight: 700; }
-.tabs { margin: 28px 0 24px; border-bottom: 1px solid var(--rule); overflow-x: auto; }
-.tabs ul { flex-wrap: nowrap; gap: 22px; }
-.tabs a { white-space: nowrap; padding: 10px 0; }
-.t-cols { display: grid; gap: 40px; }
-@media (min-width: 960px) { .t-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 56px; } }
-.leg { margin-bottom: 28px; }
-.leg h3 { display: flex; gap: 10px; align-items: center; }
-.leg h3 svg { width: 16px; height: 16px; flex: none; }
-.leg .meta { font: 500 0.875rem/1.4 'Archivo', sans-serif; color: var(--muted); margin: 2px 0 10px; }
-.tasks { list-style: none; margin: 0; padding: 0; }
-.tasks li { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--rule); }
-.tasks li.done .title { text-decoration: line-through; color: var(--muted); }
-.tasks .due { font: 500 0.875rem 'Archivo', sans-serif; color: var(--muted); white-space: nowrap; }
-.tasks .due.today { color: var(--forest); font-weight: 700; }
-aside.side { display: grid; gap: 32px; align-content: start; }
-.days { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 12px 0 8px; }
-.days div { display: grid; gap: 4px; justify-items: center; font: 500 0.75rem 'Archivo', sans-serif; color: var(--muted); }
-.days b { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
-.days b.done { background: var(--forest); border-color: var(--forest); }
-.days b.missed { border-color: var(--alert); border-style: dashed; }
-.days b.today { border-color: var(--forest); border-width: 3px; }
-.gauge { height: 8px; border-radius: 4px; background: transparent; border: 1.5px solid var(--line); overflow: hidden; margin: 8px 0 4px; }
-.gauge i { display: block; height: 100%; background: var(--ochre); }
-.note { background: var(--surface); padding: 16px 18px; border-radius: 2px 14px 14px 14px; }
-.note code { font-size: 0.9em; background: var(--bg); padding: 1px 5px; border-radius: 3px; }
-.note ul { margin: 6px 0 0; padding-left: 20px; }
-.log { list-style: none; padding: 0; margin: 10px 0 0; font-size: 0.9375rem; }
-.log li { padding: 6px 0; border-top: 1px solid var(--rule); }
-.log .who { font-family: 'Archivo', sans-serif; font-weight: 600; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (prefers-reduced-motion: no-preference) {
-  .walked { animation: walk 1.2s ease-out both; }
-  @keyframes walk { from { stroke-dasharray: 0 100; } }
-}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="mock-note">
-    <span>Direction A: Trail. Mockup with the e2e seed data (Tuesday 22 December 2026).</span>
-    <button class="btn quiet small" type="button" id="theme" aria-pressed="false">Dark theme</button>
-  </div>
-</div>
-
-<!-- ============================ SCREEN 1: OVERVIEW ============================ -->
-<section class="screen" aria-labelledby="s1">
-  <div class="wrap">
-    <p class="mock-note" id="s1">Screen 1 of 2: Overview</p>
-    <header class="bar">
-      <a class="brand" href="#s1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c4-1 4-7 9-8s5-6 9-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="21" cy="4" r="2.5" fill="currentColor"/></svg>TrackMate</a>
-      <nav aria-label="Main"><ul>
-        <li><a href="#s1" aria-current="page">Overview</a></li><li><a href="#s1">Trackers</a></li><li><a href="#s1">Shared with me</a></li><li><a href="#s1">Calendar</a></li><li><a href="#s1">Notes</a></li><li><a href="#s1">Analytics</a></li><li><a href="#s1">Activity</a></li>
-      </ul></nav>
-      <span class="spacer"></span>
-      <a class="btn solid" href="#s1">New tracker</a>
-    </header>
-
-    <div class="greet">
-      <h1>Tuesday 22 December</h1>
-      <p>Good morning, Eve. Today's stretch is two tasks and one habit.</p>
+      /* Tracker page */
+      .t-head {
+        padding: 28px 0 8px;
+        display: grid;
+        gap: 10px;
+      }
+      .t-head .sub {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        align-items: center;
+        font:
+          500 0.9375rem/1.4 'Archivo',
+          sans-serif;
+        color: var(--muted);
+      }
+      .people {
+        display: inline-flex;
+      }
+      .people span {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font:
+          700 0.75rem 'Archivo',
+          sans-serif;
+        background: var(--surface);
+        color: var(--ink);
+        border: 2px solid var(--bg);
+        margin-left: -6px;
+      }
+      .people span:first-child {
+        margin-left: 0;
+        background: var(--forest);
+        color: var(--on-forest);
+      }
+      .big-route {
+        margin: 18px 0 0;
+      }
+      .route-ends {
+        display: flex;
+        justify-content: space-between;
+        font:
+          600 0.875rem 'Archivo',
+          sans-serif;
+        color: var(--muted);
+        margin-bottom: 14px;
+      }
+      @media (max-width: 640px) {
+        .big-route .wp-label {
+          display: none;
+        }
+      }
+      .verdict {
+        font-size: 1.1875rem;
+        max-width: 44rem;
+      }
+      .verdict strong {
+        font-family: 'Archivo', sans-serif;
+        font-weight: 700;
+      }
+      .tabs {
+        margin: 28px 0 24px;
+        border-bottom: 1px solid var(--rule);
+        overflow-x: auto;
+      }
+      .tabs ul {
+        flex-wrap: nowrap;
+        gap: 22px;
+      }
+      .tabs a {
+        white-space: nowrap;
+        padding: 10px 0;
+      }
+      .t-cols {
+        display: grid;
+        gap: 40px;
+      }
+      @media (min-width: 960px) {
+        .t-cols {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+          gap: 56px;
+        }
+      }
+      .leg {
+        margin-bottom: 28px;
+      }
+      .leg h3 {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .leg h3 svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+      .leg .meta {
+        font:
+          500 0.875rem/1.4 'Archivo',
+          sans-serif;
+        color: var(--muted);
+        margin: 2px 0 10px;
+      }
+      .tasks {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .tasks li {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .tasks li.done .title {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      .tasks .due {
+        font:
+          500 0.875rem 'Archivo',
+          sans-serif;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .tasks .due.today {
+        color: var(--forest);
+        font-weight: 700;
+      }
+      aside.side {
+        display: grid;
+        gap: 32px;
+        align-content: start;
+      }
+      .days {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 6px;
+        margin: 12px 0 8px;
+      }
+      .days div {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+        font:
+          500 0.75rem 'Archivo',
+          sans-serif;
+        color: var(--muted);
+      }
+      .days b {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        display: grid;
+        place-items: center;
+      }
+      .days b.done {
+        background: var(--forest);
+        border-color: var(--forest);
+      }
+      .days b.missed {
+        border-color: var(--alert);
+        border-style: dashed;
+      }
+      .days b.today {
+        border-color: var(--forest);
+        border-width: 3px;
+      }
+      .gauge {
+        height: 8px;
+        border-radius: 4px;
+        background: transparent;
+        border: 1.5px solid var(--line);
+        overflow: hidden;
+        margin: 8px 0 4px;
+      }
+      .gauge i {
+        display: block;
+        height: 100%;
+        background: var(--ochre);
+      }
+      .note {
+        background: var(--surface);
+        padding: 16px 18px;
+        border-radius: 2px 14px 14px 14px;
+      }
+      .note code {
+        font-size: 0.9em;
+        background: var(--bg);
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+      .note ul {
+        margin: 6px 0 0;
+        padding-left: 20px;
+      }
+      .log {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0 0;
+        font-size: 0.9375rem;
+      }
+      .log li {
+        padding: 6px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .log .who {
+        font-family: 'Archivo', sans-serif;
+        font-weight: 600;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .walked {
+          animation: walk 1.2s ease-out both;
+        }
+        @keyframes walk {
+          from {
+            stroke-dasharray: 0 100;
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="mock-note">
+        <span>Direction A: Trail. Mockup with the e2e seed data (Tuesday 22 December 2026).</span>
+        <button class="btn quiet small" type="button" id="theme" aria-pressed="false">
+          Dark theme
+        </button>
+      </div>
     </div>
 
-    <div class="cols">
-      <div>
-        <h2>Today's stretch</h2>
-        <ul class="stretch">
-          <li>
-            <div class="row"><label class="check"><input type="checkbox"><span>Study the CIA Triad</span></label><span class="tag high">High</span></div>
-            <span class="meta">Cybersecurity Mastery Roadmap. About 60 minutes.</span>
-          </li>
-          <li>
-            <div class="row"><label class="check"><input type="checkbox"><span>Learn cd and ls</span></label></div>
-            <span class="meta">Learn Linux. Week 1: Shell basics.</span>
-          </li>
-          <li>
-            <div class="row"><span>Terminal practice</span><span class="meta">Streak: 1 day</span></div>
-            <span class="meta">Habit in Learn Linux. Goal: 20 minutes of practice today.</span>
-            <div class="habit-actions"><button class="btn solid small" type="button">Log practice</button><button class="btn quiet small" type="button">Skip today</button></div>
-          </li>
-        </ul>
+    <!-- ============================ SCREEN 1: OVERVIEW ============================ -->
+    <section class="screen" aria-labelledby="s1">
+      <div class="wrap">
+        <p class="mock-note" id="s1">Screen 1 of 2: Overview</p>
+        <header class="bar">
+          <a class="brand" href="#s1"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 19c4-1 4-7 9-8s5-6 9-7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+              <circle cx="21" cy="4" r="2.5" fill="currentColor" /></svg
+            >TrackMate</a
+          >
+          <nav aria-label="Main">
+            <ul>
+              <li><a href="#s1" aria-current="page">Overview</a></li>
+              <li><a href="#s1">Trackers</a></li>
+              <li><a href="#s1">Shared with me</a></li>
+              <li><a href="#s1">Calendar</a></li>
+              <li><a href="#s1">Notes</a></li>
+              <li><a href="#s1">Analytics</a></li>
+              <li><a href="#s1">Activity</a></li>
+            </ul>
+          </nav>
+          <span class="spacer"></span>
+          <a class="btn solid" href="#s1">New tracker</a>
+        </header>
 
-        <div class="register" role="region" aria-label="Invitation">
-          <p><strong class="sans">Fran Friend</strong> invited you to view <strong class="sans">Book club</strong>.</p>
-          <div class="acts"><button class="btn solid small" type="button">Accept</button><button class="btn quiet small" type="button">Decline</button></div>
+        <div class="greet">
+          <h1>Tuesday 22 December</h1>
+          <p>Good morning, Eve. Today's stretch is two tasks and one habit.</p>
         </div>
-        <p class="muted" style="margin-top:18px">Your plan <a href="#s1">Daily Reading Habit</a> is ready but not saved yet.</p>
-      </div>
 
-      <div>
-        <h2>Your routes</h2>
-        <div class="legend" aria-hidden="true"><span><i></i>Walked</span><span><i class="pace"></i>Where pace says you'd be today</span><span><i class="wp"></i>Milestone</span></div>
-        <div class="routes" style="margin-top:20px">
-          <article>
-            <div class="head"><h3><a href="#s2">Learn Linux</a></h3><span class="sans muted">15 Dec to 20 Feb</span></div>
-            <svg class="route" viewBox="0 0 640 96" role="img" aria-label="Learn Linux: 33% walked; pace for today is 10%; one milestone, Week 1: Shell basics, due 29 December, half done." data-done="33.3" data-pace="10.4" data-wps="20.9">
-              <path class="trail" pathLength="100" d="M12 70 C 90 70, 120 30, 210 34 S 330 78, 420 58 S 560 20, 628 26"/>
-              <path class="walked" pathLength="100" d="M12 70 C 90 70, 120 30, 210 34 S 330 78, 420 58 S 560 20, 628 26" style="stroke-dasharray:33.3 100"/>
-            </svg>
-            <p class="sans" style="font-weight:600">33% walked. Pace for today is 10%, so you're ahead.</p>
-          </article>
-          <article>
-            <div class="head"><h3><a href="#s1">Cybersecurity Mastery Roadmap</a></h3><span class="sans muted">22 Dec to 21 Jun</span></div>
-            <svg class="route" viewBox="0 0 640 96" role="img" aria-label="Cybersecurity Mastery Roadmap: starts today, nothing walked yet; 26 weekly milestones." data-done="0" data-pace="0" data-wps="3.3,7.2,11.1,15,18.9,22.8,26.7,30.6,34.4,38.3,42.2,46.1,50,53.9,57.8,61.7,65.6,69.4,73.3,77.2,81.1,85,88.9,92.8,96.7,100">
-              <path class="trail" pathLength="100" d="M12 40 C 110 18, 170 76, 280 62 S 420 20, 500 42 S 590 70, 628 52"/>
-              <path class="walked" pathLength="100" d="M12 40 C 110 18, 170 76, 280 62 S 420 20, 500 42 S 590 70, 628 52" style="stroke-dasharray:0 100"/>
-            </svg>
-            <p class="sans" style="font-weight:600">Starts today. 14 tasks are planned through 4 January; the AI plans the next weeks when you're close.</p>
-          </article>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+        <div class="cols">
+          <div>
+            <h2>Today's stretch</h2>
+            <ul class="stretch">
+              <li>
+                <div class="row">
+                  <label class="check"
+                    ><input type="checkbox" /><span>Study the CIA Triad</span></label
+                  ><span class="tag high">High</span>
+                </div>
+                <span class="meta">Cybersecurity Mastery Roadmap. About 60 minutes.</span>
+              </li>
+              <li>
+                <div class="row">
+                  <label class="check"><input type="checkbox" /><span>Learn cd and ls</span></label>
+                </div>
+                <span class="meta">Learn Linux. Week 1: Shell basics.</span>
+              </li>
+              <li>
+                <div class="row">
+                  <span>Terminal practice</span><span class="meta">Streak: 1 day</span>
+                </div>
+                <span class="meta">Habit in Learn Linux. Goal: 20 minutes of practice today.</span>
+                <div class="habit-actions">
+                  <button class="btn solid small" type="button">Log practice</button
+                  ><button class="btn quiet small" type="button">Skip today</button>
+                </div>
+              </li>
+            </ul>
 
-<!-- ============================ SCREEN 2: TRACKER ============================ -->
-<section class="screen" aria-labelledby="s2">
-  <div class="wrap">
-    <p class="mock-note" id="s2">Screen 2 of 2: Tracker page, Learn Linux</p>
-    <header class="bar">
-      <a class="brand" href="#s1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c4-1 4-7 9-8s5-6 9-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="21" cy="4" r="2.5" fill="currentColor"/></svg>TrackMate</a>
-      <nav aria-label="Main"><ul>
-        <li><a href="#s1">Overview</a></li><li><a href="#s2" aria-current="page">Trackers</a></li><li><a href="#s1">Shared with me</a></li><li><a href="#s1">Calendar</a></li><li><a href="#s1">Notes</a></li><li><a href="#s1">Analytics</a></li><li><a href="#s1">Activity</a></li>
-      </ul></nav>
-      <span class="spacer"></span>
-      <a class="btn solid" href="#s1">New tracker</a>
-    </header>
-
-    <div class="t-head">
-      <h1>Learn Linux</h1>
-      <div class="sub"><span>Comfortable on the command line</span><span class="people" aria-label="Members: Eve Tester (owner), Fran Friend (editor)"><span>ET</span><span>FF</span></span><span>15 December to 20 February</span></div>
-    </div>
-
-    <svg class="route big-route" viewBox="0 0 960 150" role="img" aria-label="Route from 15 December to 20 February. 33% walked, pace for today 10%. Milestone Week 1: Shell basics due 29 December, 1 of 2 tasks done." data-done="33.3" data-pace="10.4" data-wps="20.9" data-labels="Week 1: Shell basics, 29 Dec">
-      <path class="trail" pathLength="100" d="M16 112 C 140 112, 190 40, 330 46 S 500 128, 640 96 S 840 30, 944 40"/>
-      <path class="walked" pathLength="100" d="M16 112 C 140 112, 190 40, 330 46 S 500 128, 640 96 S 840 30, 944 40" style="stroke-dasharray:33.3 100"/>
-    </svg>
-    <div class="route-ends" aria-hidden="true"><span>15 Dec</span><span>20 Feb</span></div>
-    <p class="verdict"><strong>33% walked.</strong> Pace for today is 10%, so you're ahead. Next waypoint: Week 1: Shell basics on 29 December, 1 of 2 tasks done.</p>
-
-    <nav class="tabs" aria-label="Tracker sections"><ul>
-      <li><a href="#s2" aria-current="page">Overview</a></li><li><a href="#s2">Tasks</a></li><li><a href="#s2">Milestones</a></li><li><a href="#s2">Habits &amp; metrics</a></li><li><a href="#s2">Calendar</a></li><li><a href="#s2">Notes</a></li><li><a href="#s2">Analytics</a></li><li><a href="#s2">Activity</a></li><li><a href="#s2">Members</a></li><li><a href="#s2">AI assistant</a></li><li><a href="#s2">Settings</a></li>
-    </ul></nav>
-
-    <div class="t-cols">
-      <div>
-        <div class="leg">
-          <h3><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" transform="rotate(45 8 8)" fill="none" stroke="var(--ochre)" stroke-width="2.5"/></svg>Week 1: Shell basics</h3>
-          <p class="meta">Due 29 December. 1 of 2 done.</p>
-          <ul class="tasks">
-            <li class="done"><label class="check"><input type="checkbox" checked><span class="title">Install a distro</span></label><span class="due">Done, was due 20 Dec</span></li>
-            <li><label class="check"><input type="checkbox"><span class="title">Learn cd and ls</span></label><span class="due today">Today</span></li>
-          </ul>
-        </div>
-        <div class="leg">
-          <h3>Off the marked route</h3>
-          <p class="meta">Tasks without a milestone.</p>
-          <ul class="tasks">
-            <li><label class="check"><input type="checkbox"><span class="title">Practise grep</span></label><span class="due">Fri 25 Dec</span></li>
-          </ul>
-        </div>
-        <div class="leg">
-          <h3>Recent activity</h3>
-          <ul class="log">
-            <li><span class="who">Fran Friend</span> joined as an editor.</li>
-            <li><span class="who">You</span> added the note "Useful commands".</li>
-            <li><span class="who">You</span> checked in "Terminal practice" for 21 December.</li>
-            <li><span class="who">You</span> completed "Install a distro".</li>
-          </ul>
-        </div>
-      </div>
-
-      <aside class="side" aria-label="Habit, metric and notes">
-        <div>
-          <h3>Terminal practice</h3>
-          <p class="muted">Every day, at least 20 minutes.</p>
-          <div class="days" role="img" aria-label="15 to 21 December: done on 21 December only; today not checked in yet.">
-            <div><b class="missed"></b>15</div><div><b class="missed"></b>16</div><div><b class="missed"></b>17</div><div><b class="missed"></b>18</div><div><b class="missed"></b>19</div><div><b class="missed"></b>20</div><div><b class="done"></b>21</div><div><b class="today"></b>22</div>
+            <div class="register" role="region" aria-label="Invitation">
+              <p>
+                <strong class="sans">Fran Friend</strong> invited you to view
+                <strong class="sans">Book club</strong>.
+              </p>
+              <div class="acts">
+                <button class="btn solid small" type="button">Accept</button
+                ><button class="btn quiet small" type="button">Decline</button>
+              </div>
+            </div>
+            <p class="muted" style="margin-top: 18px">
+              Your plan <a href="#s1">Daily Reading Habit</a> is ready but not saved yet.
+            </p>
           </div>
-          <p class="sans" style="font-size:.9375rem">Streak 1 day. Done 1 of the last 7 days.</p>
-        </div>
-        <div>
-          <h3>Practice time</h3>
-          <div class="gauge" role="img" aria-label="25 of 600 minutes"><i style="width:4.2%"></i></div>
-          <p class="sans" style="font-size:.9375rem">25 of 600 minutes logged</p>
-        </div>
-        <div class="note">
-          <h3>Useful commands</h3>
-          <p style="margin-top:8px"><strong>Grep.</strong> Use <code>grep -rn</code> to search <strong>recursively</strong>.</p>
-          <ul><li>one</li><li>two</li></ul>
-        </div>
-      </aside>
-    </div>
-  </div>
-</section>
 
-<script>
-// Theme: follows the system until toggled.
-const btn = document.getElementById('theme');
-const dark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-const sync = () => { btn.textContent = dark() ? 'Light theme' : 'Dark theme'; btn.setAttribute('aria-pressed', String(dark())); };
-btn.addEventListener('click', () => { document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; sync(); });
-sync();
+          <div>
+            <h2>Your routes</h2>
+            <div class="legend" aria-hidden="true">
+              <span><i></i>Walked</span
+              ><span><i class="pace"></i>Where pace says you'd be today</span
+              ><span><i class="wp"></i>Milestone</span>
+            </div>
+            <div class="routes" style="margin-top: 20px">
+              <article>
+                <div class="head">
+                  <h3><a href="#s2">Learn Linux</a></h3>
+                  <span class="sans muted">15 Dec to 20 Feb</span>
+                </div>
+                <svg
+                  class="route"
+                  viewBox="0 0 640 96"
+                  role="img"
+                  aria-label="Learn Linux: 33% walked; pace for today is 10%; one milestone, Week 1: Shell basics, due 29 December, half done."
+                  data-done="33.3"
+                  data-pace="10.4"
+                  data-wps="20.9"
+                >
+                  <path
+                    class="trail"
+                    pathLength="100"
+                    d="M12 70 C 90 70, 120 30, 210 34 S 330 78, 420 58 S 560 20, 628 26"
+                  />
+                  <path
+                    class="walked"
+                    pathLength="100"
+                    d="M12 70 C 90 70, 120 30, 210 34 S 330 78, 420 58 S 560 20, 628 26"
+                    style="stroke-dasharray: 33.3 100"
+                  />
+                </svg>
+                <p class="sans" style="font-weight: 600">
+                  33% walked. Pace for today is 10%, so you're ahead.
+                </p>
+              </article>
+              <article>
+                <div class="head">
+                  <h3><a href="#s1">Cybersecurity Mastery Roadmap</a></h3>
+                  <span class="sans muted">22 Dec to 21 Jun</span>
+                </div>
+                <svg
+                  class="route"
+                  viewBox="0 0 640 96"
+                  role="img"
+                  aria-label="Cybersecurity Mastery Roadmap: starts today, nothing walked yet; 26 weekly milestones."
+                  data-done="0"
+                  data-pace="0"
+                  data-wps="3.3,7.2,11.1,15,18.9,22.8,26.7,30.6,34.4,38.3,42.2,46.1,50,53.9,57.8,61.7,65.6,69.4,73.3,77.2,81.1,85,88.9,92.8,96.7,100"
+                >
+                  <path
+                    class="trail"
+                    pathLength="100"
+                    d="M12 40 C 110 18, 170 76, 280 62 S 420 20, 500 42 S 590 70, 628 52"
+                  />
+                  <path
+                    class="walked"
+                    pathLength="100"
+                    d="M12 40 C 110 18, 170 76, 280 62 S 420 20, 500 42 S 590 70, 628 52"
+                    style="stroke-dasharray: 0 100"
+                  />
+                </svg>
+                <p class="sans" style="font-weight: 600">
+                  Starts today. 14 tasks are planned through 4 January; the AI plans the next weeks
+                  when you're close.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-// Place waypoints, the pace tick and the "you" marker along each route by percentage.
-const NS = 'http://www.w3.org/2000/svg';
-for (const svg of document.querySelectorAll('svg.route')) {
-  const path = svg.querySelector('.trail');
-  const total = path.getTotalLength();
-  const at = (pct) => path.getPointAtLength((total * pct) / 100);
-  const add = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); svg.appendChild(el); return el; };
-  const done = Number(svg.dataset.done), pace = Number(svg.dataset.pace);
-  const wps = (svg.dataset.wps || '').split(',').filter(Boolean).map(Number);
-  // A milestone looks reached only when it is complete, never just because of its position.
-  const doneWps = (svg.dataset.wpsDone || '').split(',').filter(Boolean).map(Number);
-  const size = wps.length > 10 ? 7 : 12; // many weekly milestones: smaller marks
-  for (const w of wps) {
-    const p = at(w);
-    add('rect', { x: p.x - size / 2, y: p.y - size / 2, width: size, height: size, class: 'wp' + (doneWps.includes(w) ? ' done' : ''), transform: `rotate(45 ${p.x} ${p.y})` });
-  }
-  if (svg.dataset.labels) { const p = at(Number(svg.dataset.wps)); add('text', { x: p.x, y: p.y - 26, 'text-anchor': 'middle', class: 'strong wp-label' }).textContent = svg.dataset.labels; }
-  const pp = at(pace); add('line', { x1: pp.x, y1: pp.y - 16, x2: pp.x, y2: pp.y + 16, class: 'pace' });
-  const yp = at(done); add('circle', { cx: yp.x, cy: yp.y, r: 9, class: 'you' });
-}
-</script>
-</body>
+    <!-- ============================ SCREEN 2: TRACKER ============================ -->
+    <section class="screen" aria-labelledby="s2">
+      <div class="wrap">
+        <p class="mock-note" id="s2">Screen 2 of 2: Tracker page, Learn Linux</p>
+        <header class="bar">
+          <a class="brand" href="#s1"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 19c4-1 4-7 9-8s5-6 9-7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+              <circle cx="21" cy="4" r="2.5" fill="currentColor" /></svg
+            >TrackMate</a
+          >
+          <nav aria-label="Main">
+            <ul>
+              <li><a href="#s1">Overview</a></li>
+              <li><a href="#s2" aria-current="page">Trackers</a></li>
+              <li><a href="#s1">Shared with me</a></li>
+              <li><a href="#s1">Calendar</a></li>
+              <li><a href="#s1">Notes</a></li>
+              <li><a href="#s1">Analytics</a></li>
+              <li><a href="#s1">Activity</a></li>
+            </ul>
+          </nav>
+          <span class="spacer"></span>
+          <a class="btn solid" href="#s1">New tracker</a>
+        </header>
+
+        <div class="t-head">
+          <h1>Learn Linux</h1>
+          <div class="sub">
+            <span>Comfortable on the command line</span
+            ><span class="people" aria-label="Members: Eve Tester (owner), Fran Friend (editor)"
+              ><span>ET</span><span>FF</span></span
+            ><span>15 December to 20 February</span>
+          </div>
+        </div>
+
+        <svg
+          class="route big-route"
+          viewBox="0 0 960 150"
+          role="img"
+          aria-label="Route from 15 December to 20 February. 33% walked, pace for today 10%. Milestone Week 1: Shell basics due 29 December, 1 of 2 tasks done."
+          data-done="33.3"
+          data-pace="10.4"
+          data-wps="20.9"
+          data-labels="Week 1: Shell basics, 29 Dec"
+        >
+          <path
+            class="trail"
+            pathLength="100"
+            d="M16 112 C 140 112, 190 40, 330 46 S 500 128, 640 96 S 840 30, 944 40"
+          />
+          <path
+            class="walked"
+            pathLength="100"
+            d="M16 112 C 140 112, 190 40, 330 46 S 500 128, 640 96 S 840 30, 944 40"
+            style="stroke-dasharray: 33.3 100"
+          />
+        </svg>
+        <div class="route-ends" aria-hidden="true"><span>15 Dec</span><span>20 Feb</span></div>
+        <p class="verdict">
+          <strong>33% walked.</strong> Pace for today is 10%, so you're ahead. Next waypoint: Week
+          1: Shell basics on 29 December, 1 of 2 tasks done.
+        </p>
+
+        <nav class="tabs" aria-label="Tracker sections">
+          <ul>
+            <li><a href="#s2" aria-current="page">Overview</a></li>
+            <li><a href="#s2">Tasks</a></li>
+            <li><a href="#s2">Milestones</a></li>
+            <li><a href="#s2">Habits &amp; metrics</a></li>
+            <li><a href="#s2">Calendar</a></li>
+            <li><a href="#s2">Notes</a></li>
+            <li><a href="#s2">Analytics</a></li>
+            <li><a href="#s2">Activity</a></li>
+            <li><a href="#s2">Members</a></li>
+            <li><a href="#s2">AI assistant</a></li>
+            <li><a href="#s2">Settings</a></li>
+          </ul>
+        </nav>
+
+        <div class="t-cols">
+          <div>
+            <div class="leg">
+              <h3>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect
+                    x="3"
+                    y="3"
+                    width="10"
+                    height="10"
+                    transform="rotate(45 8 8)"
+                    fill="none"
+                    stroke="var(--ochre)"
+                    stroke-width="2.5"
+                  /></svg
+                >Week 1: Shell basics
+              </h3>
+              <p class="meta">Due 29 December. 1 of 2 done.</p>
+              <ul class="tasks">
+                <li class="done">
+                  <label class="check"
+                    ><input type="checkbox" checked /><span class="title"
+                      >Install a distro</span
+                    ></label
+                  ><span class="due">Done, was due 20 Dec</span>
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" /><span class="title">Learn cd and ls</span></label
+                  ><span class="due today">Today</span>
+                </li>
+              </ul>
+            </div>
+            <div class="leg">
+              <h3>Off the marked route</h3>
+              <p class="meta">Tasks without a milestone.</p>
+              <ul class="tasks">
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" /><span class="title">Practise grep</span></label
+                  ><span class="due">Fri 25 Dec</span>
+                </li>
+              </ul>
+            </div>
+            <div class="leg">
+              <h3>Recent activity</h3>
+              <ul class="log">
+                <li><span class="who">Fran Friend</span> joined as an editor.</li>
+                <li><span class="who">You</span> added the note "Useful commands".</li>
+                <li>
+                  <span class="who">You</span> checked in "Terminal practice" for 21 December.
+                </li>
+                <li><span class="who">You</span> completed "Install a distro".</li>
+              </ul>
+            </div>
+          </div>
+
+          <aside class="side" aria-label="Habit, metric and notes">
+            <div>
+              <h3>Terminal practice</h3>
+              <p class="muted">Every day, at least 20 minutes.</p>
+              <div
+                class="days"
+                role="img"
+                aria-label="15 to 21 December: done on 21 December only; today not checked in yet."
+              >
+                <div><b class="missed"></b>15</div>
+                <div><b class="missed"></b>16</div>
+                <div><b class="missed"></b>17</div>
+                <div><b class="missed"></b>18</div>
+                <div><b class="missed"></b>19</div>
+                <div><b class="missed"></b>20</div>
+                <div><b class="done"></b>21</div>
+                <div><b class="today"></b>22</div>
+              </div>
+              <p class="sans" style="font-size: 0.9375rem">
+                Streak 1 day. Done 1 of the last 7 days.
+              </p>
+            </div>
+            <div>
+              <h3>Practice time</h3>
+              <div class="gauge" role="img" aria-label="25 of 600 minutes">
+                <i style="width: 4.2%"></i>
+              </div>
+              <p class="sans" style="font-size: 0.9375rem">25 of 600 minutes logged</p>
+            </div>
+            <div class="note">
+              <h3>Useful commands</h3>
+              <p style="margin-top: 8px">
+                <strong>Grep.</strong> Use <code>grep -rn</code> to search
+                <strong>recursively</strong>.
+              </p>
+              <ul>
+                <li>one</li>
+                <li>two</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      // Theme: follows the system until toggled.
+      const btn = document.getElementById('theme');
+      const dark = () =>
+        document.documentElement.dataset.theme
+          ? document.documentElement.dataset.theme === 'dark'
+          : matchMedia('(prefers-color-scheme: dark)').matches;
+      const sync = () => {
+        btn.textContent = dark() ? 'Light theme' : 'Dark theme';
+        btn.setAttribute('aria-pressed', String(dark()));
+      };
+      btn.addEventListener('click', () => {
+        document.documentElement.dataset.theme = dark() ? 'light' : 'dark';
+        sync();
+      });
+      sync();
+
+      // Place waypoints, the pace tick and the "you" marker along each route by percentage.
+      const NS = 'http://www.w3.org/2000/svg';
+      for (const svg of document.querySelectorAll('svg.route')) {
+        const path = svg.querySelector('.trail');
+        const total = path.getTotalLength();
+        const at = (pct) => path.getPointAtLength((total * pct) / 100);
+        const add = (tag, attrs) => {
+          const el = document.createElementNS(NS, tag);
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          svg.appendChild(el);
+          return el;
+        };
+        const done = Number(svg.dataset.done),
+          pace = Number(svg.dataset.pace);
+        const wps = (svg.dataset.wps || '').split(',').filter(Boolean).map(Number);
+        // A milestone looks reached only when it is complete, never just because of its position.
+        const doneWps = (svg.dataset.wpsDone || '').split(',').filter(Boolean).map(Number);
+        const size = wps.length > 10 ? 7 : 12; // many weekly milestones: smaller marks
+        for (const w of wps) {
+          const p = at(w);
+          add('rect', {
+            x: p.x - size / 2,
+            y: p.y - size / 2,
+            width: size,
+            height: size,
+            class: 'wp' + (doneWps.includes(w) ? ' done' : ''),
+            transform: `rotate(45 ${p.x} ${p.y})`,
+          });
+        }
+        if (svg.dataset.labels) {
+          const p = at(Number(svg.dataset.wps));
+          add('text', {
+            x: p.x,
+            y: p.y - 26,
+            'text-anchor': 'middle',
+            class: 'strong wp-label',
+          }).textContent = svg.dataset.labels;
+        }
+        const pp = at(pace);
+        add('line', { x1: pp.x, y1: pp.y - 16, x2: pp.x, y2: pp.y + 16, class: 'pace' });
+        const yp = at(done);
+        add('circle', { cx: yp.x, cy: yp.y, r: 9, class: 'you' });
+      }
+    </script>
+  </body>
 </html>

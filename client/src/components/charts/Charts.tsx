@@ -6,8 +6,11 @@
  * the validated `--chart-1..3` tokens in fixed order; text always uses text tokens.
  */
 import { Table2 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { CountUp } from '@/components/ui/motion';
 import { Card, EmptyState } from '@/components/ui/primitives';
+import { useMotionPresets } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export type SeriesColor = 1 | 2 | 3;
@@ -393,6 +396,7 @@ export function LineChart({
             )}
           </g>
         ))}
+        <Reveal x={PAD.left - 6} y={0} width={plotW + 12} height={PAD.top + plotH + 2} />
         {i !== null && (
           <g>
             <line
@@ -509,7 +513,7 @@ export function ColumnChart({
           let base = PAD.top + plotH;
           const segs = series.filter((s) => (s.values[k] ?? 0) > 0);
           return (
-            <g key={l} opacity={i === null || i === k ? 1 : 0.55}>
+            <Grow key={l} index={k} opacity={i === null || i === k ? 1 : 0.55}>
               {segs.map((s, n) => {
                 const hh = h(s.values[k]!);
                 const top = base - hh;
@@ -542,7 +546,7 @@ export function ColumnChart({
                 base = top;
                 return rect;
               })}
-            </g>
+            </Grow>
           );
         })}
         {labels.map((l, k) =>
@@ -592,12 +596,71 @@ function roundedTop(x: number, y: number, w: number, h: number, r: number): stri
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
+/**
+ * Line charts draw in: a card-coloured cover slides off the plot from left to right (transform
+ * only), revealing the series as if drawn. Nothing under reduced motion.
+ */
+function Reveal({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
+  const { reduce, draw } = useMotionPresets();
+  if (reduce) return null;
+  return (
+    <motion.rect
+      aria-hidden
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      fill="var(--card)"
+      pointerEvents="none"
+      style={{ originX: 1, transformBox: 'fill-box' }}
+      initial={{ scaleX: 1 }}
+      animate={{ scaleX: 0 }}
+      transition={draw}
+    />
+  );
+}
+
+/** Columns grow up from the baseline, slightly staggered (transform only). */
+function Grow({
+  index,
+  opacity,
+  children,
+}: {
+  index: number;
+  opacity: number;
+  children: ReactNode;
+}) {
+  const { reduce, draw } = useMotionPresets();
+  return (
+    <motion.g
+      opacity={opacity}
+      style={{ originY: 1, transformBox: 'fill-box' }}
+      initial={reduce ? false : { scaleY: 0 }}
+      animate={{ scaleY: 1 }}
+      transition={reduce ? draw : { ...draw, delay: Math.min(index, 20) * 0.015 }}
+    >
+      {children}
+    </motion.g>
+  );
+}
+
+/** A number tile. A leading number counts up ("25 min", "100%", "3 of 7" keep their suffix). */
 export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  const m = /^(-?\d+(?:\.\d+)?)(.*)$/s.exec(value);
+  const decimals = m?.[1]?.split('.')[1]?.length ?? 0;
   return (
     <Card className="p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <p className="text-sm font-bold text-muted-foreground">{label}</p>
+      {m ? (
+        <CountUp
+          value={Number(m[1])}
+          format={(n) => `${n.toFixed(decimals)}${m[2]}`}
+          className="block font-display text-3xl font-extrabold"
+        />
+      ) : (
+        <p className="font-display text-3xl font-extrabold">{value}</p>
+      )}
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </Card>
   );
 }

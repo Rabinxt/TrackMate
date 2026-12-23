@@ -38,7 +38,7 @@ export function DraftEditorPage() {
     const gone = query.error instanceof ApiError && query.error.status === 404;
     return (
       <div className="space-y-4 py-12 text-center">
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-3xl font-extrabold">
           {gone ? 'This plan no longer exists' : 'Could not load this plan'}
         </h1>
         <p className="text-muted-foreground">
@@ -54,7 +54,7 @@ export function DraftEditorPage() {
   if (p.status === 'applied' && p.appliedTrackerId) {
     return (
       <div className="space-y-4 py-12 text-center">
-        <h1 className="text-xl font-semibold">This plan has been saved</h1>
+        <h1 className="text-3xl font-extrabold">This plan has been saved</h1>
         <Button asChild>
           <Link to={`/app/trackers/${p.appliedTrackerId}`}>Open the tracker</Link>
         </Button>
@@ -64,7 +64,7 @@ export function DraftEditorPage() {
   if (p.status === 'clarifying') {
     return (
       <div className="space-y-4 py-12 text-center">
-        <h1 className="text-xl font-semibold">This plan needs your answers</h1>
+        <h1 className="text-3xl font-extrabold">This plan needs your answers</h1>
         <Button asChild>
           <Link to={`/app/new?proposal=${p.id}`}>Answer the questions</Link>
         </Button>
@@ -76,7 +76,7 @@ export function DraftEditorPage() {
   if (g.state === 'running') {
     return (
       <div className="mx-auto max-w-xl space-y-4 py-8">
-        <h1 className="text-xl font-semibold">Building your plan</h1>
+        <h1 className="text-3xl font-extrabold">Building your plan</h1>
         <p className="line-clamp-3 text-sm text-muted-foreground">{p.prompt}</p>
         <GenerationProgress step={g.step ?? 'outline'} startedAt={g.startedAt} leaveHint />
       </div>
@@ -94,7 +94,7 @@ export function DraftEditorPage() {
     const failure = g.state === 'failed' ? g.error : null;
     return (
       <div className="mx-auto max-w-xl space-y-4 py-8">
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-3xl font-extrabold">
           {failure
             ? 'Planning stopped'
             : p.draft
@@ -248,9 +248,7 @@ function Editor({ proposal }: { proposal: Proposal }) {
       </Link>
 
       <section className="space-y-3 rounded-md border bg-card p-4" aria-label="Plan details">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Preview · not saved yet
-        </p>
+        <p className="text-sm font-bold text-muted-foreground">Preview · not saved yet</p>
         <Field label="Title" htmlFor="d-title">
           <Input
             id="d-title"
@@ -359,7 +357,7 @@ function Editor({ proposal }: { proposal: Proposal }) {
           aria-label={`Milestone ${m.title}`}
         >
           {m.sectionRef && (
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            <p className="text-sm font-bold text-muted-foreground">
               {sectionTitle.get(m.sectionRef)}
             </p>
           )}
@@ -436,7 +434,7 @@ function Editor({ proposal }: { proposal: Proposal }) {
 
       {tasksFor(null).length > 0 && (
         <section className="space-y-2 rounded-md border bg-card p-4" aria-label="Other tasks">
-          <h2 className="font-medium">Other tasks</h2>
+          <h2 className="text-xl font-extrabold">Other tasks</h2>
           <TaskRows tasks={tasksFor(null)} dispatch={dispatch} disabled={disabled} />
         </section>
       )}
@@ -485,7 +483,8 @@ function Editor({ proposal }: { proposal: Proposal }) {
         </section>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 border-t bg-card">
+      {/* Sticky inside the main column, so it never covers the sidebar. */}
+      <div className="sticky bottom-0 z-20 -mx-4 border-t-2 bg-background sm:-mx-8">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <span className="text-sm text-muted-foreground" aria-live="polite">
             {busy ??

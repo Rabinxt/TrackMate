@@ -53,7 +53,11 @@ export function DraftsList({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean 
                   </Badge>
                   {p.expiresAt && (
                     <span className="text-xs text-muted-foreground">
-                      Kept until {new Date(p.expiresAt).toLocaleDateString()}
+                      Kept until{' '}
+                      {new Date(p.expiresAt).toLocaleDateString('en-AU', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
                     </span>
                   )}
                 </Link>

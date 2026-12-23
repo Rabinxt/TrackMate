@@ -113,7 +113,7 @@ describe('TrackerPage', () => {
     expect(await screen.findByRole('heading', { name: 'Learn Linux' })).toBeInTheDocument();
     const summary = screen.getByTestId('tracker-progress');
     expect(within(summary).getByText('0% complete')).toBeInTheDocument();
-    expect(within(summary).getByText(/expected by today 25%/)).toBeInTheDocument();
+    expect(within(summary).getByText(/Pace for today is 25%/)).toBeInTheDocument();
     expect(
       await screen.findByRole('region', { name: 'Milestone Week 1: Shell' }),
     ).toBeInTheDocument();

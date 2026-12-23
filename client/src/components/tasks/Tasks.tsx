@@ -8,6 +8,7 @@ import {
   type TaskStatus,
 } from '@trackmate/shared';
 import { CalendarClock, Clock, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { AssistResultCard } from '@/components/ai/AssistantPanel';
@@ -22,7 +23,9 @@ import { Badge, Card } from '@/components/ui/primitives';
 import { useAllNotes, useNoteMutations } from '@/hooks/usePlanning';
 import { useCreateTask, useDeleteTask, useToggleTask, useUpdateTask } from '@/hooks/useTrackers';
 import { errorMessage, fieldErrors } from '@/lib/errors';
+import { useMotionPresets } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { formatDay } from '@/utils/time';
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
   not_started: 'Not started',
@@ -57,80 +60,124 @@ export function TaskList({
   const remove = useDeleteTask(trackerId);
   const confirm = useConfirm();
   const notify = useNotify();
-  if (tasks.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  const { reduce, panel, layout } = useMotionPresets();
   return (
     <>
       <FormError message={errorMessage(toggle.error ?? remove.error)} />
-      <Card>
-        <ul className="divide-y">
-          {tasks.map((t) => {
-            const done = t.status === 'completed';
-            const overdue = !!today && !!t.dueDate && t.dueDate < today && isOpen(t);
-            return (
-              <li key={t.id} className="flex items-center gap-3 px-3 py-2 text-sm sm:px-4">
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0 accent-[var(--color-primary)]"
-                  checked={done}
-                  disabled={!canEdit}
-                  onChange={() =>
-                    void notify(toggle.mutateAsync(t), done ? null : 'Task completed', t.title)
-                  }
-                  aria-label={done ? `Reopen ${t.title}` : `Complete ${t.title}`}
-                />
-                <Link
-                  to={`/app/trackers/${trackerId}/tasks/${t.id}`}
-                  className={cn(
-                    'min-w-0 flex-1 truncate hover:underline',
-                    done && 'text-muted-foreground line-through',
-                  )}
-                >
-                  {t.title}
-                </Link>
-                {t.status !== 'not_started' && t.status !== 'completed' && (
-                  <Badge className="hidden sm:inline-flex">{STATUS_LABEL[t.status]}</Badge>
-                )}
-                {(t.priority === 'high' || t.priority === 'critical') && (
-                  <Badge variant={PRIORITY_VARIANT[t.priority]} className="hidden sm:inline-flex">
-                    {t.priority}
-                  </Badge>
-                )}
-                {t.dueDate && (
-                  <span
-                    className={cn(
-                      'shrink-0 text-xs',
-                      overdue ? 'font-medium text-destructive' : 'text-muted-foreground',
-                    )}
-                  >
-                    {overdue ? `Overdue · ${t.dueDate}` : t.dueDate}
-                  </span>
-                )}
-                {canEdit && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 shrink-0"
-                    aria-label={`Delete ${t.title}`}
-                    onClick={async () => {
-                      if (
-                        await confirm({
-                          title: `Delete "${t.title}"?`,
-                          description: 'It is removed from the plan and from progress.',
-                          confirmLabel: 'Delete',
-                          destructive: true,
-                        })
-                      )
-                        void notify(remove.mutateAsync(t.id), 'Task deleted');
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      {/* List and empty message take turns, so the last task leaves visibly. */}
+      <AnimatePresence initial={false} mode="wait">
+        {tasks.length === 0 ? (
+          <motion.p
+            key="empty"
+            className="text-muted-foreground"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={panel}
+          >
+            {empty}
+          </motion.p>
+        ) : (
+          <motion.div key="list" exit={{ opacity: 0, x: 32 }} transition={panel}>
+            <Card>
+              <ul className="divide-y">
+                {/* A task that leaves the list (completed under "Open", deleted) slides out and the
+              rows close up; reorders move with the layout spring. */}
+                <AnimatePresence initial={false}>
+                  {tasks.map((t) => {
+                    const done = t.status === 'completed';
+                    const overdue = !!today && !!t.dueDate && t.dueDate < today && isOpen(t);
+                    const dueToday = !!today && t.dueDate === today && isOpen(t);
+                    return (
+                      <motion.li
+                        key={t.id}
+                        layout={reduce ? false : 'position'}
+                        exit={{ opacity: 0, x: 32 }}
+                        transition={{ default: panel, layout }}
+                        className="flex items-center gap-4 px-4 py-3"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-5 shrink-0 accent-[var(--color-primary)]"
+                          checked={done}
+                          disabled={!canEdit}
+                          onChange={() =>
+                            void notify(
+                              toggle.mutateAsync(t),
+                              done ? null : 'Task completed',
+                              t.title,
+                            )
+                          }
+                          aria-label={done ? `Reopen ${t.title}` : `Complete ${t.title}`}
+                        />
+                        <Link
+                          to={`/app/trackers/${trackerId}/tasks/${t.id}`}
+                          className={cn(
+                            'min-w-0 flex-1 truncate font-bold hover:underline',
+                            done && 'text-muted-foreground line-through',
+                          )}
+                        >
+                          {t.title}
+                        </Link>
+                        {t.status !== 'not_started' && t.status !== 'completed' && (
+                          <Badge className="hidden sm:inline-flex">{STATUS_LABEL[t.status]}</Badge>
+                        )}
+                        {(t.priority === 'high' || t.priority === 'critical') && (
+                          <Badge
+                            variant={PRIORITY_VARIANT[t.priority]}
+                            className="hidden sm:inline-flex"
+                          >
+                            {t.priority}
+                          </Badge>
+                        )}
+                        {t.dueDate &&
+                          (dueToday ? (
+                            <span className="shrink-0 rounded-sm bg-signal px-2 py-0.5 font-display text-sm font-bold text-signal-foreground">
+                              Today
+                            </span>
+                          ) : (
+                            <span
+                              className={cn(
+                                'shrink-0 text-sm',
+                                overdue
+                                  ? 'font-bold text-destructive-strong'
+                                  : 'text-muted-foreground',
+                              )}
+                            >
+                              {overdue
+                                ? `Overdue since ${formatDay(t.dueDate)}`
+                                : formatDay(t.dueDate)}
+                            </span>
+                          ))}
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 shrink-0"
+                            aria-label={`Delete ${t.title}`}
+                            onClick={async () => {
+                              if (
+                                await confirm({
+                                  title: `Delete "${t.title}"?`,
+                                  description: 'It is removed from the plan and from progress.',
+                                  confirmLabel: 'Delete',
+                                  destructive: true,
+                                })
+                              )
+                                void notify(remove.mutateAsync(t.id), 'Task deleted');
+                            }}
+                          >
+                            <Trash2 />
+                          </Button>
+                        )}
+                      </motion.li>
+                    );
+                  })}
+                </AnimatePresence>
+              </ul>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

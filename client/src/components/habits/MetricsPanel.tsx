@@ -9,6 +9,7 @@ import { useCreateEntry, useDeleteEntry, useEntries } from '@/hooks/useHabits';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 import { formatMetric, toEntryValues, type RawValues } from '@/utils/metricValues';
 import { MetricInput } from './MetricInput';
+import { formatDay } from '@/utils/time';
 
 /** Metric totals vs target, a log form for metrics not recorded by habits, and recent logs. */
 export function MetricsPanel({
@@ -47,7 +48,7 @@ export function MetricsPanel({
 
   return (
     <section aria-label="Metrics" className="space-y-3">
-      <h2 className="font-medium">Totals</h2>
+      <h2 className="text-xl font-extrabold">Totals</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {numeric.map((m) => (
           <li
@@ -131,7 +132,7 @@ export function MetricsPanel({
           <ul className="divide-y rounded-md border bg-card text-sm">
             {entries.data!.map((e) => (
               <li key={e.id} className="flex items-center gap-3 px-3 py-2">
-                <span className="w-24 text-muted-foreground">{e.date}</span>
+                <span className="w-24 text-muted-foreground">{formatDay(e.date)}</span>
                 <span className="flex-1">
                   {e.values
                     .map(

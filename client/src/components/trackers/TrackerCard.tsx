@@ -1,7 +1,10 @@
 import { CATEGORY_PRESETS, type Tracker } from '@trackmate/shared';
 import { Link } from 'react-router';
+import { LineBullet } from '@/components/line/LineDiagram';
 import { Badge } from '@/components/ui/primitives';
+import { lineColor } from '@/lib/lines';
 import { cn } from '@/lib/utils';
+import { formatDay } from '@/utils/time';
 import { ProgressBar } from './ProgressBar';
 
 function summary(t: Tracker): string {
@@ -16,7 +19,7 @@ function summary(t: Tracker): string {
       : t.progressConfig.model === 'metric_target'
         ? ''
         : 'tasks';
-  return `${t.progress.percent}%${unit ? ` · ${t.progress.completed}/${t.progress.eligible} ${unit}` : ''}`;
+  return `${t.progress.percent}%${unit ? `, ${t.progress.completed} of ${t.progress.eligible} ${unit}` : ''}`;
 }
 
 /** A tracker as a grid card or a list row. */
@@ -35,22 +38,25 @@ export function TrackerCard({
     return (
       <Link
         to={`/app/trackers/${t.id}`}
-        className="grid items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-muted/50 sm:grid-cols-[1fr_8rem_10rem_7rem]"
+        className="grid items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted sm:grid-cols-[1fr_8rem_10rem_7rem]"
       >
-        <span className="min-w-0 truncate font-medium">{t.title}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <LineBullet trackerId={t.id} title={t.title} size="sm" />
+          <span className="truncate font-bold">{t.title}</span>
+        </span>
         <span className="text-muted-foreground">{CATEGORY_PRESETS[t.category].label}</span>
         <span className="flex items-center gap-2">
           <ProgressBar
             percent={t.progress.percent}
             label={`${t.title} progress`}
-            className="h-1.5"
+            color={lineColor(t.id)}
           />
           <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
             {t.progress.percent}%
           </span>
         </span>
         <span className="text-xs text-muted-foreground sm:text-right">
-          {t.targetDate ? `Due ${t.targetDate}` : 'No deadline'}
+          {t.targetDate ? `Due ${formatDay(t.targetDate)}` : 'No deadline'}
         </span>
       </Link>
     );
@@ -59,11 +65,14 @@ export function TrackerCard({
     <Link
       to={`/app/trackers/${t.id}`}
       className={cn(
-        'flex h-full flex-col gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/50 hover:shadow-sm',
+        'flex h-full flex-col gap-4 rounded-lg border-2 border-transparent bg-card p-4 transition-colors hover:border-foreground',
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="font-medium">{t.title}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <LineBullet trackerId={t.id} title={t.title} />
+          <span className="font-display text-lg font-bold leading-tight">{t.title}</span>
+        </span>
         <Badge className="shrink-0">{CATEGORY_PRESETS[t.category].label}</Badge>
       </div>
       {t.goal && <p className="line-clamp-2 text-sm text-muted-foreground">{t.goal}</p>}
@@ -72,13 +81,18 @@ export function TrackerCard({
           percent={t.progress.percent}
           expected={t.progress.expectedPercent}
           label={`${t.title} progress`}
+          color={lineColor(t.id)}
         />
-        <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-          <span>{summary(t)}</span>
-          {t.targetDate && <span>· due {t.targetDate}</span>}
-          {t.status !== 'active' && <span>· {t.status}</span>}
-          {t.role !== 'owner' && <span>· {t.role}</span>}
-          {behind && <span className="text-warning-strong">· behind schedule</span>}
+        <p className="text-sm text-muted-foreground">
+          {[
+            summary(t),
+            t.targetDate ? `due ${formatDay(t.targetDate)}` : null,
+            t.status !== 'active' ? t.status : null,
+            t.role !== 'owner' ? t.role : null,
+          ]
+            .filter(Boolean)
+            .join(', ')}
+          {behind && <span className="font-bold text-warning-strong">, behind pace</span>}
         </p>
       </div>
     </Link>

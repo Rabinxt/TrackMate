@@ -17,7 +17,7 @@ export function SystemStatusPage() {
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{brand.name}</h1>
+        <h1 className="text-3xl font-extrabold">{brand.name}</h1>
         <p className="text-muted-foreground">
           Foundation build. The app features arrive in the next phases; this page checks that the
           client, API and database are connected.

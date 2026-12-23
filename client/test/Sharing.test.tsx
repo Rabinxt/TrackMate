@@ -134,7 +134,10 @@ describe('members panel (owner)', () => {
     const patch = fetchMock.mock.calls.find(([, i]) => i?.method === 'PATCH')!;
     expect(JSON.parse(String(patch[1]!.body))).toEqual({ role: 'viewer' });
 
-    fireEvent.click(within(list).getByRole('button', { name: 'Remove Bo' }));
+    // Member buttons stay disabled while the role change is in flight.
+    const removeBo = within(list).getByRole('button', { name: 'Remove Bo' });
+    await waitFor(() => expect(removeBo).toBeEnabled());
+    fireEvent.click(removeBo);
     const dialog = await screen.findByRole('dialog', { name: 'Remove Bo?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('Bo was removed')).toBeInTheDocument();
@@ -242,7 +245,8 @@ describe('shared with me', () => {
     expect(within(inbox).getByText(/invited you to/)).toHaveTextContent(
       'Ada invited you to Team plan as a viewer',
     );
-    expect(await screen.findByRole('link', { name: /Team plan/ })).toHaveAttribute(
+    const shared = await screen.findByRole('region', { name: 'Shared trackers' });
+    expect(await within(shared).findByRole('link', { name: /Team plan/ })).toHaveAttribute(
       'href',
       '/app/trackers/t1',
     );

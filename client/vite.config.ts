@@ -31,7 +31,8 @@ export default defineConfig({
             // Rolldown module ids use forward slashes on every OS.
             { name: 'react', test: /node_modules\/(react|react-dom|react-router|scheduler)\// },
             { name: 'data', test: /node_modules\/(@tanstack|zod)\// },
-            { name: 'vendor', test: /node_modules\// },
+            // No catch-all vendor group: other libraries stay with the code that imports them,
+            // so the landing page's lazy 3D scene (Three.js) never lands in a shared chunk.
           ],
         },
       },

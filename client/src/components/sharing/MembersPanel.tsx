@@ -125,7 +125,7 @@ function PendingInvitations({ trackerId }: { trackerId: string }) {
   if (list.isPending || !open.length) return null;
   return (
     <Card className="space-y-2 p-4" role="region" aria-label="Open invitations">
-      <h3 className="font-medium">Open invitations</h3>
+      <h3 className="text-lg font-bold">Open invitations</h3>
       <ul className="divide-y text-sm">
         {open.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
@@ -260,7 +260,7 @@ export function MembersPanel({
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
       <section aria-label="Members" className="space-y-3">
-        <h2 className="font-medium">Members</h2>
+        <h2 className="text-xl font-extrabold">Members</h2>
         <Card className="px-4">
           {members.isPending ? (
             <div className="py-4">

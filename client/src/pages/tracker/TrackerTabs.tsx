@@ -14,6 +14,7 @@ import { MetricsPanel } from '@/components/habits/MetricsPanel';
 import { NotesPanel } from '@/components/notes/NotesPanel';
 import { MembersPanel } from '@/components/sharing/MembersPanel';
 import { NextBatchPanel } from '@/components/planning/NextBatchPanel';
+import { StationList, StationMark } from '@/components/line/StationList';
 import { AddTaskForm, TaskDrawer, TaskList } from '@/components/tasks/Tasks';
 import { ProgressBar } from '@/components/trackers/ProgressBar';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,9 @@ import {
   useMilestoneMutations,
   useUpdateTracker,
 } from '@/hooks/useTrackers';
+import { lineColor } from '@/lib/lines';
 import { errorMessage, fieldErrors } from '@/lib/errors';
+import { formatDay } from '@/utils/time';
 import { useTrackerContext } from './TrackerLayout';
 
 const isOpen = (t: Task) => t.status !== 'completed' && t.status !== 'skipped';
@@ -50,7 +53,7 @@ function AiPlan() {
     />
   ) : (
     <p className="text-sm text-muted-foreground">
-      AI plan: tasks are planned through {plannedThrough}.
+      AI plan: tasks are planned through {formatDay(plannedThrough)}.
     </p>
   );
 }
@@ -59,15 +62,14 @@ export function OverviewTab() {
   const { detail, tasks, today, canEdit } = useTrackerContext();
   const { tracker, milestones, habits, metrics } = detail;
   const nextUp = useMemo(() => tasks.filter(isOpen).sort(byDue).slice(0, 5), [tasks]);
-  const current = milestones.filter((m) => m.progress.status !== 'completed').slice(0, 4);
   const base = `/app/trackers/${tracker.id}`;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <div className="min-w-0 space-y-6">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-8">
         <AiPlan />
         {habits.length > 0 && (
           <section aria-label="Habits" className="space-y-3">
-            <h2 className="font-medium">Habits</h2>
+            <h2 className="text-xl font-extrabold">Habits</h2>
             {habits.map((h) => (
               <HabitCard
                 key={h.id}
@@ -82,7 +84,7 @@ export function OverviewTab() {
         {(tasks.length > 0 || habits.length === 0) && (
           <section aria-label="Next up" className="space-y-2">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-medium">Next up</h2>
+              <h2 className="text-xl font-extrabold">Next up</h2>
               {tasks.length > 0 && (
                 <Link to={`${base}/tasks`} className="text-sm text-primary hover:underline">
                   All tasks
@@ -111,31 +113,19 @@ export function OverviewTab() {
           </section>
         )}
       </div>
-      <aside className="space-y-4">
-        {current.length > 0 && (
-          <Card className="space-y-3 p-4">
+      <aside className="space-y-8">
+        {milestones.length > 0 && (
+          <section aria-labelledby="stations-heading" className="space-y-4">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-medium">Milestones</h2>
-              <Link to={`${base}/milestones`} className="text-sm text-primary hover:underline">
-                All
+              <h2 id="stations-heading" className="text-xl font-extrabold">
+                Stations
+              </h2>
+              <Link to={`${base}/milestones`} className="font-bold text-primary hover:underline">
+                All milestones
               </Link>
             </div>
-            <ul className="space-y-3">
-              {current.map((m) => (
-                <li key={m.id} className="space-y-1 text-sm">
-                  <div className="flex justify-between gap-2">
-                    <span className="truncate">{m.title}</span>
-                    <span className="shrink-0 text-muted-foreground">{m.progress.percent}%</span>
-                  </div>
-                  <ProgressBar
-                    percent={m.progress.percent}
-                    label={`${m.title} progress`}
-                    className="h-1.5"
-                  />
-                </li>
-              ))}
-            </ul>
-          </Card>
+            <StationList trackerId={tracker.id} milestones={milestones} today={today} />
+          </section>
         )}
         {metrics.length > 0 && habits.length === 0 && (
           <MetricsPanel
@@ -255,7 +245,7 @@ export function TasksTab() {
           >
             {groups.length > 1 && (
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-medium">{g.milestone?.title ?? 'Other tasks'}</h2>
+                <h2 className="text-xl font-extrabold">{g.milestone?.title ?? 'Other tasks'}</h2>
                 {g.milestone && (
                   <span className="text-sm text-muted-foreground">
                     {g.milestone.progress.percent}%
@@ -361,21 +351,25 @@ function MilestoneCard({
     );
   }
   return (
-    <Card className="space-y-3 p-4" aria-label={`Milestone ${milestone.title}`}>
+    <div className="space-y-3" aria-label={`Milestone ${milestone.title}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-medium">{milestone.title}</h3>
+          <h3 className="text-lg font-bold">{milestone.title}</h3>
           <p className="text-sm text-muted-foreground">
-            {milestone.dueDate ? `Due ${milestone.dueDate}` : 'No due date'} · {p.completed}/
-            {p.eligible} tasks
-            {p.capped && ' · more tasks to come'}
+            {milestone.dueDate ? `Due ${formatDay(milestone.dueDate)}` : 'No due date'},{' '}
+            {p.completed} of {p.eligible} tasks done
+            {p.capped && ', more tasks to come'}
           </p>
         </div>
         <Badge variant={done ? 'success' : p.status === 'in_progress' ? 'primary' : 'default'}>
           {done ? 'Completed' : p.status === 'in_progress' ? `${p.percent}%` : 'Not started'}
         </Badge>
       </div>
-      <ProgressBar percent={p.percent} label={`${milestone.title} progress`} className="h-1.5" />
+      <ProgressBar
+        percent={p.percent}
+        label={`${milestone.title} progress`}
+        color={lineColor(trackerId)}
+      />
       {milestone.completionCriteria && (
         <p className="text-sm">Done when: {milestone.completionCriteria}</p>
       )}
@@ -425,7 +419,7 @@ function MilestoneCard({
           </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -483,11 +477,29 @@ export function MilestonesTab() {
           Milestones group tasks into phases with their own progress.
         </EmptyState>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {milestones.map((m) => (
-            <MilestoneCard key={m.id} milestone={m} canEdit={canEdit} trackerId={tracker.id} />
-          ))}
-        </div>
+        // Milestones are the stations of the line: one vertical line, in date order. A station
+        // is filled only when its milestone is complete.
+        <ol className="relative" aria-label="Milestones in date order">
+          <span
+            aria-hidden
+            className="absolute bottom-4 left-[9px] top-4 w-1.5 rounded-full border-2"
+            style={{ borderColor: lineColor(tracker.id), background: 'var(--background)' }}
+          />
+          {[...milestones]
+            .sort(
+              (a, b) =>
+                (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.order - b.order,
+            )
+            .map((m) => (
+              <li key={m.id} className="relative border-b pb-6 pl-12 pt-2 last:border-b-0">
+                <StationMark
+                  done={m.progress.status === 'completed'}
+                  color={lineColor(tracker.id)}
+                />
+                <MilestoneCard milestone={m} canEdit={canEdit} trackerId={tracker.id} />
+              </li>
+            ))}
+        </ol>
       )}
       {canEdit && <AddMilestoneForm trackerId={tracker.id} />}
     </div>
@@ -593,7 +605,7 @@ export function SettingsTab() {
   return (
     <div className="max-w-2xl space-y-8">
       <form key={tracker.updatedAt} onSubmit={onSubmit} className="space-y-4" noValidate>
-        <h2 className="font-medium">Details</h2>
+        <h2 className="text-xl font-extrabold">Details</h2>
         <Field label="Title" htmlFor="ts-title" error={err.title}>
           <Input id="ts-title" name="title" defaultValue={tracker.title} maxLength={120} />
         </Field>
@@ -642,7 +654,7 @@ export function SettingsTab() {
 
       {isOwner && (
         <section className="space-y-2">
-          <h2 className="font-medium">Progress</h2>
+          <h2 className="text-xl font-extrabold">Progress</h2>
           <ProgressSettings
             trackerId={tracker.id}
             model={tracker.progressConfig.model}
@@ -655,7 +667,7 @@ export function SettingsTab() {
 
       {isOwner && (
         <section className="space-y-2 rounded-lg border border-destructive/40 p-4">
-          <h2 className="font-medium text-destructive">Delete tracker</h2>
+          <h2 className="text-xl font-extrabold text-destructive">Delete tracker</h2>
           <p className="text-sm text-muted-foreground">
             Deletes the tracker with all its tasks, habits, check-ins and notes. This cannot be
             undone.

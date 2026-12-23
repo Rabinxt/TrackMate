@@ -81,7 +81,7 @@ export function MonthCalendar({ trackerId, today }: { trackerId?: string; today:
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold" aria-live="polite">
+        <h2 className="text-lg font-bold" aria-live="polite">
           {monthLabel(month)}
         </h2>
         <div className="flex gap-1">
@@ -148,7 +148,7 @@ export function MonthCalendar({ trackerId, today }: { trackerId?: string; today:
                       <span
                         className={cn(
                           'inline-flex size-6 items-center justify-center rounded-full text-xs',
-                          isToday && 'bg-primary font-semibold text-primary-foreground',
+                          isToday && 'bg-primary font-bold text-primary-foreground',
                         )}
                       >
                         {Number(d.slice(8))}
@@ -203,7 +203,7 @@ export function MonthCalendar({ trackerId, today }: { trackerId?: string; today:
       </Card>
 
       <section aria-label={`Selected day ${selected}`} className="space-y-2">
-        <h3 className="font-medium">{dayLabel(selected)}</h3>
+        <h3 className="text-lg font-bold">{dayLabel(selected)}</h3>
         {(() => {
           const tasks = tasksOn(selected);
           const habits = habitsOn(selected);

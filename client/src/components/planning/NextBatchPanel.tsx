@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FormError, Input, Select } from '@/components/ui/field';
 import { useBatchMutations, useOpenBatch } from '@/hooks/usePlanning';
 import { errorMessage } from '@/lib/errors';
+import { formatDay } from '@/utils/time';
 
 const SLOW_AFTER_MS = 20_000;
 
@@ -142,8 +143,10 @@ export function NextBatchPanel({
   return (
     <section aria-label="Plan next weeks" className="space-y-3 rounded-md border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-medium">AI plan</h2>
-        <p className="text-sm text-muted-foreground">Tasks planned through {plannedThrough}</p>
+        <h2 className="text-xl font-extrabold">AI plan</h2>
+        <p className="text-sm text-muted-foreground">
+          Tasks planned through {formatDay(plannedThrough)}
+        </p>
       </div>
       {open.isPending ? (
         <p className="text-sm text-muted-foreground">Checking for proposed tasks…</p>
@@ -153,8 +156,9 @@ export function NextBatchPanel({
         <p className="text-sm text-muted-foreground">Every week of the plan has tasks.</p>
       ) : nextBatch.status === 'too_early' && !generate.isPending ? (
         <p className="text-sm text-muted-foreground">
-          Tasks are planned 4 weeks ahead. You can plan the next weeks from {nextBatch.opensOn}, so
-          they can follow how the plan is going.
+          Tasks are planned 4 weeks ahead. You can plan the next weeks from{' '}
+          {nextBatch.opensOn ? formatDay(nextBatch.opensOn) : 'later'}, so they can follow how the
+          plan is going.
         </p>
       ) : generate.isPending ? (
         <div className="space-y-2" role="status">

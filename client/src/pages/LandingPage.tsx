@@ -1,53 +1,39 @@
-/** Public landing page (Phase 6). No invented numbers or testimonials: it explains the product. */
-import {
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Flame,
-  ListChecks,
-  NotebookPen,
-  ShieldCheck,
-  Sparkles,
-  Target,
-} from 'lucide-react';
+/**
+ * Public landing page (Phase 6; Line redesign, Phase 11). No invented numbers or testimonials: it
+ * explains the product. The hero's 3D network is decorative and lazy-loaded (TransitHero).
+ */
+import { ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router';
-import { ProgressBar } from '@/components/trackers/ProgressBar';
+import { TransitHero } from '@/components/landing/TransitHero';
 import { Button } from '@/components/ui/button';
-import { Badge, Card } from '@/components/ui/primitives';
 import { brand } from '@/config/brand';
 import { useMe } from '@/hooks/useAuth';
 import { EXAMPLE_PROMPTS } from './NewTrackerPage';
 
 const FEATURES = [
   {
-    icon: Sparkles,
     title: 'Plans from a sentence',
     text: 'Describe a goal and get phases, milestones, first tasks and habits. You review and edit everything before it is saved.',
   },
   {
-    icon: ListChecks,
     title: 'Tasks and milestones',
-    text: 'Tick tasks off and watch milestones fill up. Progress is calculated by the app, never guessed.',
+    text: 'Tick tasks off and watch your line fill. Progress is calculated by the app, never guessed.',
   },
   {
-    icon: Flame,
     title: 'Habits and streaks',
     text: 'Check in daily or a few times a week. Rest days and skips never break a streak, and "today" follows your timezone.',
   },
   {
-    icon: Target,
     title: 'Metrics and targets',
     text: 'Log minutes, money, counts or ratings, and track a total target like saving A$5,000.',
   },
   {
-    icon: CalendarDays,
-    title: 'Calendar',
-    text: 'See due tasks and habit check-ins across every tracker in one month view.',
+    title: 'Calendar and notes',
+    text: 'See every due task and check-in in one month view, and keep what you learn next to the plan.',
   },
   {
-    icon: NotebookPen,
-    title: 'Notes',
-    text: 'Keep what you learn next to the plan, on a tracker or a single task.',
+    title: 'Shared lines',
+    text: 'Invite a friend to view or edit a tracker. Each person keeps their own streaks.',
   },
 ];
 
@@ -66,78 +52,31 @@ const STEPS = [
   },
 ];
 
-function PreviewCard() {
-  return (
-    <Card className="w-full max-w-md space-y-4 p-5 shadow-xl" aria-label="Example tracker">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="font-semibold">Cybersecurity roadmap</p>
-          <p className="text-sm text-muted-foreground">Job-ready in 6 months</p>
-        </div>
-        <Badge variant="primary">Example</Badge>
-      </div>
-      <div className="space-y-1">
-        <div className="flex justify-between text-sm">
-          <span>Week 3: Networking</span>
-          <span className="text-muted-foreground">60%</span>
-        </div>
-        <ProgressBar percent={60} expected={50} label="Example milestone progress" />
-      </div>
-      <ul className="space-y-2 text-sm">
-        {['Study DNS and DHCP', 'Wireshark: first packet capture', 'Subnetting drills'].map(
-          (t, i) => (
-            <li key={t} className="flex items-center gap-2">
-              <CheckCircle2
-                className={i === 0 ? 'size-4 text-success' : 'size-4 text-muted-foreground/40'}
-                aria-hidden
-              />
-              <span className={i === 0 ? 'text-muted-foreground line-through' : ''}>{t}</span>
-            </li>
-          ),
-        )}
-      </ul>
-      <div className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm">
-        <Flame className="size-4 text-warning" aria-hidden /> Daily lab habit · 5 day streak
-      </div>
-    </Card>
-  );
-}
-
 export function LandingPage() {
   const me = useMe();
   const cta = me.data ? (
-    <Button asChild size="lg">
-      <Link to="/app">
-        Open your trackers <ArrowRight />
-      </Link>
+    <Button asChild size="lg" variant="signal">
+      <Link to="/app">Open your trackers</Link>
     </Button>
   ) : (
-    <Button asChild size="lg">
-      <Link to="/register">
-        Start for free <ArrowRight />
-      </Link>
+    <Button asChild size="lg" variant="signal">
+      <Link to="/register">Start for free</Link>
     </Button>
   );
   return (
     <div>
-      <section className="relative overflow-hidden border-b">
-        <div
-          className="absolute inset-0 -z-10 bg-gradient-to-b from-primary/10 via-background to-background"
-          aria-hidden
-        />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
+      <section className="border-b-2">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:py-20">
           <div className="space-y-6">
-            <Badge variant="primary">
-              <Sparkles className="size-3" /> AI-planned, you-approved
-            </Badge>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-              Turn any goal into a plan you'll actually follow.
+            <h1 className="text-4xl font-extrabold sm:text-5xl">
+              Every goal is a line. Every milestone, a station.
             </h1>
             <p className="text-lg text-muted-foreground">
-              {brand.name} builds a tracker from one sentence: milestones, daily tasks, habits and
-              the numbers that matter. Then it keeps you honest about progress.
+              {brand.name} turns one sentence into a plan: milestones, daily tasks, habits and the
+              numbers that matter. Then it shows each goal as a line you ride, how far you've come
+              and whether you're on pace.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-4">
               {cta}
               {!me.data && (
                 <Button asChild size="lg" variant="outline">
@@ -146,44 +85,46 @@ export function LandingPage() {
               )}
             </div>
           </div>
-          <div className="flex justify-center md:justify-end">
-            <PreviewCard />
-          </div>
+          {/* Decorative: an illustration of several goals drawn as an interconnected network. */}
+          <TransitHero className="h-72 w-full sm:h-96" />
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl space-y-8 px-4 py-16" aria-labelledby="how-heading">
-        <h2 id="how-heading" className="text-2xl font-semibold tracking-tight">
+        <h2 id="how-heading" className="text-3xl font-extrabold">
           How it works
         </h2>
-        <ol className="grid gap-4 md:grid-cols-3">
+        {/* A real sequence, so it's drawn as three stops on a line. */}
+        <ol className="relative grid gap-8 md:grid-cols-3">
+          <span
+            aria-hidden
+            className="absolute left-[11px] top-3 bottom-3 w-1.5 rounded-full bg-primary md:bottom-auto md:left-3 md:right-3 md:top-[9px] md:h-1.5 md:w-auto"
+          />
           {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <Card className="h-full space-y-2 p-5">
-                <span className="inline-flex size-8 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
-                  {i + 1}
-                </span>
-                <h3 className="font-medium">{s.title}</h3>
-                <p className="text-sm text-muted-foreground">{s.text}</p>
-              </Card>
+            <li key={s.title} className="relative pl-12 md:pl-0 md:pt-12">
+              <span
+                aria-hidden
+                className="absolute left-0 top-0 grid size-7 place-items-center rounded-full border-4 border-primary bg-background font-display text-xs font-extrabold"
+              >
+                {i + 1}
+              </span>
+              <h3 className="text-xl font-bold">{s.title}</h3>
+              <p className="mt-1 text-muted-foreground">{s.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="border-y bg-muted/30" aria-labelledby="features-heading">
+      <section className="border-y-2 bg-card" aria-labelledby="features-heading">
         <div className="mx-auto max-w-6xl space-y-8 px-4 py-16">
-          <h2 id="features-heading" className="text-2xl font-semibold tracking-tight">
+          <h2 id="features-heading" className="text-3xl font-extrabold">
             One tracker for learning, projects, habits and savings
           </h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title}>
-                <Card className="h-full space-y-2 p-5">
-                  <Icon className="size-5 text-primary" aria-hidden />
-                  <h3 className="font-medium">{title}</h3>
-                  <p className="text-sm text-muted-foreground">{text}</p>
-                </Card>
+          <ul className="grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ title, text }) => (
+              <li key={title} className="border-l-4 border-foreground pl-4">
+                <h3 className="text-lg font-bold">{title}</h3>
+                <p className="mt-1 text-muted-foreground">{text}</p>
               </li>
             ))}
           </ul>
@@ -194,25 +135,25 @@ export function LandingPage() {
         className="mx-auto max-w-6xl space-y-6 px-4 py-16"
         aria-labelledby="examples-heading"
       >
-        <h2 id="examples-heading" className="text-2xl font-semibold tracking-tight">
+        <h2 id="examples-heading" className="text-3xl font-extrabold">
           Try a goal like…
         </h2>
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="divide-y rounded-lg border-2 border-foreground bg-card">
           {EXAMPLE_PROMPTS.map((p) => (
             <li key={p}>
               <Link
                 to={me.data ? '/app/new' : '/register'}
                 state={me.data ? { prompt: p } : undefined}
-                className="block rounded-lg border bg-card p-4 text-sm transition-colors hover:border-primary/50"
+                className="block px-4 py-4 hover:bg-muted"
               >
                 “{p}”
               </Link>
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-5">
-          <ShieldCheck className="size-5 text-primary" aria-hidden />
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-4 rounded-lg bg-board p-6 text-board-foreground">
+          <ShieldCheck className="size-6 shrink-0 text-board-accent" aria-hidden />
+          <p className="min-w-0 flex-1">
             The AI only proposes. Nothing is created, changed or deleted until you approve it, and
             your notes and completed work are never touched.
           </p>

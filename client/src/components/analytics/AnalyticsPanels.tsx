@@ -227,7 +227,7 @@ export function TrackerAnalyticsPanel({ trackerId }: { trackerId: string }) {
   });
   const head = (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="font-medium">Analytics</h2>
+      <h2 className="text-xl font-extrabold">Analytics</h2>
       <RangePicker value={range} onChange={setRange} />
     </div>
   );
@@ -346,7 +346,7 @@ export function TrackerAnalyticsPanel({ trackerId }: { trackerId: string }) {
 
       {a.milestones.length > 0 && (
         <Card className="space-y-3 p-4" role="region" aria-label="Milestones">
-          <h3 className="font-medium">Milestones</h3>
+          <h3 className="text-lg font-bold">Milestones</h3>
           <ul className="space-y-3">
             {a.milestones.map((m) => (
               <li key={m.id} className="space-y-1 text-sm">
@@ -505,7 +505,7 @@ export function WorkspaceAnalyticsPanel() {
       </section>
       <ActivityChart activity={w.activity} range={range} showCheckIns showLogs />
       <Card className="space-y-3 p-4" role="region" aria-label="By tracker">
-        <h3 className="font-medium">By tracker</h3>
+        <h3 className="text-lg font-bold">By tracker</h3>
         <ul className="space-y-3">
           {w.trackers.map((t) => (
             <li key={t.id} className="space-y-1 text-sm">

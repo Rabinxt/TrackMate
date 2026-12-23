@@ -115,7 +115,7 @@ export function NoteItem({
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          {note.title && <h3 className="font-medium">{note.title}</h3>}
+          {note.title && <h3 className="text-lg font-bold">{note.title}</h3>}
           <p className="text-xs text-muted-foreground">
             {note.author.name} · {new Date(note.updatedAt).toLocaleString()}
             {trackerTitle && (

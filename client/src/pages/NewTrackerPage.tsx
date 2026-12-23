@@ -88,7 +88,7 @@ export function NewTrackerPage() {
       </Link>
       <FormError message={resumeError ? errorMessage(resumeError) : null} />
       <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <Sparkles className="size-5 text-primary" /> Create a tracker with AI
         </h1>
         <p className="text-muted-foreground">
@@ -123,7 +123,7 @@ export function NewTrackerPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => setPrompt(p)}
-                className="max-w-full truncate rounded-full border px-3 py-1 text-xs text-muted-foreground hover:bg-muted"
+                className="max-w-full truncate rounded-sm border border-line px-3 py-1 text-sm hover:bg-muted"
                 title={p}
               >
                 {p.slice(0, 48)}…
@@ -224,7 +224,7 @@ function ClarifyForm({
                 key={s}
                 type="button"
                 onClick={() => setAnswers((a) => ({ ...a, [q.id]: s }))}
-                className={`rounded-full border px-3 py-1 text-xs ${answers[q.id] === s ? 'border-primary bg-primary/10' : 'hover:bg-muted'}`}
+                className={`rounded-sm border px-3 py-1 text-sm font-bold ${answers[q.id] === s ? 'border-foreground bg-foreground text-background' : 'border-line hover:bg-muted'}`}
               >
                 {s}
               </button>

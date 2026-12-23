@@ -227,7 +227,7 @@ describe('AI generation flow', () => {
     // Check inside the tracker page's own panel: the draft page also says "tasks planned
     // through" and can still be on screen for a moment during navigation.
     const plan = await screen.findByRole('region', { name: 'Plan next weeks' }, { timeout: 5000 });
-    expect(within(plan).getByText('Tasks planned through 2027-01-17')).toBeInTheDocument();
+    expect(within(plan).getByText('Tasks planned through Sun, 17 Jan')).toBeInTheDocument();
   });
 
   it('blocks saving while the draft is invalid', async () => {

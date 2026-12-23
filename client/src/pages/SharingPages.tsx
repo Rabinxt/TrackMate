@@ -49,7 +49,7 @@ export function InvitePage() {
     body = (
       <Card className="space-y-4 p-6">
         <p className="text-sm text-muted-foreground">{p.invitedBy} invited you to</p>
-        <h1 className="text-2xl font-semibold tracking-tight">{p.trackerTitle}</h1>
+        <h1 className="text-3xl font-extrabold">{p.trackerTitle}</h1>
         <p>
           You'll be able to {ROLE_TEXT[p.role]}.{' '}
           {open && `The invitation expires on ${new Date(p.expiresAt).toLocaleDateString()}.`}
@@ -174,7 +174,7 @@ export function SharedPage() {
       )}
       <FormError message={inbox.isError ? errorMessage(inbox.error) : null} />
       <section aria-label="Shared trackers" className="space-y-2">
-        <h2 className="font-medium">Trackers</h2>
+        <h2 className="text-xl font-extrabold">Trackers</h2>
         {trackers.isPending ? (
           <LoadingRows label="Loading shared trackers" />
         ) : trackers.isError ? (

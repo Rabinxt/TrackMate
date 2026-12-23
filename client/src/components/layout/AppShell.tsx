@@ -26,11 +26,14 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { setTheme, useTheme } from '@/app/theme';
+import { LineBullet } from '@/components/line/LineDiagram';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Segmented } from '@/components/ui/primitives';
 import { brand } from '@/config/brand';
 import { useLogout, useMe, useUpdateMe } from '@/hooks/useAuth';
+import { useTrackers } from '@/hooks/useTrackers';
+import { PageTransition, sectionKey } from './PageTransition';
 import { cn } from '@/lib/utils';
 
 const NAV = [
@@ -43,12 +46,54 @@ const NAV = [
   { to: '/app/activity', label: 'Activity', icon: Activity },
 ];
 
+/** The mark: two stations joined by a line (theme-aware colours). */
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="flex items-center gap-2 font-semibold tracking-tight">
-      <img src={brand.logoSrc} alt="" className="size-6 shrink-0" />
+    <span className="flex items-center gap-2 font-display text-lg font-extrabold">
+      <svg viewBox="0 0 26 26" className="size-7 shrink-0" aria-hidden>
+        <path
+          d="M3 20h8a4 4 0 0 0 4-4V9a4 4 0 0 1 4-4h4"
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <circle cx="3.5" cy="20" r="3" fill="var(--foreground)" />
+        <circle cx="22.5" cy="5" r="3" fill="var(--foreground)" />
+      </svg>
       {!compact && <span className="truncate">{brand.name}</span>}
     </span>
+  );
+}
+
+/** The user's active lines, as a legend that doubles as navigation. */
+function YourLines({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
+  const trackers = useTrackers();
+  const active = (trackers.data ?? []).filter((t) => t.status === 'active').slice(0, 6);
+  if (!active.length) return null;
+  return (
+    <div className="space-y-2">
+      <h2 className="px-3 text-sm font-bold text-muted-foreground">Your lines</h2>
+      <ul className="space-y-1">
+        {active.map((t) => (
+          <li key={t.id}>
+            <NavLink
+              to={`/app/trackers/${t.id}`}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-muted',
+                  isActive && 'bg-card font-bold shadow-[inset_4px_0_0_var(--foreground)]',
+                )
+              }
+            >
+              <LineBullet trackerId={t.id} title={t.title} size="sm" />
+              <span className="min-w-0 truncate">{t.title}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -81,7 +126,7 @@ export function PublicLayout() {
   const me = useMe();
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b-2 bg-background">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
           <Link to="/" aria-label={`${brand.name} home`}>
             <Logo />
@@ -124,9 +169,9 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
   const navigate = useNavigate();
   const item = (active: boolean) =>
     cn(
-      'flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
+      'flex h-10 items-center gap-3 rounded-md px-3 font-display text-sm font-bold transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
       active
-        ? 'bg-primary/10 text-primary'
+        ? 'bg-card text-foreground shadow-[inset_4px_0_0_var(--foreground)]'
         : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       collapsed && 'justify-center px-0',
     );
@@ -134,6 +179,7 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
     <div className="flex h-full flex-col gap-4 p-3">
       <Button
         asChild
+        variant="signal"
         className={cn('w-full', collapsed && 'px-0')}
         title={collapsed ? 'New tracker' : undefined}
       >
@@ -161,6 +207,7 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
           ))}
         </ul>
       </nav>
+      {!collapsed && <YourLines onNavigate={onNavigate} />}
       <div className="space-y-1 border-t pt-3">
         {!collapsed && <ThemeToggle className="px-1 pb-2" />}
         <NavLink
@@ -235,7 +282,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
     <div className="flex min-h-dvh">
       <aside
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-card transition-[width] lg:flex',
+          'sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-background lg:flex',
           collapsed ? 'w-16' : 'w-60',
         )}
       >
@@ -261,7 +308,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b-2 bg-background px-4 lg:hidden">
           <Button
             variant="ghost"
             size="icon"
@@ -274,8 +321,10 @@ export function AppLayout({ children }: { children?: ReactNode }) {
             <Logo />
           </Link>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
-          {children ?? <Outlet />}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 lg:py-8">
+          <PageTransition k={sectionKey(location.pathname)}>
+            {children ?? <Outlet />}
+          </PageTransition>
         </main>
       </div>
 

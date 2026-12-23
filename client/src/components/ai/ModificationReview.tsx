@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { FormError } from '@/components/ui/field';
 import { Badge, Card } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
+import { formatDay } from '@/utils/time';
 
 const OP_LABEL: Record<ModificationOperationDto['op'], string> = {
   update_task: 'Change task',
@@ -44,7 +45,9 @@ function Diff({ op }: { op: ModificationOperationDto }) {
         <div className="rounded-md border p-2">
           <p className="mb-1 text-xs font-medium text-muted-foreground">Current</p>
           <p>{op.before?.title ?? op.target?.title}</p>
-          {op.before?.dueDate && <p className="text-muted-foreground">Due {op.before.dueDate}</p>}
+          {op.before?.dueDate && (
+            <p className="text-muted-foreground">Due {formatDay(op.before.dueDate)}</p>
+          )}
         </div>
         <div className="rounded-md border border-destructive/40 bg-destructive/5 p-2">
           <p className="mb-1 text-xs font-medium text-muted-foreground">Proposed</p>
@@ -125,7 +128,7 @@ export function ModificationReview({
   return (
     <section aria-label="Proposed changes" className="space-y-4">
       <Card className="space-y-2 p-4">
-        <h3 className="font-medium">Suggested changes</h3>
+        <h3 className="text-lg font-bold">Suggested changes</h3>
         <p className="text-sm">{proposal.summary}</p>
         {proposal.warnings.length > 0 && (
           <ul className="list-disc pl-5 text-xs text-muted-foreground">

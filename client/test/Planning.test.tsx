@@ -201,7 +201,7 @@ describe('next batch of AI tasks', () => {
     });
     renderAt('/app/trackers/t1');
     const panel = await screen.findByRole('region', { name: 'Plan next weeks' });
-    expect(within(panel).getByText(/tasks planned through 2027-01-17/i)).toBeInTheDocument();
+    expect(within(panel).getByText(/tasks planned through Sun, 17 Jan/i)).toBeInTheDocument();
     fireEvent.change(await within(panel).findByLabelText('Weeks to plan'), {
       target: { value: '2' },
     });
@@ -236,7 +236,7 @@ describe('next batch of AI tasks', () => {
     });
     renderAt('/app/trackers/t1');
     expect(
-      await screen.findByText(/AI plan: tasks are planned through 2027-01-17/),
+      await screen.findByText(/AI plan: tasks are planned through Sun, 17 Jan/),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /plan next weeks/i })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add note' })).toBeNull();
@@ -262,7 +262,7 @@ describe('plan-ahead limit', () => {
     renderAt('/app/trackers/t1');
     const panel = await screen.findByRole('region', { name: 'Plan next weeks' });
     expect(
-      await within(panel).findByText(/You can plan the next weeks from 2027-01-11/),
+      await within(panel).findByText(/You can plan the next weeks from Mon, 11 Jan/),
     ).toBeInTheDocument();
     expect(within(panel).queryByRole('button', { name: /plan next weeks/i })).toBeNull();
   });

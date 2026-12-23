@@ -32,7 +32,7 @@ export function HabitsSection({
   return (
     <section aria-label="Habits" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium">Habits</h2>
+        <h2 className="text-xl font-extrabold">Habits</h2>
         {canEdit && !adding && (
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => setAdding('habit')}>

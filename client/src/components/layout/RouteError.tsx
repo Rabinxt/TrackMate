@@ -39,7 +39,7 @@ export function RouteError({ bare = false }: { bare?: boolean }) {
         bare ? 'mx-auto max-w-lg space-y-4 px-4 py-16' : 'mx-auto max-w-lg space-y-4 py-12'
       }
     >
-      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-extrabold">{title}</h1>
       <p className="text-muted-foreground">{body}</p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => window.location.reload()}>{chunk ? 'Reload' : 'Try again'}</Button>
